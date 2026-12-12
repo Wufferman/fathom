@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 const data = JSON.parse(execFileSync("pnpm", ["licenses", "list", "--prod", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
 const notes = {
   "lightningcss": "Build-time only (Tailwind CSS compiler); not shipped in the runtime bundle.",
-  "buffers": "Declares no license. Transitive dependency of exceljs (zip reading); flagged for review before a 1.0 release.",
+  "buffers": "No licence in package.json, README or files (reviewed in M12). Transitive via exceljs → unzipper → binary and included in the exceljs browser bundle. Open item before 1.0: licence statement from upstream or replacement.",
   "jszip": "Used under the MIT option of its dual license.",
   "dompurify": "Used under the Apache-2.0 option of its dual license.",
 };

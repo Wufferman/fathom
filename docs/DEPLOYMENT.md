@@ -37,22 +37,26 @@ Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminatin
 
 ## Server configuration
 
-| Variable                                              | Default                     |                                                   |
-| ----------------------------------------------------- | --------------------------- | ------------------------------------------------- |
+| Variable                                              | Default                    |                                                   |
+| ----------------------------------------------------- | -------------------------- | ------------------------------------------------- |
 | `DB_URL`                                              | `sqlite:./.data/fathom.db` | `sqlite:<path>`, `postgres://…`, `mysql://…`      |
-| `PORT` / `HOST`                                       | `8080` / `0.0.0.0`          |                                                   |
-| `AUTO_MIGRATE`                                        | `true`                      | Run migrations at start                           |
-| `SEED_DEMO`                                           | `false`                     | Seed Demo Audiometrics ApS into an empty database |
-| `STATIC_DIR`                                          | —                           | Directory of the built SPA to serve               |
-| `COOKIE_SECURE`                                       | `true` in production        | Secure session cookies                            |
-| `TRUST_PROXY`                                         | `false`                     | Trust `X-Forwarded-*`                             |
-| `GATEWAY_URL`, `GATEWAY_TOKEN`, `GATEWAY_HMAC_SECRET` | —                           | Connector gateway                                 |
-| `GATEWAY_ALLOWED_HOSTS`                               | host of `GATEWAY_URL`       | Outbound allowlist for the gateway URL            |
-| `WEBHOOK_SECRET`                                      | —                           | Verifies change events from the gateway           |
-| `DEMO_CONNECTOR`                                      | `false`                     | Built-in mock QMS for evaluation                  |
-| `REFRESH_INTERVAL_SEC`                                | `900`                       | Reference refresh interval                        |
-| `VULN_FEED`                                           | `osv`                       | CVE watch feed: `osv`, `demo`, `off`              |
-| `VULN_CHECK_INTERVAL_SEC`                             | `86400`                     | CVE check interval (minimum 3600)                 |
+| `PORT` / `HOST`                                       | `8080` / `0.0.0.0`         |                                                   |
+| `AUTO_MIGRATE`                                        | `true`                     | Run migrations at start                           |
+| `SEED_DEMO`                                           | `false`                    | Seed Demo Audiometrics ApS into an empty database |
+| `STATIC_DIR`                                          | —                          | Directory of the built SPA to serve               |
+| `COOKIE_SECURE`                                       | `true` in production       | Secure session cookies                            |
+| `TRUST_PROXY`                                         | `false`                    | Trust `X-Forwarded-*`                             |
+| `GATEWAY_URL`, `GATEWAY_TOKEN`, `GATEWAY_HMAC_SECRET` | —                          | Connector gateway                                 |
+| `GATEWAY_ALLOWED_HOSTS`                               | host of `GATEWAY_URL`      | Outbound allowlist for the gateway URL            |
+| `WEBHOOK_SECRET`                                      | —                          | Verifies change events from the gateway           |
+| `DEMO_CONNECTOR`                                      | `false`                    | Built-in mock QMS for evaluation                  |
+| `REFRESH_INTERVAL_SEC`                                | `900`                      | Reference refresh interval                        |
+| `VULN_FEED`                                           | `osv`                      | CVE watch feed: `osv`, `demo`, `off`              |
+| `VULN_CHECK_INTERVAL_SEC`                             | `86400`                    | CVE check interval (minimum 3600)                 |
+| `PUBLIC_URL`                                          | —                          | External URL users open; required for SSO         |
+
+Single sign-on (`OIDC_*`) and branding (`BRAND_*`) variables are listed in [Authentication](AUTHENTICATION.md) and
+[White-labelling](WHITE-LABELLING.md).
 
 ## Static demo (GitHub Pages)
 
@@ -63,4 +67,23 @@ in the visitor's IndexedDB; the _Reset demo_ button in the demo banner restores 
 ## Releases
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`: multi-arch images for the server and gateway are pushed to
-GHCR with SBOM and provenance attestations, and a GitHub release is created from `CHANGELOG.md`.
+GHCR. Each image is signed with cosign (keyless, GitHub OIDC) and carries a CycloneDX SBOM attestation and a SLSA
+build-provenance attestation. A GitHub release is created from `CHANGELOG.md` with the SBOMs attached.
+
+### Verifying release images
+
+Replace `OWNER` with the lower-case repository owner, `OWNER/REPO` with the repository and `TAG` with the release tag.
+
+```bash
+cosign verify ghcr.io/OWNER/fathom:TAG --certificate-identity-regexp '^https://github.com/OWNER/REPO/\.github/workflows/release\.yml@refs/tags/' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+```bash
+cosign verify-attestation --type cyclonedx ghcr.io/OWNER/fathom:TAG --certificate-identity-regexp '^https://github.com/OWNER/REPO/\.github/workflows/release\.yml@refs/tags/' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+```bash
+gh attestation verify oci://ghcr.io/OWNER/fathom:TAG --repo OWNER/REPO
+```
+
+The same commands work for the gateway image `ghcr.io/OWNER/fathom-gateway`.

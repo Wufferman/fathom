@@ -10,12 +10,12 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 
 | License | Packages |
 | --- | --- |
-| MIT | 343 |
+| MIT | 368 |
 | MIT-0 | 2 |
 | Unlicense | 2 |
 | Unknown | 1 |
 | MIT/X11 | 1 |
-| ISC | 21 |
+| ISC | 28 |
 | Apache-2.0 | 10 |
 | (MPL-2.0 OR Apache-2.0) | 1 |
 | BSD-3-Clause | 7 |
@@ -94,6 +94,8 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | agent-base | 7.1.4 | MIT |  |
 | ajv | 8.20.0 | MIT |  |
 | ajv-formats | 3.0.1 | MIT |  |
+| ansi-regex | 5.0.1 | MIT |  |
+| ansi-styles | 4.3.0 | MIT |  |
 | archiver | 5.3.2 | MIT |  |
 | archiver-utils | 2.1.0, 3.0.4 | MIT |  |
 | array-buffer-byte-length | 1.0.2 | MIT |  |
@@ -118,13 +120,17 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | buffer | 5.7.1 | MIT |  |
 | buffer-crc32 | 0.2.13 | MIT |  |
 | buffer-indexof-polyfill | 1.0.2 | MIT |  |
-| buffers | 0.1.1 | Unknown | Declares no license. Transitive dependency of exceljs (zip reading); flagged for review before a 1.0 release. |
+| buffers | 0.1.1 | Unknown | No licence in package.json, README or files (reviewed in M12). Transitive via exceljs → unzipper → binary and included in the exceljs browser bundle. Open item before 1.0: licence statement from upstream or replacement. |
 | call-bind | 1.0.9 | MIT |  |
 | call-bind-apply-helpers | 1.0.2 | MIT |  |
 | call-bound | 1.0.4 | MIT |  |
+| camelcase | 5.3.1 | MIT |  |
 | chai | 6.3.0 | MIT |  |
 | chainsaw | 0.1.0 | MIT/X11 |  |
 | chownr | 1.1.4 | ISC |  |
+| cliui | 6.0.0 | ISC |  |
+| color-convert | 2.0.1 | MIT |  |
+| color-name | 1.1.4 | MIT |  |
 | compress-commons | 4.1.2 | MIT |  |
 | concat-map | 0.0.1 | MIT |  |
 | content-disposition | 1.1.0 | MIT |  |
@@ -142,6 +148,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | data-view-byte-offset | 1.0.1 | MIT |  |
 | dayjs | 1.11.23 | MIT |  |
 | debug | 4.4.3 | MIT |  |
+| decamelize | 1.2.0 | MIT |  |
 | decimal.js | 10.6.0 | MIT |  |
 | decompress-response | 6.0.0 | MIT |  |
 | deep-extend | 0.6.0 | MIT |  |
@@ -150,10 +157,12 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | depd | 2.0.0 | MIT |  |
 | dequal | 2.0.3 | MIT |  |
 | detect-libc | 2.1.2 | Apache-2.0 |  |
+| dijkstrajs | 1.0.3 | MIT |  |
 | docx-preview | 0.3.7 | Apache-2.0 |  |
 | dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) | Used under the Apache-2.0 option of its dual license. |
 | dunder-proto | 1.0.1 | MIT |  |
 | duplexer2 | 0.1.4 | BSD-3-Clause |  |
+| emoji-regex | 8.0.0 | MIT |  |
 | end-of-stream | 1.4.5 | MIT |  |
 | entities | 9.0.0 | BSD-2-Clause |  |
 | es-abstract | 1.24.2 | MIT |  |
@@ -182,6 +191,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | fdir | 6.5.0 | MIT |  |
 | file-uri-to-path | 1.0.0 | MIT |  |
 | find-my-way | 9.10.2 | MIT |  |
+| find-up | 4.1.0 | MIT |  |
 | for-each | 0.3.5 | MIT |  |
 | fs-constants | 1.0.0 | MIT |  |
 | fs.realpath | 1.0.0 | ISC |  |
@@ -191,6 +201,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | functions-have-names | 1.2.3 | MIT |  |
 | generate-function | 2.3.1 | MIT |  |
 | generator-function | 2.0.1 | MIT |  |
+| get-caller-file | 2.0.5 | ISC |  |
 | get-intrinsic | 1.3.0 | MIT |  |
 | get-proto | 1.0.1 | MIT |  |
 | get-symbol-description | 1.1.0 | MIT |  |
@@ -231,6 +242,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | is-date-object | 1.1.0 | MIT |  |
 | is-document.all | 1.0.0 | MIT |  |
 | is-finalizationregistry | 1.1.1 | MIT |  |
+| is-fullwidth-code-point | 3.0.0 | MIT |  |
 | is-generator-function | 1.1.2 | MIT |  |
 | is-map | 2.0.3 | MIT |  |
 | is-negative-zero | 2.0.3 | MIT |  |
@@ -248,6 +260,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | is-weakset | 2.0.4 | MIT |  |
 | isarray | 1.0.0, 2.0.5 | MIT |  |
 | jiti | 2.7.0 | MIT |  |
+| jose | 6.3.1 | MIT |  |
 | jsdom | 27.4.0 | MIT |  |
 | json-schema-ref-resolver | 3.0.1 | MIT |  |
 | json-schema-traverse | 1.0.0 | MIT |  |
@@ -260,6 +273,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | lightningcss-linux-x64-gnu | 1.33.0 | MPL-2.0 | Build-time only (Tailwind CSS compiler); not shipped in the runtime bundle. |
 | lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 | Build-time only (Tailwind CSS compiler); not shipped in the runtime bundle. |
 | listenercount | 1.0.1 | ISC |  |
+| locate-path | 5.0.0 | MIT |  |
 | lodash.defaults | 4.2.0 | MIT |  |
 | lodash.difference | 4.5.0 | MIT |  |
 | lodash.escaperegexp | 4.1.2 | MIT |  |
@@ -293,15 +307,21 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | napi-build-utils | 2.0.0 | MIT |  |
 | node-abi | 3.104.0 | MIT |  |
 | normalize-path | 3.0.0 | MIT |  |
+| oauth4webapi | 3.8.9 | MIT |  |
 | object-inspect | 1.14.0 | MIT |  |
 | object-keys | 1.1.1 | MIT |  |
 | object.assign | 4.1.7 | MIT |  |
 | obug | 2.2.1 | MIT |  |
 | on-exit-leak-free | 2.1.2 | MIT |  |
 | once | 1.4.0 | ISC |  |
+| openid-client | 6.9.1 | MIT |  |
 | own-keys | 1.0.2 | MIT |  |
+| p-limit | 2.3.0 | MIT |  |
+| p-locate | 4.1.0 | MIT |  |
+| p-try | 2.2.0 | MIT |  |
 | pako | 1.0.11 | (MIT AND Zlib) |  |
 | parse5 | 8.1.1 | MIT |  |
+| path-exists | 4.0.0 | MIT |  |
 | path-is-absolute | 1.0.1 | MIT |  |
 | path-scurry | 2.0.2 | BlueOak-1.0.0 |  |
 | pathe | 2.0.3 | MIT |  |
@@ -319,6 +339,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | pino | 10.4.0 | MIT |  |
 | pino-abstract-transport | 3.0.0 | MIT |  |
 | pino-std-serializers | 7.1.0 | MIT |  |
+| pngjs | 5.0.0 | MIT |  |
 | possible-typed-array-names | 1.1.0 | MIT |  |
 | postcss | 8.5.35 | MIT |  |
 | postgres-array | 2.0.0 | MIT |  |
@@ -330,6 +351,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | process-warning | 5.1.1 | MIT |  |
 | pump | 3.0.4 | MIT |  |
 | punycode | 2.3.1 | MIT |  |
+| qrcode | 1.5.4 | MIT |  |
 | quick-format-unescaped | 4.0.4 | MIT |  |
 | rc | 1.2.8 | (BSD-2-Clause OR MIT OR Apache-2.0) |  |
 | react | 19.3.1 | MIT |  |
@@ -341,7 +363,9 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | reflect.getprototypeof | 1.0.10 | MIT |  |
 | regexp.prototype.flags | 1.5.4 | MIT |  |
 | regexparam | 3.0.0 | MIT |  |
+| require-directory | 2.1.1 | MIT |  |
 | require-from-string | 2.0.2 | MIT |  |
+| require-main-filename | 2.0.0 | ISC |  |
 | ret | 0.5.1 | MIT |  |
 | reusify | 1.1.0 | MIT |  |
 | rfdc | 1.4.1 | MIT |  |
@@ -358,6 +382,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | scheduler | 0.28.0 | MIT |  |
 | secure-json-parse | 4.1.1 | BSD-3-Clause |  |
 | semver | 7.8.6 | ISC |  |
+| set-blocking | 2.0.0 | ISC |  |
 | set-cookie-parser | 4.0.0 | MIT |  |
 | set-function-length | 1.2.2 | MIT |  |
 | set-function-name | 2.0.2 | MIT |  |
@@ -381,9 +406,11 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | std-env | 4.3.0 | MIT |  |
 | stop-iteration-iterator | 1.1.0 | MIT |  |
 | string_decoder | 1.1.1, 1.4.0 | MIT |  |
+| string-width | 4.2.3 | MIT |  |
 | string.prototype.trim | 1.2.11 | MIT |  |
 | string.prototype.trimend | 1.0.10 | MIT |  |
 | string.prototype.trimstart | 1.0.8 | MIT |  |
+| strip-ansi | 6.0.1 | MIT |  |
 | strip-json-comments | 2.0.1 | MIT |  |
 | symbol-tree | 3.2.4 | MIT |  |
 | tar-fs | 2.1.6 | MIT |  |
@@ -425,15 +452,20 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | which-boxed-primitive | 1.1.1 | MIT |  |
 | which-builtin-type | 1.2.1 | MIT |  |
 | which-collection | 1.0.2 | MIT |  |
+| which-module | 2.0.1 | ISC |  |
 | which-typed-array | 1.1.24 | MIT |  |
 | why-is-node-running | 2.3.0 | MIT |  |
 | wouter | 3.13.0 | Unlicense |  |
+| wrap-ansi | 6.2.0 | MIT |  |
 | wrappy | 1.0.2 | ISC |  |
 | ws | 8.23.2 | MIT |  |
 | xml-name-validator | 5.0.0 | Apache-2.0 |  |
 | xmlchars | 2.2.0 | MIT |  |
 | xtend | 4.0.2 | MIT |  |
+| y18n | 4.0.3 | ISC |  |
 | yaml | 2.9.1 | ISC |  |
+| yargs | 15.4.1 | MIT |  |
+| yargs-parser | 18.1.3 | ISC |  |
 | zip-stream | 4.1.1 | MIT |  |
 | zod | 4.6.7 | MIT |  |
 
