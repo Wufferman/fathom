@@ -1,0 +1,75 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Button, ErrorBox, Field, Input, useApi } from "@kestrel/ui";
+import { useQueryClient } from "@tanstack/react-query";
+
+function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-canvas p-4">
+      <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2"><span aria-hidden className="text-2xl text-accent-600">◆</span><span className="font-semibold">Kestrel ISMS</span></div>
+        <h1 className="mb-4 text-lg font-semibold">{title}</h1>
+        {children}
+      </div>
+    </main>
+  );
+}
+
+export function Login() {
+  const { t } = useTranslation();
+  const api = useApi();
+  const qc = useQueryClient();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try {
+      await api.call("auth.login", { email, password });
+      await qc.invalidateQueries();
+    } catch (x) { setErr(x); } finally { setBusy(false); }
+  };
+  return (
+    <AuthFrame title={t("auth.signIn")}>
+      <form onSubmit={submit} className="space-y-3">
+        <ErrorBox error={err} />
+        <Field label={t("auth.email")} htmlFor="le"><Input id="le" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label={t("auth.password")} htmlFor="lp"><Input id="lp" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{t("auth.signIn")}</Button>
+      </form>
+    </AuthFrame>
+  );
+}
+
+export function Bootstrap() {
+  const { t } = useTranslation();
+  const api = useApi();
+  const qc = useQueryClient();
+  const [v, setV] = useState({ orgName: "", displayName: "", email: "", password: "" });
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try {
+      await api.call("setup.bootstrap", v);
+      await api.call("auth.login", { email: v.email, password: v.password });
+      await qc.invalidateQueries();
+    } catch (x) { setErr(x); } finally { setBusy(false); }
+  };
+  return (
+    <AuthFrame title={t("auth.bootstrapTitle")}>
+      <p className="mb-3 text-sm text-ink-muted">{t("auth.bootstrapText")}</p>
+      <form onSubmit={submit} className="space-y-3">
+        <ErrorBox error={err} />
+        <Field label={t("setup.orgName")} htmlFor="bo"><Input id="bo" required value={v.orgName} onChange={(e) => setV({ ...v, orgName: e.target.value })} /></Field>
+        <Field label={t("profile.displayName")} htmlFor="bn"><Input id="bn" required value={v.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value })} /></Field>
+        <Field label={t("auth.email")} htmlFor="be"><Input id="be" type="email" autoComplete="username" required value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
+        <Field label={t("auth.password")} help={t("auth.passwordRule")} htmlFor="bp"><Input id="bp" type="password" autoComplete="new-password" required minLength={10} value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} /></Field>
+        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{t("auth.createAdmin")}</Button>
+      </form>
+    </AuthFrame>
+  );
+}

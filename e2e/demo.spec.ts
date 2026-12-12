@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function boot(page: Page, hash = "/") {
+  await page.goto(`./#${hash}`);
+  await expect(page.getByText("Demo: data lives only in this browser.")).toBeVisible();
+}
+
+test("dashboard shows the next five things and metrics from the seeded demo", async ({ page }) => {
+  await boot(page);
+  await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
+  await expect(page.getByText("Next 5 things")).toBeVisible();
+  await expect(page.getByText("Open risks")).toBeVisible();
+});
+
+test("raising a requirement to Assure reveals approval; N/A requires a justification", async ({ page }) => {
+  await boot(page, "/requirements");
+  const table = page.getByTestId("requirements-table");
+  await table.getByRole("link", { name: /Threat intelligence/ }).click();
+  await page.getByRole("radio", { name: /Assure/ }).click();
+  await expect(page.getByRole("button", { name: /^(Approve|Re-approve)$/ })).toBeVisible();
+  await expect(page.getByText("Maturity", { exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: /Not applicable/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Exclude" })).toBeDisabled();
+  await dialog.getByRole("textbox").fill("No threat intelligence feeds are relevant to our scope.");
+  page.once("dialog", (d) => d.accept());
+  await dialog.getByRole("button", { name: "Exclude" }).click();
+  await expect(page.getByText("No threat intelligence feeds are relevant to our scope.")).toBeVisible();
+});
+
+test("mandatory clauses cannot be set to not applicable", async ({ page }) => {
+  await boot(page, "/requirements");
+  await page.getByTestId("requirements-table").getByRole("link", { name: /Internal and external issues/ }).first().click();
+  await expect(page.getByRole("radio", { name: /Not applicable/ })).toBeDisabled();
+});
+
+test("disabling a module hides its navigation and pages; data comes back on re-enable", async ({ page }) => {
+  await boot(page, "/admin/modules");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link", { name: "Incidents" })).toBeVisible();
+  await page.getByRole("switch", { name: /Incidents: enabled/ }).uncheck({ force: true });
+  await expect(nav.getByRole("link", { name: "Incidents" })).toHaveCount(0);
+  await page.goto("./#/incidents");
+  await expect(page.getByText("This module is switched off")).toBeVisible();
+  await page.goto("./#/admin/modules");
+  await page.getByRole("switch", { name: /Incidents: enabled/ }).check({ force: true });
+  await nav.getByRole("link", { name: "Incidents" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("QMS document preview renders a pinned PDF and flags the newer version", async ({ page }) => {
+  await boot(page, "/documents");
+  await page.getByRole("link", { name: "Quality Manual (QMS)" }).click();
+  await expect(page.getByText(/A newer version \(2\) is available/)).toBeVisible();
+  await expect(page.locator("canvas").first()).toBeVisible();
+  await page.getByRole("button", { name: "Pin the newer version" }).click();
+  await expect(page.getByText(/A newer version/)).toHaveCount(0);
+});
+
+test("DOCX preview is rendered inside a sandboxed iframe", async ({ page }) => {
+  await boot(page, "/documents");
+  await page.getByRole("link", { name: "SOP-011 CAPA" }).click();
+  const frame = page.locator("iframe");
+  await expect(frame).toHaveAttribute("sandbox", "");
+  await expect(page.frameLocator("iframe").getByText("Corrective and Preventive Action").first()).toBeVisible();
+});
+
+test("SoA exports CSV and XLSX", async ({ page }) => {
+  await boot(page, "/soa");
+  await expect(page.getByText("A.5.1").first()).toBeVisible();
+  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);
+  expect(csv.suggestedFilename()).toMatch(/^soa-.*\.csv$/);
+  const [xlsx] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "XLSX" }).click()]);
+  expect(xlsx.suggestedFilename()).toMatch(/\.xlsx$/);
+});
+
+test("bulk depth editor previews and applies a framework rule", async ({ page }) => {
+  await boot(page, "/requirements");
+  await page.getByRole("button", { name: "Bulk depth" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Scope").selectOption("framework");
+  await dialog.getByLabel("Depth").selectOption("3");
+  const apply = dialog.getByRole("button", { name: /^Apply to [1-9]/ });
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("switching to Danish translates the shell", async ({ page }) => {
+  await boot(page);
+  await page.getByRole("combobox", { name: "Language" }).selectOption("da");
+  await expect(page.getByRole("navigation", { name: "Hovednavigation" }).getByRole("link", { name: "Overblik" })).toBeVisible();
+});
+
+test("auditor role is read-only on requirements", async ({ page }) => {
+  await boot(page, "/requirements");
+  const viewAs = page.getByLabel("View as");
+  const auditor = await viewAs.locator("option", { hasText: "(auditor)" }).first().getAttribute("value");
+  await viewAs.selectOption(auditor!);
+  await page.getByTestId("requirements-table").getByRole("link", { name: /Threat intelligence/ }).click();
+  await expect(page.getByRole("radio", { name: /Assure/ })).toBeDisabled();
+});
+
+test("audit chain verifies in the browser", async ({ page }) => {
+  await boot(page, "/admin/audit");
+  await page.getByRole("button", { name: "Verify chain" }).click();
+  await expect(page.getByText(/Chain intact/)).toBeVisible();
+});

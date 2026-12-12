@@ -1,0 +1,156 @@
+import { Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from "react";
+import { Link, Route, Router, Switch, useLocation, useParams } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
+import { useTranslation } from "react-i18next";
+import { EntityDetailPage, EntityListPage, Spinner, atLeast, useApi, useEnabled, useMe, useOp } from "@kestrel/ui";
+import { Shell } from "./Shell";
+import { ENTITY_DEFS, MODULE_UIS } from "./modules";
+import { Dashboard } from "./pages/Dashboard";
+import { SetupWizard } from "./pages/SetupWizard";
+import { Requirements } from "./pages/Requirements";
+import { RequirementDetail } from "./pages/RequirementDetail";
+import { Frameworks } from "./pages/Frameworks";
+import { Soa } from "./pages/Soa";
+import { Checklist } from "./pages/Checklist";
+import { Documents, DocumentDetail } from "./pages/Documents";
+import { Tasks, TaskDetail } from "./pages/Tasks";
+import { Reports } from "./pages/Reports";
+import { Profile } from "./pages/Profile";
+import { Login, Bootstrap } from "./pages/Login";
+import { ModulesAdmin } from "./pages/admin/Modules";
+import { UsersAdmin } from "./pages/admin/Users";
+import { AuditLog } from "./pages/admin/AuditLog";
+import { Organisation } from "./pages/admin/Organisation";
+import { Connectors } from "./pages/admin/Connectors";
+import { DataAdmin } from "./pages/admin/Data";
+
+interface RouteDef {
+  path: string;
+  render: (params: Record<string, string>) => ReactNode;
+  module?: string;
+}
+
+const specificity = (p: string) => p.split("/").filter((s) => s && !s.startsWith(":")).length * 10 - p.split("/").filter((s) => s.startsWith(":")).length;
+
+function useRoutes(): RouteDef[] {
+  return useMemo(() => {
+    const r: RouteDef[] = [
+      { path: "/", render: () => <Dashboard /> },
+      { path: "/setup", render: () => <SetupWizard /> },
+      { path: "/requirements", render: () => <Requirements /> },
+      { path: "/requirements/:id", render: (p) => <RequirementDetail id={p.id!} /> },
+      { path: "/frameworks", render: () => <Frameworks /> },
+      { path: "/soa", render: () => <Soa /> },
+      { path: "/checklist", render: () => <Checklist /> },
+      { path: "/documents", render: () => <Documents /> },
+      { path: "/documents/:id", render: (p) => <DocumentDetail id={p.id!} /> },
+      { path: "/tasks", render: () => <Tasks /> },
+      { path: "/tasks/:id", render: (p) => <TaskDetail id={p.id!} /> },
+      { path: "/reports", render: () => <Reports />, module: "reporting" },
+      { path: "/profile", render: () => <Profile /> },
+      { path: "/admin/modules", render: () => <ModulesAdmin /> },
+      { path: "/admin/users", render: () => <UsersAdmin /> },
+      { path: "/admin/audit", render: () => <AuditLog /> },
+      { path: "/admin/organisation", render: () => <Organisation /> },
+      { path: "/admin/connectors", render: () => <Connectors /> },
+      { path: "/admin/data", render: () => <DataAdmin /> },
+    ];
+    for (const ui of MODULE_UIS) {
+      for (const p of ui.pages ?? []) r.push({ path: p.path, render: (params) => {
+          const C = p.component as ComponentType<{ params: Record<string, string> }>;
+          return <C params={params} />;
+        }, module: ui.moduleId });
+      for (const type of ui.entityPages ?? []) {
+        const e = ENTITY_DEFS.get(type);
+        if (!e) continue;
+        const Extra = ui.entityExtras?.[type] as ComponentType<{ id: string; row: Record<string, unknown> }> | undefined;
+        r.push({ path: e.def.route, render: () => <EntityListPage def={e.def} />, module: ui.moduleId });
+        r.push({
+          path: `${e.def.route}/:id`,
+          render: (p) => <EntityDetailPage def={e.def} id={p.id!} extra={Extra ? <ExtraLoader type={type} id={p.id!} Extra={Extra} /> : undefined} />,
+          module: ui.moduleId,
+        });
+      }
+    }
+    return r.sort((a, b) => specificity(b.path) - specificity(a.path));
+  }, []);
+}
+
+function ExtraLoader({ type, id, Extra }: { type: string; id: string; Extra: ComponentType<{ id: string; row: Record<string, unknown> }> }) {
+  const row = useOp<Record<string, unknown>>(`${type}.get`, { id });
+  return row.data ? <Extra id={id} row={row.data} /> : null;
+}
+
+function ModuleGate({ module, children }: { module?: string; children: ReactNode }) {
+  const { t } = useTranslation();
+  const enabled = useEnabled();
+  const mods = useOp<unknown[]>("modules.list");
+  if (!module) return <>{children}</>;
+  if (!mods.data) return <Spinner />;
+  if (!enabled(module))
+    return (
+      <div className="rounded-lg border border-dashed border-line p-8 text-center">
+        <p className="font-medium">{t("modules.disabledTitle")}</p>
+        <p className="mt-1 text-sm text-ink-muted">{t("modules.disabledText")}</p>
+        <Link href="/admin/modules" className="mt-3 inline-block text-sm text-accent-700 hover:underline dark:text-accent-300">{t("nav.modules")}</Link>
+      </div>
+    );
+  return <>{children}</>;
+}
+
+function Authenticated() {
+  const routes = useRoutes();
+  const me = useMe();
+  const org = useOp<{ settings: { setupComplete?: boolean; language?: string } }>("org.get");
+  const { i18n } = useTranslation();
+  const [loc, navigate] = useLocation();
+  useEffect(() => {
+    const lang = me.data?.locale ?? localStorage.getItem("kestrel-lang");
+    if (lang && i18n.language !== lang) void i18n.changeLanguage(lang);
+  }, [me.data?.locale, i18n]);
+  useEffect(() => {
+    if (org.data && !org.data.settings.setupComplete && loc === "/" && me.data?.roles.includes("admin")) navigate("/setup");
+  }, [org.data, loc, me.data, navigate]);
+  return (
+    <Shell>
+      <Suspense fallback={<Spinner />}>
+        <Switch>
+          {routes.map((r) => (
+            <Route key={r.path} path={r.path}>
+              {(params) => <ModuleGate module={r.module}>{r.render(params as Record<string, string>)}</ModuleGate>}
+            </Route>
+          ))}
+          <Route>
+            <NotFound />
+          </Route>
+        </Switch>
+      </Suspense>
+    </Shell>
+  );
+}
+
+function NotFound() {
+  const { t } = useTranslation();
+  return <p className="text-sm text-ink-muted">{t("common.notFound")} <Link href="/" className="text-accent-700 underline">{t("nav.dashboard")}</Link></p>;
+}
+
+function Gate() {
+  const api = useApi();
+  const org = useOp<{ hasUsers: boolean }>("org.get");
+  const me = useMe();
+  if (api.runtime === "server") {
+    if (org.isLoading) return <Spinner />;
+    if (org.data && !org.data.hasUsers) return <Bootstrap />;
+    if (me.isLoading) return <Spinner />;
+    if (me.error) return <Login />;
+  } else if (me.isLoading) return <Spinner />;
+  return <Authenticated />;
+}
+
+export function App() {
+  const api = useApi();
+  const content = <Gate />;
+  return api.runtime === "local" ? <Router hook={useHashLocation}>{content}</Router> : <Router base={import.meta.env.BASE_URL.replace(/\/$/, "")}>{content}</Router>;
+}
+
+export { atLeast, useParams };

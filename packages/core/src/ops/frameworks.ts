@@ -250,7 +250,8 @@ export const frameworkOps = [
     permission: "requirements.read",
     input: z.object({}),
     async handler(ctx) {
-      const fws = await ctx.store.table<FrameworkRow>("framework").list({}, { orderBy: [{ column: "name" }] });
+      // import order (uuidv7 ids are time-ordered): the primary framework chosen first stays first
+      const fws = await ctx.store.table<FrameworkRow>("framework").list({}, { orderBy: [{ column: "id" }] });
       const reqs = await loadRequirements(ctx);
       const all = new Map<string, RequirementView[]>();
       for (const r of reqs) all.set(r.frameworkId, [...(all.get(r.frameworkId) ?? []), r]);

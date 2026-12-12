@@ -12,3 +12,5 @@ apps/web/public/demo-files/*.xlsx
 apps/web/public/demo-files/*.pdf
 apps/web/public/demo-files/*.png
 .data
+test-results/
+playwright-report/

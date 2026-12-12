@@ -80,14 +80,15 @@ export const dashboardOps = [
         if (m.metrics) metrics.push(...(await m.metrics(ctx)).map((x) => ({ ...x, module: m.id })));
       }
       actions.sort((a, b) => b.priority - a.priority);
-      const fws = await ctx.store.table<FrameworkRow>("framework").list({ enabled: true }, { orderBy: [{ column: "name" }] });
+      const fws = await ctx.store.table<FrameworkRow>("framework").list({ enabled: true }, { orderBy: [{ column: "id" }] });
       const reqs = await loadRequirements(ctx);
-      const progress = fws.map((f) => ({
-        framework: { id: f.id, name: f.name },
-        themes: reqs
-          .filter((r) => r.frameworkId === f.id && r.parentId === null && r.progress)
-          .map((r) => ({ id: r.id, refId: r.refId, title: r.title, ...r.progress! })),
-      }));
+      const progress = fws.map((f) => {
+        const own = reqs.filter((r) => r.frameworkId === f.id);
+        const roots = new Set(own.filter((r) => r.parentId === null).map((r) => r.id));
+        const level2 = own.filter((r) => r.parentId && roots.has(r.parentId) && r.progress && !r.assessable);
+        const pick = level2.length ? level2 : own.filter((r) => r.parentId === null && r.progress);
+        return { framework: { id: f.id, name: f.name }, themes: pick.map((r) => ({ id: r.id, refId: r.refId, title: r.title, ...r.progress! })) };
+      });
       const items = await ctx.store.table("checklist_item").count();
       const linked = new Set((await ctx.store.table("link").list({ from_type: "checklist" })).map((l) => String(l.from_id))).size;
       const depthCounts = [0, 0, 0, 0];
