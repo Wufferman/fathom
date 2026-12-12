@@ -1,0 +1,30 @@
+{
+  "name": "@kestrel/registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run" },
+  "dependencies": {
+    "@kestrel/core": "workspace:*",
+    "@kestrel/framework-packs": "workspace:*",
+    "@kestrel/module-sdk": "workspace:*",
+    "@kestrel/module-assets": "workspace:*",
+    "@kestrel/module-risks": "workspace:*",
+    "@kestrel/module-controls": "workspace:*",
+    "@kestrel/module-policies": "workspace:*",
+    "@kestrel/module-evidence": "workspace:*",
+    "@kestrel/module-incidents": "workspace:*",
+    "@kestrel/module-suppliers": "workspace:*",
+    "@kestrel/module-audits": "workspace:*",
+    "@kestrel/module-capa": "workspace:*",
+    "@kestrel/module-management-review": "workspace:*",
+    "@kestrel/module-objectives": "workspace:*",
+    "@kestrel/module-training": "workspace:*",
+    "@kestrel/module-reporting": "workspace:*",
+    "@kestrel/module-integrations": "workspace:*",
+    "@kestrel/module-framework-mapping": "workspace:*",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": { "vitest": "^4.0.0", "@kestrel/db": "workspace:*", "@kestrel/storage-browser": "workspace:*", "@kestrel/connector-sdk": "workspace:*" }
+}

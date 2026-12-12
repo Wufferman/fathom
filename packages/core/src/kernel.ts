@@ -19,6 +19,8 @@ export interface OpContext {
   stamp<T extends Record<string, unknown>>(row: T, isNew?: boolean): T;
   /** Invoke another op with the same actor and transaction. */
   call<O = unknown>(op: string, input: unknown): Promise<O>;
+  /** Validated module settings, read within the current transaction. */
+  moduleSettings(moduleId: string): Promise<Record<string, unknown>>;
 }
 
 export interface OpDef<I = any, O = any> {
@@ -184,9 +186,9 @@ export class Kernel {
     return [...this.modules.values()].filter((m) => this.isEnabled(m.id));
   }
 
-  async moduleSettings(moduleId: string): Promise<Record<string, unknown>> {
+  async moduleSettings(moduleId: string, store: Store = this.store): Promise<Record<string, unknown>> {
     const m = this.modules.get(moduleId);
-    const row = await this.store.table<ModuleStateRow>("module_state").get(moduleId);
+    const row = await store.table<ModuleStateRow>("module_state").get(moduleId);
     const raw = row?.settings ?? {};
     return m?.settingsSchema ? m.settingsSchema.parse(raw) : raw;
   }
@@ -266,6 +268,7 @@ export class Kernel {
         return out as typeof row;
       },
       call: (op, input) => this.invokeWith(ctx, op, input),
+      moduleSettings: (id) => this.moduleSettings(id, store),
     };
     return ctx;
   }

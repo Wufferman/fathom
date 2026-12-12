@@ -391,6 +391,79 @@ importers:
         specifier: ^4.0.0
         version: 4.1.12(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/registry:
+    dependencies:
+      '@kestrel/core':
+        specifier: workspace:*
+        version: link:../core
+      '@kestrel/framework-packs':
+        specifier: workspace:*
+        version: link:../framework-packs
+      '@kestrel/module-assets':
+        specifier: workspace:*
+        version: link:../../modules/assets
+      '@kestrel/module-audits':
+        specifier: workspace:*
+        version: link:../../modules/audits
+      '@kestrel/module-capa':
+        specifier: workspace:*
+        version: link:../../modules/capa
+      '@kestrel/module-controls':
+        specifier: workspace:*
+        version: link:../../modules/controls
+      '@kestrel/module-evidence':
+        specifier: workspace:*
+        version: link:../../modules/evidence
+      '@kestrel/module-framework-mapping':
+        specifier: workspace:*
+        version: link:../../modules/framework-mapping
+      '@kestrel/module-incidents':
+        specifier: workspace:*
+        version: link:../../modules/incidents
+      '@kestrel/module-integrations':
+        specifier: workspace:*
+        version: link:../../modules/integrations
+      '@kestrel/module-management-review':
+        specifier: workspace:*
+        version: link:../../modules/management-review
+      '@kestrel/module-objectives':
+        specifier: workspace:*
+        version: link:../../modules/objectives
+      '@kestrel/module-policies':
+        specifier: workspace:*
+        version: link:../../modules/policies
+      '@kestrel/module-reporting':
+        specifier: workspace:*
+        version: link:../../modules/reporting
+      '@kestrel/module-risks':
+        specifier: workspace:*
+        version: link:../../modules/risks
+      '@kestrel/module-sdk':
+        specifier: workspace:*
+        version: link:../module-sdk
+      '@kestrel/module-suppliers':
+        specifier: workspace:*
+        version: link:../../modules/suppliers
+      '@kestrel/module-training':
+        specifier: workspace:*
+        version: link:../../modules/training
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@kestrel/connector-sdk':
+        specifier: workspace:*
+        version: link:../connector-sdk
+      '@kestrel/db':
+        specifier: workspace:*
+        version: link:../db
+      '@kestrel/storage-browser':
+        specifier: workspace:*
+        version: link:../storage-browser
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.12(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.15))
+
   packages/storage-browser:
     dependencies:
       '@kestrel/core':

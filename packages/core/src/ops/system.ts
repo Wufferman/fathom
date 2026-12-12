@@ -326,7 +326,7 @@ export const moduleOps = [
           enabled: ctx.kernel.isEnabled(m.id),
           dependsOn: m.dependsOn ?? [],
           permissions: m.permissions,
-          settings: await ctx.kernel.moduleSettings(m.id),
+          settings: await ctx.moduleSettings(m.id),
           settingsSchema: m.settingsSchema ? z.toJSONSchema(m.settingsSchema) : null,
         });
       return out;
@@ -360,7 +360,7 @@ export const moduleOps = [
 
 export const auditOps = [
   defineOp({
-    name: "audit.list",
+    name: "auditLog.list",
     method: "GET",
     path: "/audit",
     permission: "admin.audit",
@@ -375,7 +375,7 @@ export const auditOps = [
     },
   }),
   defineOp({
-    name: "audit.history",
+    name: "auditLog.history",
     method: "GET",
     path: "/audit/entity",
     input: z.object({ entityType: z.string(), entityId: z.string() }),
@@ -386,7 +386,7 @@ export const auditOps = [
     },
   }),
   defineOp({
-    name: "audit.verify",
+    name: "auditLog.verify",
     method: "GET",
     path: "/audit/verify",
     permission: "admin.audit",

@@ -49,7 +49,7 @@ export const riskEntity: EntityDef = {
 };
 
 export async function settings(ctx: OpContext): Promise<RiskSettings> {
-  return riskSettings.parse(await ctx.kernel.moduleSettings("risks"));
+  return riskSettings.parse(await ctx.moduleSettings("risks"));
 }
 
 const effectiveScore = (r: Record<string, unknown>) => Number(r.residual_score ?? r.inherent_score ?? 0);
