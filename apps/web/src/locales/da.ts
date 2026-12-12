@@ -147,6 +147,7 @@ export const da: Messages = {
     flow_expired: "login tog for lang tid eller blev startet i en anden browser. Prøv igen.", denied: "identitetsudbyderen afviste login.",
     unavailable: "identitetsudbyderen kan ikke nås.", invalid_response: "identitetsudbyderens svar kunne ikke verificeres.",
   },
+  pager: { label: "Sider", range: "{{from}}–{{to}} af {{total}}", page: "Side {{page}} af {{pages}}", prev: "Forrige", next: "Næste", first: "Første side", last: "Sidste side" },
   mfa: {
     title: "Totrinsbekræftelse", on: "Til", off: "Fra",
     intro: "Bed om en kode fra en godkendelsesapp (fx Microsoft Authenticator, Google Authenticator eller 1Password), hver gang du logger ind med din adgangskode.",

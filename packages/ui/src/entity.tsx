@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import type { EntityDef, FieldDef } from "@kestrel/core";
 import { atLeast, useCan, useMe, useMutateOp, useOp } from "./api.js";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Table, Textarea, formatDate, isOverdue } from "./components.js";
 import { History, LinksPanel, StatusBadge, UserName, UserSelect } from "./domain.js";
+import { usePaged } from "./paging.js";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -138,7 +139,9 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
     ],
     [def],
   );
-  const filtered = (rows.data ?? []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
+  const dq = useDeferredValue(q).toLowerCase();
+  const filtered = useMemo(() => (rows.data ?? []).filter((r) => !dq || JSON.stringify(r).toLowerCase().includes(dq)), [rows.data, dq]);
+  const { pageRows, pager } = usePaged(filtered, dq);
   const label = (f: { name: string; label: string }) => t(`field.${def.type}.${f.name}`, { defaultValue: f.label });
   return (
     <div>
@@ -166,7 +169,7 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
       ) : (
         <Card padded={false}>
           <Table head={cols.map(label)}>
-            {filtered.map((r) => (
+            {pageRows.map((r) => (
               <tr key={r.id} className="cursor-pointer hover:bg-subtle" onClick={() => navigate(`${def.route}/${r.id}`)}>
                 {cols.map((c, i) => (
                   <td key={c.name} className="px-3 py-2 align-top">
@@ -182,6 +185,7 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
               </tr>
             ))}
           </Table>
+          {pager}
         </Card>
       )}
       <Modal open={creating} onClose={() => setCreating(false)} title={`${t("common.new")} ${t(`entity.${def.type}`, { defaultValue: def.label }).toLowerCase()}`} wide>

@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, DepthBadge, ErrorBox, Field, Input, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea, UserName, cx, isOverdue, useCan, useMutateOp, useOp } from "@kestrel/ui";
+import { Badge, Button, Card, DepthBadge, ErrorBox, Field, Input, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea, UserName, cx, isOverdue, useCan, useMutateOp, useOp, usePaged } from "@kestrel/ui";
 import type { RequirementView } from "@kestrel/core";
 
 interface Fw { id: string; name: string; urn: string; enabled: boolean; total: number; implemented: number }
@@ -27,7 +27,9 @@ export function Requirements() {
   const [bulk, setBulk] = useState(false);
 
   const tags = useMemo(() => [...new Set((reqs.data ?? []).flatMap((r) => r.tags))].sort(), [reqs.data]);
-  const filtering = !!(q || status || depth || tag);
+  // Filtering 10k rows on every keystroke would block typing; filter on a deferred copy of the query.
+  const dq = useDeferredValue(q);
+  const filtering = !!(dq || status || depth || tag);
   const visible = useMemo(() => {
     const all = reqs.data ?? [];
     const byId = new Map(all.map((r) => [r.id, r]));
@@ -50,14 +52,15 @@ export function Requirements() {
     };
     const match = (r: RequirementView) =>
       r.assessable &&
-      (!q || `${r.refId} ${r.title}`.toLowerCase().includes(q.toLowerCase())) &&
+      (!dq || `${r.refId} ${r.title}`.toLowerCase().includes(dq.toLowerCase())) &&
       (!status || r.status === status) &&
       (!depth || String(r.depth) === depth) &&
       (!tag || r.tags.includes(tag));
     return all
       .filter((r) => (filtering ? match(r) : !hiddenByCollapse(r)))
       .map((r) => ({ r, level: filtering ? 0 : level(r) }));
-  }, [reqs.data, q, status, depth, tag, collapsed, filtering]);
+  }, [reqs.data, dq, status, depth, tag, collapsed, filtering]);
+  const { pageRows, pager } = usePaged(visible, `${frameworkId}|${dq}|${status}|${depth}|${tag}`);
 
   const toggle = (id: string) => setCollapsed((s) => {
     const n = new Set(s);
@@ -96,7 +99,7 @@ export function Requirements() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {visible.map(({ r, level }) =>
+                {pageRows.map(({ r, level }) =>
                   r.assessable ? (
                     <tr key={r.id} className={cx("hover:bg-subtle", !r.applicable && "opacity-60")}>
                       <td className="px-3 py-1.5" style={{ paddingLeft: `${0.75 + level * 1.1}rem` }}>
@@ -132,6 +135,7 @@ export function Requirements() {
               </tbody>
             </table>
           </div>
+          {pager}
         </Card>
       )}
       <BulkDepthEditor open={bulk} onClose={() => setBulk(false)} frameworkId={frameworkId} requirements={reqs.data ?? []} tags={tags} />

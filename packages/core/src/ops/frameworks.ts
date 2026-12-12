@@ -254,7 +254,11 @@ export const frameworkOps = [
       const fws = await ctx.store.table<FrameworkRow>("framework").list({}, { orderBy: [{ column: "id" }] });
       const reqs = await loadRequirements(ctx);
       const all = new Map<string, RequirementView[]>();
-      for (const r of reqs) all.set(r.frameworkId, [...(all.get(r.frameworkId) ?? []), r]);
+      for (const r of reqs) {
+        const list = all.get(r.frameworkId);
+        if (list) list.push(r);
+        else all.set(r.frameworkId, [r]);
+      }
       return fws.map((f) => {
         const rs = (all.get(f.id) ?? []).filter((r) => r.assessable && r.applicable);
         return { ...f, total: rs.length, implemented: rs.filter((r) => r.status === "implemented").length };
@@ -303,14 +307,15 @@ export const frameworkOps = [
       const node = await ctx.store.table<NodeRow>("requirement_node").get(id);
       if (!node) throw notFound("Requirement");
       const views = await loadRequirements(ctx, node.framework_id);
-      const view = views.find((v) => v.id === id)!;
+      const byId = new Map(views.map((v) => [v.id, v]));
+      const view = byId.get(id)!;
       const state = (await ctx.store.table<StateRow>("requirement_state").get(id)) ?? emptyState(id);
       const framework = await ctx.store.table<FrameworkRow>("framework").get(node.framework_id);
       const pathIds: string[] = [];
       let p = node.parent_id;
       while (p) {
         pathIds.unshift(p);
-        p = views.find((v) => v.id === p)?.parentId ?? null;
+        p = byId.get(p)?.parentId ?? null;
       }
       const mappings = await ctx.store.table("mapping").list({ source_urn: node.urn });
       const mappedFrom = await ctx.store.table("mapping").list({ target_urn: node.urn });
@@ -332,7 +337,7 @@ export const frameworkOps = [
         userText: node.user_text,
         state,
         framework,
-        path: pathIds.map((pid) => views.find((v) => v.id === pid)).filter(Boolean),
+        path: pathIds.map((pid) => byId.get(pid)).filter(Boolean),
         children: views.filter((v) => v.parentId === id),
         mapped,
       };
@@ -383,13 +388,14 @@ export const frameworkOps = [
       }
       if (input.depth !== undefined && !input.confirmDepthReduction) {
         const views = await loadRequirements(ctx, node.framework_id);
-        const cur = views.find((v) => v.id === node.id)!;
+        const byId = new Map(views.map((v) => [v.id, v]));
+        const cur = byId.get(node.id)!;
         const rules = await ctx.store.table<DepthRule & Row>("depth_rule").list();
         const anc: string[] = [];
         let p = node.parent_id;
         while (p) {
           anc.push(p);
-          p = views.find((v) => v.id === p)?.parentId ?? null;
+          p = byId.get(p)?.parentId ?? null;
         }
         const newEff = effectiveDepth({ id: node.id, framework_id: node.framework_id, kind: node.kind, tags: node.tags ?? [], ancestors: anc }, rules, next.depth);
         if (newEff.depth < cur.depth && cur.linkCount > 0)
@@ -543,13 +549,12 @@ export const frameworkOps = [
       const items = await ctx.store
         .table("checklist_item")
         .list(frameworkId ? { framework_id: frameworkId } : {}, { orderBy: [{ column: "sort" }] });
-      const { resolveLinks } = await import("./links.js");
-      return Promise.all(
-        items.map(async (i) => {
-          const links = await resolveLinks(ctx, "checklist", String(i.key));
-          return { ...i, links, satisfied: links.length > 0 };
-        }),
-      );
+      const { resolveLinksBatch } = await import("./links.js");
+      const links = await resolveLinksBatch(ctx, "checklist", items.map((i) => String(i.key)));
+      return items.map((i) => {
+        const l = links.get(String(i.key)) ?? [];
+        return { ...i, links: l, satisfied: l.length > 0 };
+      });
     },
   }),
 ];
@@ -623,12 +628,13 @@ export async function generateSoA(ctx: OpContext, frameworkId: string) {
   const states = new Map((await ctx.store.table<StateRow>("requirement_state").list()).map((s) => [s.id, s]));
   const users = new Map((await ctx.store.table("app_user").list()).map((u) => [u.id, String(u.display_name)]));
   const byId = new Map(views.map((v) => [v.id, v]));
-  const { resolveLinks } = await import("./links.js");
+  const { resolveLinksBatch } = await import("./links.js");
+  const controls = views.filter((v) => v.kind === "control" && v.assessable);
+  const linksById = await resolveLinksBatch(ctx, "requirement", controls.map((v) => v.id));
   const rows: SoARow[] = [];
-  for (const v of views) {
-    if (v.kind !== "control" || !v.assessable) continue;
+  for (const v of controls) {
     const s = states.get(v.id);
-    const links = await resolveLinks(ctx, "requirement", v.id);
+    const links = linksById.get(v.id) ?? [];
     const theme = v.parentId ? (byId.get(v.parentId)?.title ?? "") : "";
     rows.push({
       id: v.id,

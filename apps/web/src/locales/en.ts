@@ -145,6 +145,7 @@ export const en = {
     flow_expired: "the sign-in took too long or was started in another browser. Try again.", denied: "the identity provider refused the sign-in.",
     unavailable: "the identity provider cannot be reached.", invalid_response: "the identity provider's answer could not be verified.",
   },
+  pager: { label: "Pages", range: "{{from}}–{{to}} of {{total}}", page: "Page {{page}} of {{pages}}", prev: "Previous", next: "Next", first: "First page", last: "Last page" },
   mfa: {
     title: "Two-step verification", on: "On", off: "Off",
     intro: "Ask for a code from an authenticator app (such as Microsoft Authenticator, Google Authenticator or 1Password) every time you sign in with your password.",

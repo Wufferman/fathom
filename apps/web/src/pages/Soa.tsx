@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, DepthBadge, PageHeader, Select, Spinner, Stat, StatusBadge, Table, useOp } from "@kestrel/ui";
+import { Badge, Button, Card, DepthBadge, PageHeader, Select, Spinner, Stat, StatusBadge, Table, usePaged, useOp } from "@kestrel/ui";
 import { soaToCsv, type SoARow } from "@kestrel/core";
 import { useFrameworks } from "./Requirements";
 import { downloadBlob } from "./DemoBanner";
@@ -35,8 +35,20 @@ export function Soa() {
   const frameworkId = fw || fws.data?.find((f) => f.urn.includes("iso27001"))?.id || fws.data?.[0]?.id || "";
   const soa = useOp<Soa>("soa.get", { frameworkId }, { enabled: !!frameworkId });
   const [filter, setFilter] = useState("");
-  if (!fws.data) return <Spinner />;
   const rows = (soa.data?.rows ?? []).filter((r) => !filter || (filter === "excluded" ? !r.applicable : filter === "missing" ? !r.applicable && !r.justification : r.applicable));
+  const { pageRows, pager, setShowAll } = usePaged(rows, `${frameworkId}|${filter}`);
+  // The printed SoA must contain every row, not just the page on screen.
+  useEffect(() => {
+    const before = () => setShowAll(true);
+    const after = () => setShowAll(false);
+    addEventListener("beforeprint", before);
+    addEventListener("afterprint", after);
+    return () => {
+      removeEventListener("beforeprint", before);
+      removeEventListener("afterprint", after);
+    };
+  }, [setShowAll]);
+  if (!fws.data) return <Spinner />;
   const file = `soa-${new Date().toISOString().slice(0, 10)}`;
   return (
     <div>
@@ -67,7 +79,7 @@ export function Soa() {
           </div>
           <Card padded={false}>
             <Table head={[t("soa.ref"), t("soa.title"), t("soa.applicableShort"), t("soa.justification"), t("requirements.status"), t("requirement.depth"), t("requirements.owner"), t("soa.linked")]}>
-              {rows.map((r) => (
+              {pageRows.map((r) => (
                 <tr key={r.id} className="align-top">
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs"><Link href={`/requirements/${r.id}`} className="hover:underline">{r.refId}</Link></td>
                   <td className="px-3 py-2 text-sm">{r.title}</td>
@@ -80,6 +92,7 @@ export function Soa() {
                 </tr>
               ))}
             </Table>
+            {pager}
           </Card>
           {soa.data.framework.copyright && <p className="mt-2 text-[11px] text-ink-faint">{soa.data.framework.copyright}</p>}
         </>

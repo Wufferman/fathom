@@ -53,6 +53,30 @@ jobs:
       - run: pnpm --filter @kestrel/db run test
       - run: pnpm --filter @kestrel/server run test
 
+  performance:
+    name: Performance budgets (10k requirements, 5k risks)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: kestrel, POSTGRES_PASSWORD: kestrel, POSTGRES_DB: kestrel_perf }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U kestrel" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: SQLite
+        run: pnpm --filter @kestrel/server run perf
+        env: { PERF_REPORT: "${{ runner.temp }}/perf-sqlite.md" }
+      - name: PostgreSQL
+        run: pnpm --filter @kestrel/server run perf
+        env: { PERF_DB_URL: "postgres://kestrel:kestrel@localhost:5432/kestrel_perf", PERF_REPORT: "${{ runner.temp }}/perf-postgres.md" }
+      - if: always()
+        run: cat "${{ runner.temp }}"/perf-*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
   e2e:
     name: Playwright (in-browser demo and server)
     runs-on: ubuntu-latest

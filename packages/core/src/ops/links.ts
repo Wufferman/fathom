@@ -39,19 +39,49 @@ export interface ResolvedLink {
 }
 
 export async function resolveLinks(ctx: OpContext, type: string, id: string): Promise<ResolvedLink[]> {
-  const repo = ctx.store.table("link");
-  const out = await repo.list({ from_type: type, from_id: id });
-  const inc = await repo.list({ to_type: type, to_id: id });
+  return (await resolveLinksBatch(ctx, type, [id])).get(id) ?? [];
+}
+
+const CHUNK = 500;
+async function listIn(ctx: OpContext, table: string, where: Record<string, unknown>, column: string, values: string[]) {
+  const out = [];
+  for (let i = 0; i < values.length; i += CHUNK)
+    out.push(...(await ctx.store.table(table).list({ ...where, [column]: { in: values.slice(i, i + CHUNK) } })));
+  return out;
+}
+
+/**
+ * Resolves the links of many records of one type with a fixed number of queries per linked type
+ * (instead of several per record), so large Statements of Applicability stay fast on networked databases.
+ */
+export async function resolveLinksBatch(ctx: OpContext, type: string, ids: string[]): Promise<Map<string, ResolvedLink[]>> {
+  const unique = [...new Set(ids)];
+  const result = new Map<string, ResolvedLink[]>(unique.map((id) => [id, []]));
+  if (!unique.length) return result;
+  const out = await listIn(ctx, "link", { from_type: type }, "from_id", unique);
+  const inc = await listIn(ctx, "link", { to_type: type }, "to_id", unique);
   const types = new Map(linkTypes(ctx).map((t) => [t.type, t]));
-  const result: ResolvedLink[] = [];
-  for (const [l, dir] of [...out.map((l) => [l, "out"] as const), ...inc.map((l) => [l, "in"] as const)]) {
+  const entries = [...out.map((l) => ({ l, dir: "out" as const })), ...inc.map((l) => ({ l, dir: "in" as const }))].sort((a, b) =>
+    a.dir === b.dir ? 0 : a.dir === "out" ? -1 : 1,
+  );
+  const wanted = new Map<string, Set<string>>();
+  for (const { l, dir } of entries) {
+    const otherType = String(dir === "out" ? l.to_type : l.from_type);
+    if (!types.has(otherType)) continue; // module disabled → hide, keep data
+    let set = wanted.get(otherType);
+    if (!set) wanted.set(otherType, (set = new Set()));
+    set.add(String(dir === "out" ? l.to_id : l.from_id));
+  }
+  const rows = new Map<string, Map<string, Record<string, unknown>>>();
+  for (const [t, set] of wanted) rows.set(t, new Map((await listIn(ctx, types.get(t)!.table, {}, "id", [...set])).map((r) => [r.id, r])));
+  for (const { l, dir } of entries) {
+    const selfId = String(dir === "out" ? l.from_id : l.to_id);
     const otherType = String(dir === "out" ? l.to_type : l.from_type);
     const otherId = String(dir === "out" ? l.to_id : l.from_id);
     const t = types.get(otherType);
-    if (!t) continue; // module disabled → hide, keep data
-    const row = await ctx.store.table(t.table).get(otherId);
-    if (!row) continue;
-    result.push({
+    const row = rows.get(otherType)?.get(otherId);
+    if (!t || !row) continue;
+    result.get(selfId)?.push({
       linkId: l.id,
       type: otherType,
       typeLabel: t.label,
