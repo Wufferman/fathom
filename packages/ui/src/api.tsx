@@ -42,6 +42,8 @@ export interface Me {
   locale: string | null;
   permissions: string[];
   runtime: "server" | "local";
+  mfaEnabled?: boolean;
+  sso?: boolean;
 }
 
 export function useMe() {

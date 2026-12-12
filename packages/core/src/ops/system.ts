@@ -4,6 +4,7 @@ import { defineOp, type ModuleManifest, type OpContext } from "../kernel.js";
 import { ROLES, type Actor, type ExperienceMode, type Role } from "../rbac.js";
 import type { Row } from "../store.js";
 import { AppError, newId, notFound, nowIso } from "../util.js";
+import { hashRecoveryCode, newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from "../totp.js";
 
 export interface UserRow extends Row {
   email: string;
@@ -13,6 +14,12 @@ export interface UserRow extends Row {
   experience_mode: ExperienceMode;
   locale: string | null;
   active: boolean;
+  totp_secret?: string | null;
+  totp_enabled?: boolean | null;
+  totp_last_step?: number | null;
+  recovery_codes?: string[] | null;
+  oidc_subject?: string | null;
+  last_login_at?: string | null;
 }
 
 export const publicUser = (u: UserRow) => ({
@@ -23,6 +30,9 @@ export const publicUser = (u: UserRow) => ({
   experienceMode: u.experience_mode,
   locale: u.locale,
   active: u.active,
+  mfaEnabled: !!u.totp_enabled,
+  sso: !!u.oidc_subject,
+  lastLoginAt: u.last_login_at ?? null,
 });
 
 export const actorFromUser = (u: UserRow): Actor => ({
@@ -49,6 +59,53 @@ export async function actorForSession(ctx: OpContext, token: string): Promise<{ 
   return { actor: actorFromUser(u), csrf: String(s.csrf_token) };
 }
 
+const dummyHashes = new WeakMap<object, Promise<string>>();
+function dummyHash(h: { hash(p: string): Promise<string> }): Promise<string> {
+  let p = dummyHashes.get(h);
+  if (!p) dummyHashes.set(h, (p = h.hash("kestrel-timing-equaliser")));
+  return p;
+}
+
+/** Creates a session for a user who has already been authenticated (password, password+TOTP or OIDC). */
+export async function createSession(ctx: OpContext, u: UserRow, method: string): Promise<{ token: string; csrf: string; user: ReturnType<typeof publicUser> }> {
+  const token = randomToken();
+  const csrf = randomToken(16);
+  await ctx.store.table("app_session").insert(
+    ctx.stamp(
+      { id: newId(), user_id: u.id, token_hash: sha256Hex(token), csrf_token: csrf, auth_method: method, expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString() },
+      true,
+    ),
+  );
+  await ctx.store.table("app_session").deleteWhere({ user_id: u.id, expires_at: { lt: nowIso() } } as never);
+  await ctx.store.table("app_user").update(u.id, { last_login_at: nowIso() });
+  await ctx.audit("auth.login", "user", u.id, { method });
+  return { token, csrf, user: publicUser(u) };
+}
+
+/** Verifies a TOTP code (rejecting replays of an already used step) or consumes a recovery code. */
+async function checkSecondFactor(ctx: OpContext, u: UserRow, code: string): Promise<boolean> {
+  if (/^\s*\d{6}\s*$/.test(code)) {
+    const step = await verifyTotp(u.totp_secret!, code, { afterStep: u.totp_last_step ?? null });
+    if (step === null) return false;
+    await ctx.store.transaction((tx) => tx.table("app_user").update(u.id, { totp_last_step: step }));
+    return true;
+  }
+  const h = hashRecoveryCode(code);
+  const codes = u.recovery_codes ?? [];
+  if (!codes.includes(h)) return false;
+  await ctx.store.transaction(async (tx) => {
+    await tx.table("app_user").update(u.id, { recovery_codes: codes.filter((c) => c !== h) });
+    await ctx.kernel.context(tx, actorFromUser(u)).audit("auth.recovery_code_used", "user", u.id, { remaining: codes.length - 1 });
+  });
+  return true;
+}
+
+async function requirePassword(ctx: OpContext, u: UserRow, password: string): Promise<void> {
+  const h = ctx.kernel.passwordHasher;
+  if (!h) throw new AppError("not_supported", "Not available in this runtime", 400);
+  if (!u.password_hash || !(await h.verify(u.password_hash, password))) throw new AppError("invalid_credentials", "Password is wrong", 400);
+}
+
 const roleSchema = z.enum(ROLES);
 const experienceSchema = z.enum(["simple", "standard", "expert"]);
 
@@ -58,27 +115,27 @@ export const authOps = [
     method: "POST",
     path: "/auth/login",
     permission: null,
-    input: z.object({ email: z.string().email(), password: z.string().min(1) }),
-    async handler(ctx, { email, password }) {
+    // Not one transaction: failed attempts must leave an audit entry even though the op throws.
+    mutates: false,
+    input: z.object({ email: z.string().email(), password: z.string().min(1), code: z.string().max(64).optional() }),
+    async handler(ctx, { email, password, code }) {
       const hasher = ctx.kernel.passwordHasher;
       if (!hasher) throw new AppError("not_supported", "Password login not available in this runtime", 400);
       const u = await ctx.store.table<UserRow>("app_user").find({ email: email.toLowerCase() });
-      const ok = u?.password_hash && u.active ? await hasher.verify(u.password_hash, password) : false;
-      if (!u || !ok) {
-        await ctx.audit("auth.login_failed", "user", u?.id ?? null, { email });
-        throw new AppError("invalid_credentials", "Invalid email or password", 401);
+      // Unknown users still cost one hash verification, so response time does not reveal which emails exist.
+      const ok = u?.password_hash && u.active ? await hasher.verify(u.password_hash, password) : (await hasher.verify(await dummyHash(hasher), password), false);
+      const fail = async (reason: string, err: AppError) => {
+        await ctx.store.transaction((tx) => ctx.kernel.context(tx, null).audit("auth.login_failed", "user", u?.id ?? null, { email, reason }));
+        throw err;
+      };
+      if (!u || !ok) return fail("password", new AppError("invalid_credentials", "Invalid email or password", 401));
+      if (u.totp_enabled && u.totp_secret) {
+        // Second factor: only asked for after a correct password, so the challenge reveals nothing new.
+        if (!code) throw new AppError("mfa_required", "Enter the code from your authenticator app", 401);
+        const second = await checkSecondFactor(ctx, u, code);
+        if (!second) return fail("mfa", new AppError("invalid_mfa_code", "The code is not valid", 401));
       }
-      const token = randomToken();
-      const csrf = randomToken(16);
-      await ctx.store.table("app_session").insert(
-        ctx.stamp(
-          { id: newId(), user_id: u.id, token_hash: sha256Hex(token), csrf_token: csrf, expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString() },
-          true,
-        ),
-      );
-      await ctx.store.table("app_session").deleteWhere({ user_id: u.id, expires_at: { lt: nowIso() } } as never);
-      await ctx.audit("auth.login", "user", u.id);
-      return { token, csrf, user: publicUser(u) };
+      return ctx.store.transaction((tx) => createSession(ctx.kernel.context(tx, actorFromUser(u)), u, u.totp_enabled ? "password+totp" : "password"));
     },
   }),
   defineOp({
@@ -135,6 +192,86 @@ export const authOps = [
       await ctx.store.table("app_user").update(u.id, ctx.stamp({ password_hash: await h.hash(next) }));
       await ctx.store.table("app_session").deleteWhere({ user_id: u.id });
       await ctx.audit("user.password_change", "user", u.id);
+      return { ok: true };
+    },
+  }),
+  defineOp({
+    name: "auth.mfa.begin",
+    method: "POST",
+    path: "/auth/mfa/begin",
+    summary: "Start TOTP enrolment: returns a new secret and otpauth URI (not active until confirmed)",
+    input: z.object({ password: z.string().min(1) }),
+    async handler(ctx, { password }) {
+      const u = await ctx.store.table<UserRow>("app_user").get(ctx.actor!.userId);
+      if (!u) throw notFound("User");
+      await requirePassword(ctx, u, password);
+      if (u.totp_enabled) throw new AppError("mfa_already_enabled", "Two-step verification is already on", 409);
+      const secret = newTotpSecret();
+      await ctx.store.table("app_user").update(u.id, ctx.stamp({ totp_secret: secret, totp_enabled: false, totp_last_step: null }));
+      const org = await ctx.store.table<OrgRow>("organization").get(ORG_ID);
+      return { secret, uri: otpauthUri(secret, u.email, `Kestrel ISMS${org?.name ? ` (${org.name})` : ""}`) };
+    },
+  }),
+  defineOp({
+    name: "auth.mfa.confirm",
+    method: "POST",
+    path: "/auth/mfa/confirm",
+    summary: "Confirm TOTP enrolment with a current code; returns single-use recovery codes once",
+    input: z.object({ code: z.string().regex(/^\s*\d{6}\s*$/) }),
+    async handler(ctx, { code }) {
+      const u = await ctx.store.table<UserRow>("app_user").get(ctx.actor!.userId);
+      if (!u?.totp_secret || u.totp_enabled) throw new AppError("mfa_not_pending", "Start the set-up first", 409);
+      const step = await verifyTotp(u.totp_secret, code);
+      if (step === null) throw new AppError("invalid_mfa_code", "The code is not valid. Check the time on your phone.", 400);
+      const codes = newRecoveryCodes();
+      await ctx.store.table("app_user").update(u.id, ctx.stamp({ totp_enabled: true, totp_last_step: step, recovery_codes: codes.map(hashRecoveryCode) }));
+      await ctx.audit("user.mfa_enable", "user", u.id);
+      return { recoveryCodes: codes };
+    },
+  }),
+  defineOp({
+    name: "auth.mfa.disable",
+    method: "POST",
+    path: "/auth/mfa/disable",
+    input: z.object({ password: z.string().min(1) }),
+    async handler(ctx, { password }) {
+      const u = await ctx.store.table<UserRow>("app_user").get(ctx.actor!.userId);
+      if (!u) throw notFound("User");
+      await requirePassword(ctx, u, password);
+      await ctx.store.table("app_user").update(u.id, ctx.stamp({ totp_secret: null, totp_enabled: false, totp_last_step: null, recovery_codes: null }));
+      await ctx.audit("user.mfa_disable", "user", u.id);
+      return { ok: true };
+    },
+  }),
+  defineOp({
+    name: "auth.mfa.recoveryCodes",
+    method: "POST",
+    path: "/auth/mfa/recovery-codes",
+    summary: "Replace all recovery codes",
+    input: z.object({ password: z.string().min(1) }),
+    async handler(ctx, { password }) {
+      const u = await ctx.store.table<UserRow>("app_user").get(ctx.actor!.userId);
+      if (!u?.totp_enabled) throw new AppError("mfa_not_enabled", "Two-step verification is off", 409);
+      await requirePassword(ctx, u, password);
+      const codes = newRecoveryCodes();
+      await ctx.store.table("app_user").update(u.id, ctx.stamp({ recovery_codes: codes.map(hashRecoveryCode) }));
+      await ctx.audit("user.mfa_recovery_codes", "user", u.id);
+      return { recoveryCodes: codes, remaining: codes.length };
+    },
+  }),
+  defineOp({
+    name: "users.resetMfa",
+    method: "POST",
+    path: "/users/:id/reset-mfa",
+    permission: "admin.users",
+    summary: "Turn off a user's two-step verification (lost phone); signs the user out",
+    input: z.object({ id: z.string() }),
+    async handler(ctx, { id }) {
+      const u = await ctx.store.table<UserRow>("app_user").get(id);
+      if (!u) throw notFound("User");
+      await ctx.store.table("app_user").update(id, ctx.stamp({ totp_secret: null, totp_enabled: false, totp_last_step: null, recovery_codes: null }));
+      await ctx.store.table("app_session").deleteWhere({ user_id: id });
+      await ctx.audit("user.mfa_reset", "user", id);
       return { ok: true };
     },
   }),

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Spinner, Table, useApi, useMe, useMutateOp, useOp } from "@kestrel/ui";
 import { ROLES } from "@kestrel/core";
 
-interface U { id: string; email: string; displayName: string; roles: string[]; active: boolean; experienceMode: string }
+interface U { id: string; email: string; displayName: string; roles: string[]; active: boolean; experienceMode: string; mfaEnabled?: boolean; sso?: boolean; lastLoginAt?: string | null }
 
 export function UsersAdmin() {
   const { t } = useTranslation();
@@ -22,7 +22,7 @@ export function UsersAdmin() {
               <td className="px-3 py-2 text-sm font-medium">{u.displayName}{u.id === me?.id && <span className="ml-1 text-xs text-ink-faint">({t("users.you")})</span>}</td>
               <td className="px-3 py-2 text-sm">{u.email}</td>
               <td className="px-3 py-2"><div className="flex flex-wrap gap-1">{u.roles.map((r) => <Badge key={r} tone={r === "admin" ? "violet" : "neutral"}>{t(`role.${r}`, { defaultValue: r })}</Badge>)}</div></td>
-              <td className="px-3 py-2">{u.active ? <Badge tone="green">{t("users.active")}</Badge> : <Badge>{t("users.inactive")}</Badge>}</td>
+              <td className="px-3 py-2"><div className="flex flex-wrap gap-1">{u.active ? <Badge tone="green">{t("users.active")}</Badge> : <Badge>{t("users.inactive")}</Badge>}{u.mfaEnabled && <Badge tone="violet">2FA</Badge>}{u.sso && <Badge>SSO</Badge>}</div></td>
               <td className="px-3 py-2 text-right"><Button size="sm" onClick={() => setEdit(u)}>{t("common.edit")}</Button></td>
             </tr>
           ))}
@@ -62,7 +62,19 @@ function UserDialog({ user, onClose }: { user: U | null; onClose: () => void }) 
         </fieldset>
         {api.runtime === "server" && <Field label={user ? t("users.resetPassword") : t("auth.password")} help={t("auth.passwordRule")} htmlFor="up"><Input id="up" type="password" autoComplete="new-password" value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} /></Field>}
         {user && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /> {t("users.active")}</label>}
+        {user?.mfaEnabled && <ResetMfa user={user} />}
       </div>
     </Modal>
+  );
+}
+
+function ResetMfa({ user }: { user: U }) {
+  const { t } = useTranslation();
+  const reset = useMutateOp("users.resetMfa");
+  return (
+    <div>
+      <ErrorBox error={reset.error} />
+      <Button size="sm" variant="danger" disabled={reset.isPending || reset.isSuccess} onClick={() => { if (confirm(t("mfa.resetConfirm", { name: user.displayName }))) reset.mutate({ id: user.id }); }}>{t("mfa.reset")}</Button>
+    </div>
   );
 }

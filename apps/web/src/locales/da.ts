@@ -85,6 +85,8 @@ export const da: Messages = {
   auth: {
     signIn: "Log ind", logout: "Log ud", email: "E-mail", password: "Adgangskode", passwordRule: "Mindst 10 tegn.",
     bootstrapTitle: "Opret den første administrator", bootstrapText: "Installationen har endnu ingen brugere. Kontoen, du opretter her, bliver administrator.", createAdmin: "Opret administrator",
+    code: "Bekræftelseskode", codeHelp: "Den 6-cifrede kode fra din godkendelsesapp eller en af dine gendannelseskoder.", verify: "Bekræft", back: "Tilbage",
+    or: "eller", ssoError: "Single sign-on mislykkedes: {{reason}}",
   },
   dashboard: {
     greeting: "Hej {{name}}", subtitle: "Her er det, der kræver din opmærksomhed.", next: "De næste 5 ting", allDone: "Intet presserende. Godt arbejde.", urgent: "Haster", soon: "Snart",
@@ -139,6 +141,22 @@ export const da: Messages = {
   },
   tasks: { new: "Ny opgave", mine: "Mine", open: "Åbne", empty: "Ingen opgaver her.", markDone: "Markér som færdig", recurring: "Gentagende", recurrence: "Gentag", once: "Én gang" },
   reports: { subtitle: "Udskrivbare oversigter til ledelse og auditorer.", status: "ISMS-status", risks: "Risikoregister", review: "Input til ledelsens evaluering" },
+  sso: {
+    no_account: "der findes ingen konto til din e-mailadresse. Bed en administrator om at oprette en.", email_unverified: "din identitetsudbyder bekræftede ikke din e-mailadresse.",
+    domain_not_allowed: "dit e-maildomæne må ikke logge ind.", inactive: "din konto er deaktiveret.", subject_mismatch: "kontoen er knyttet til en anden identitet.",
+    flow_expired: "login tog for lang tid eller blev startet i en anden browser. Prøv igen.", denied: "identitetsudbyderen afviste login.",
+    unavailable: "identitetsudbyderen kan ikke nås.", invalid_response: "identitetsudbyderens svar kunne ikke verificeres.",
+  },
+  mfa: {
+    title: "Totrinsbekræftelse", on: "Til", off: "Fra",
+    intro: "Bed om en kode fra en godkendelsesapp (fx Microsoft Authenticator, Google Authenticator eller 1Password), hver gang du logger ind med din adgangskode.",
+    setUp: "Opsæt", confirmPassword: "Bekræft med din adgangskode", scan: "Scan QR-koden med din godkendelsesapp, eller indtast nøglen manuelt.",
+    key: "Nøgle", enterCode: "Indtast den 6-cifrede kode, appen viser", activate: "Slå til",
+    recoveryTitle: "Gem dine gendannelseskoder", recoveryText: "Hver kode virker én gang, hvis du mister din telefon. De vises kun nu. Opbevar dem et sikkert sted, fx i en adgangskodeadministrator.",
+    download: "Download", saved: "Jeg har gemt dem", newCodes: "Nye gendannelseskoder", turnOff: "Slå fra",
+    sso: "Du logger ind med single sign-on. Din identitetsudbyder står for totrinsbekræftelse.",
+    reset: "Nulstil totrinsbekræftelse", resetConfirm: "Slå totrinsbekræftelse fra for {{name}}? Brugeren logges ud og kan opsætte den igen.",
+  },
   profile: { displayName: "Navn", language: "Sprog", password: "Adgangskode", current: "Nuværende adgangskode", new: "Ny adgangskode", changePassword: "Skift adgangskode", passwordChanged: "Adgangskoden er ændret." },
   modules: {
     subtitle: "Slå funktioner til og fra. Et modul, der slås fra, skjules; data bevares.", core: "Kerne", requires: "Kræver", optional: "valgfri", enabled: "aktiv",

@@ -83,6 +83,8 @@ export const en = {
   auth: {
     signIn: "Sign in", logout: "Sign out", email: "Email", password: "Password", passwordRule: "At least 10 characters.",
     bootstrapTitle: "Create the first administrator", bootstrapText: "This installation has no users yet. The account you create here becomes the administrator.", createAdmin: "Create administrator",
+    code: "Verification code", codeHelp: "The 6-digit code from your authenticator app, or one of your recovery codes.", verify: "Verify", back: "Back",
+    or: "or", ssoError: "Single sign-on failed: {{reason}}",
   },
   dashboard: {
     greeting: "Hello {{name}}", subtitle: "Here is what needs your attention.", next: "Next 5 things", allDone: "Nothing urgent. Nice work.", urgent: "Urgent", soon: "Soon",
@@ -137,6 +139,22 @@ export const en = {
   },
   tasks: { new: "New task", mine: "Mine", open: "Open", empty: "No tasks here.", markDone: "Mark done", recurring: "Recurring", recurrence: "Repeat", once: "Once" },
   reports: { subtitle: "Printable overviews for management and auditors.", status: "ISMS status", risks: "Risk register", review: "Management review inputs" },
+  sso: {
+    no_account: "there is no account for your email address. Ask an administrator to create one.", email_unverified: "your identity provider did not confirm your email address.",
+    domain_not_allowed: "your email domain is not allowed to sign in.", inactive: "your account is deactivated.", subject_mismatch: "this account is linked to a different identity.",
+    flow_expired: "the sign-in took too long or was started in another browser. Try again.", denied: "the identity provider refused the sign-in.",
+    unavailable: "the identity provider cannot be reached.", invalid_response: "the identity provider's answer could not be verified.",
+  },
+  mfa: {
+    title: "Two-step verification", on: "On", off: "Off",
+    intro: "Ask for a code from an authenticator app (such as Microsoft Authenticator, Google Authenticator or 1Password) every time you sign in with your password.",
+    setUp: "Set up", confirmPassword: "Confirm with your password", scan: "Scan this QR code with your authenticator app, or enter the key by hand.",
+    key: "Key", enterCode: "Enter the 6-digit code the app shows", activate: "Turn on",
+    recoveryTitle: "Save your recovery codes", recoveryText: "Each code works once if you lose your phone. They are shown only now. Store them somewhere safe, such as a password manager.",
+    download: "Download", saved: "I have saved them", newCodes: "New recovery codes", turnOff: "Turn off",
+    sso: "You sign in with single sign-on. Your identity provider handles two-step verification.",
+    reset: "Reset two-step verification", resetConfirm: "Turn off two-step verification for {{name}}? They will be signed out and can set it up again.",
+  },
   profile: { displayName: "Name", language: "Language", password: "Password", current: "Current password", new: "New password", changePassword: "Change password", passwordChanged: "Password changed." },
   modules: {
     subtitle: "Switch capabilities on and off. Turning a module off hides it; its data is kept.", core: "Core", requires: "Requires", optional: "optional", enabled: "enabled",

@@ -263,4 +263,17 @@ export const coreMigrations: Migration[] = [
       },
     ],
   },
+  {
+    name: "0002_auth_mfa_sso",
+    ops: [
+      { op: "addColumn", table: "app_user", column: { name: "totp_secret", type: "text", nullable: true } },
+      { op: "addColumn", table: "app_user", column: { name: "totp_enabled", type: "bool", nullable: true } },
+      { op: "addColumn", table: "app_user", column: { name: "totp_last_step", type: "int", nullable: true } },
+      { op: "addColumn", table: "app_user", column: { name: "recovery_codes", type: "json", nullable: true } },
+      { op: "addColumn", table: "app_user", column: { name: "oidc_subject", type: "text", nullable: true } },
+      { op: "addColumn", table: "app_user", column: { name: "last_login_at", type: "timestamp", nullable: true } },
+      { op: "addColumn", table: "app_session", column: { name: "auth_method", type: "text", nullable: true } },
+      { op: "createIndex", table: "app_user", name: "app_user_oidc_subject", columns: ["oidc_subject"] },
+    ],
+  },
 ];

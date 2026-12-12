@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MfaCard } from "./MfaCard";
 import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, useApi, useMe, useMutateOp } from "@kestrel/ui";
 
 export function Profile() {
@@ -45,6 +46,7 @@ export function Profile() {
           </form>
         </Card>
       )}
+      {api.runtime === "server" && <MfaCard />}
     </div>
   );
 }

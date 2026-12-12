@@ -1,10 +1,17 @@
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * E2E runs against the in-browser demo build (local runtime: sql.js + IndexedDB, seeded data).
- * Each test gets a fresh browser context, hence a fresh seeded database.
+ * Two projects:
+ *  - local:  the in-browser demo build (sql.js + IndexedDB). Each test gets a fresh browser context, hence a fresh
+ *            seeded database.
+ *  - server: the Fastify server (in-memory SQLite, demo seed) serving the server-mode SPA, with a mock OpenID
+ *            provider for single sign-on. Tests share one database and run serially.
  */
-const PORT = 4174;
+const LOCAL = 4174;
+const SERVER = 4175;
+const IDP = 4176;
+const reuse = !process.env.CI;
 export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
@@ -13,12 +20,45 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
-  use: { baseURL: `http://localhost:${PORT}/`, trace: "off", locale: "en-GB" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `pnpm --filter @kestrel/web run build:local && pnpm --filter @kestrel/web exec vite preview --port ${PORT} --strictPort`,
-    port: PORT,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  use: { trace: "off", locale: "en-GB" },
+  projects: [
+    { name: "local", testMatch: "demo.spec.ts", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${LOCAL}/` } },
+    { name: "server", testMatch: "server.spec.ts", fullyParallel: false, use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SERVER}/` } },
+  ],
+  webServer: [
+    {
+      command: `pnpm --filter @kestrel/web run build:local && pnpm --filter @kestrel/web exec vite preview --port ${LOCAL} --strictPort`,
+      port: LOCAL,
+      reuseExistingServer: reuse,
+      timeout: 180_000,
+    },
+    {
+      command: `pnpm --filter @kestrel/server exec tsx test/support/mock-idp.ts`,
+      env: { MOCK_IDP_PORT: String(IDP) },
+      url: `http://localhost:${IDP}/.well-known/openid-configuration`,
+      reuseExistingServer: reuse,
+      timeout: 60_000,
+    },
+    {
+      command: `pnpm --filter @kestrel/web exec vite build --outDir dist-server --emptyOutDir && pnpm --filter @kestrel/server exec tsx src/main.ts`,
+      env: {
+        PORT: String(SERVER),
+        HOST: "127.0.0.1",
+        DB_URL: "sqlite::memory:",
+        SEED_DEMO: "true",
+        VULN_FEED: "demo",
+        STATIC_DIR: resolve("apps/web/dist-server"),
+        PUBLIC_URL: `http://localhost:${SERVER}`,
+        OIDC_ISSUER: `http://localhost:${IDP}`,
+        OIDC_ALLOW_INSECURE_HTTP: "true",
+        OIDC_CLIENT_ID: "kestrel",
+        OIDC_CLIENT_SECRET: "s3cret",
+        OIDC_AUTO_PROVISION: "true",
+        OIDC_LABEL: "Sign in with Demo SSO",
+      },
+      url: `http://localhost:${SERVER}/healthz`,
+      reuseExistingServer: reuse,
+      timeout: 180_000,
+    },
+  ],
 });

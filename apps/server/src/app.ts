@@ -9,6 +9,7 @@ import { z } from "zod";
 import { verifySignature } from "@kestrel/connector-sdk";
 import { AppError, actorForSession, assertCan, mergeHttpInput, refreshExternalRefs, SESSION_TTL_MS, type Actor, type Kernel, type OpDef } from "@kestrel/core";
 import type { ServerConfig } from "./config.js";
+import { registerOidc } from "./oidc.js";
 
 const COOKIE = "kestrel_session";
 
@@ -86,6 +87,7 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
     if (!req.sessionToken) throw new AppError("unauthenticated", "Login required", 401);
     return { csrf: (await actorForSession(kernel.context(kernel.store, null), req.sessionToken))?.csrf };
   });
+  registerOidc(app, kernel, cfg, setSessionCookie);
   app.post("/api/setup/bootstrap", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => kernel.invoke("setup.bootstrap", req.body, null));
 
   const skip = new Set(["auth.login", "auth.logout", "setup.bootstrap"]);

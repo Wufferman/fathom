@@ -52,7 +52,7 @@ jobs:
       - run: pnpm --filter @kestrel/server run test
 
   e2e:
-    name: Playwright (in-browser demo)
+    name: Playwright (in-browser demo and server)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
