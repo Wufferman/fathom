@@ -55,7 +55,7 @@ describe("SeedDMS adapter specifics", () => {
 });
 
 describe("gateway (Connector Protocol)", () => {
-  const env = { GATEWAY_TOKEN: "t0ken", GW_HMAC: "hmac-secret" };
+  const env = { GATEWAY_TOKEN: "t0ken-0123456789abcdef", GW_HMAC: "hmac-secret" };
   const config = gatewayConfigSchema.parse({
     hmacSecretEnv: "GW_HMAC",
     connectors: [{ kind: "seeddms-mock", id: "seeddms-mock" }],
@@ -74,7 +74,7 @@ describe("gateway (Connector Protocol)", () => {
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     try {
-      const [proxy] = await connectGateway({ baseUrl: `http://127.0.0.1:${addr.port}`, token: "t0ken", hmacSecret: "hmac-secret" });
+      const [proxy] = await connectGateway({ baseUrl: `http://127.0.0.1:${addr.port}`, token: "t0ken-0123456789abcdef", hmacSecret: "hmac-secret" });
       expect(proxy!.kind).toBe("seeddms");
       const versions = await proxy!.listVersions("501");
       expect(versions).toHaveLength(2);

@@ -38,12 +38,15 @@ test("disabling a module hides its navigation and pages; data comes back on re-e
   await boot(page, "/admin/modules");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await expect(nav.getByRole("link", { name: "Incidents" })).toBeVisible();
-  await page.getByRole("switch", { name: /Incidents: enabled/ }).uncheck({ force: true });
+  const toggle = page.getByRole("switch", { name: /Incidents: enabled/ });
+  await toggle.click({ force: true });
+  await expect(toggle).not.toBeChecked();
   await expect(nav.getByRole("link", { name: "Incidents" })).toHaveCount(0);
   await page.goto("./#/incidents");
   await expect(page.getByText("This module is switched off")).toBeVisible();
   await page.goto("./#/admin/modules");
-  await page.getByRole("switch", { name: /Incidents: enabled/ }).check({ force: true });
+  await toggle.click({ force: true });
+  await expect(toggle).toBeChecked();
   await nav.getByRole("link", { name: "Incidents" }).click();
   await expect(page.getByRole("table")).toBeVisible();
 });
@@ -124,4 +127,45 @@ test("CVE watch panel appears on the technical vulnerability requirement only", 
   await boot(page, "/requirements");
   await page.getByTestId("requirements-table").getByRole("link", { name: /Technical vulnerability management/ }).click();
   await expect(page.getByText(/open \(\d+ known exploited/)).toBeVisible();
+});
+
+test("M5 acceptance: setup wizard to an exported SoA", async ({ page }) => {
+  await boot(page, "/setup");
+  await page.getByLabel("Organisation name").fill("Acme Hearing ApS");
+  await page.getByLabel("Scope statement").fill("Development and operation of the Acme hearing test app.");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("radio", { name: /ISO 27001 lean/ }).click();
+  await page.getByRole("button", { name: "Next" }).click(); // frameworks (template preselects ISO 27001)
+  await expect(page.getByRole("checkbox", { name: /ISO\/IEC 27001:2022/ })).toBeChecked();
+  await page.getByRole("button", { name: "Next" }).click(); // modules
+  await page.getByRole("button", { name: "Next" }).click(); // depth
+  await page.getByRole("radio", { name: /Manage/ }).click();
+  await page.getByRole("button", { name: "Next" }).click(); // QMS
+  await page.getByRole("button", { name: "Finish setup" }).click();
+  await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
+  await expect(page.getByText("Acme Hearing ApS").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Statement of Applicability" }).click();
+  await expect(page.getByText("A.8.28").first()).toBeVisible();
+  const [xlsx] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "XLSX" }).click()]);
+  expect(xlsx.suggestedFilename()).toMatch(/^soa-.*\.xlsx$/);
+});
+
+test("M7 acceptance: demo data persists across reloads and Reset demo restores the seed", async ({ page }) => {
+  page.on("dialog", (d) => void d.accept());
+  await boot(page, "/requirements");
+  await page.getByTestId("requirements-table").getByRole("link", { name: /Threat intelligence/ }).click();
+  await page.getByRole("radio", { name: /Not applicable/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("Persistence check exclusion.");
+  await dialog.getByRole("button", { name: "Exclude" }).click();
+  await expect(page.getByText("Justification for exclusion: Persistence check exclusion.")).toBeVisible();
+  await page.waitForTimeout(1000); // debounced IndexedDB save
+  await page.reload();
+  await expect(page.getByText("Justification for exclusion: Persistence check exclusion.")).toBeVisible();
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByText("Next 5 things")).toBeVisible();
+  await page.goto("./#/requirements");
+  await page.getByTestId("requirements-table").getByRole("link", { name: /Threat intelligence/ }).click();
+  await expect(page.getByRole("radio", { name: /Track|Manage|Assure/, checked: true })).toBeVisible();
+  await expect(page.getByText("Justification for exclusion: Persistence check exclusion.")).toHaveCount(0);
 });

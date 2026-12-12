@@ -44,6 +44,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<{ app: FastifyIns
   const cfg = deps.config;
   const tokens = new Set(cfg.tokenEnvs.map((n) => env[n]).filter((v): v is string => !!v));
   if (!tokens.size) throw new Error(`No gateway token configured (set ${cfg.tokenEnvs.join(" or ")})`);
+  if ([...tokens].some((t) => t.length < 16)) throw new Error("Gateway tokens must be at least 16 characters (use: openssl rand -hex 32)");
   const hmac = cfg.hmacSecretEnv ? requireEnv(cfg.hmacSecretEnv, env) : undefined;
   const connectors = deps.connectors ?? buildConnectors(cfg, env);
   const byId = new Map(connectors.map((c) => [c.id, c]));

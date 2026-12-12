@@ -41,7 +41,7 @@ export function DataAdmin() {
       ) : (
         <Card title={t("data.serverBackup")}>
           <p className="text-sm text-ink-muted">{t("data.serverBackupHelp")}</p>
-          <pre className="mt-2 overflow-auto rounded bg-subtle p-2 text-xs">{`docker compose exec kestrel node dist/cli.js verify-audit
+          <pre className="mt-2 overflow-auto rounded bg-subtle p-2 text-xs">{`docker compose exec kestrel-postgres node dist/cli.js verify-audit
 pg_dump / mysqldump / sqlite3 .backup  # database-native backups`}</pre>
         </Card>
       )}
