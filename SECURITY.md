@@ -1,0 +1,28 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please report suspected vulnerabilities privately through GitHub's "Report a vulnerability" (security advisories) on
+this repository. Do not open public issues for security problems. We aim to acknowledge reports within 5 working days.
+
+## Supported versions
+
+Only the latest release receives security fixes while the project is pre-1.0.
+
+## Security design (summary)
+
+- Passwords: argon2id (19 MiB, t=2, p=1). Sessions: random tokens stored as SHA-256 hashes, httpOnly + SameSite=Lax
+  cookies (`Secure` when `COOKIE_SECURE=true`), 12-hour lifetime, revoked on password change or deactivation.
+- CSRF: per-session token required in `X-CSRF-Token` for every state-changing request.
+- Authorisation: role-based permissions enforced in the service layer for every operation, not only in the UI.
+- Login and bootstrap are rate limited. The bootstrap endpoint only works while no user exists.
+- Audit log: append-only, SHA-256 hash chain over canonical JSON; `node dist/cli.js verify-audit` detects tampering.
+- HTTP: Content-Security-Policy, frame-ancestors none, nosniff, referrer policy (helmet). External document content is
+  streamed with `Content-Security-Policy: sandbox` and never stored.
+- Document preview: DOCX HTML is sanitised (DOMPurify) and rendered in an iframe with an empty `sandbox` attribute and
+  `default-src 'none'`; spreadsheets are shown read-only and formulas are never evaluated.
+- Outbound requests: the server only calls the configured connector gateway (host allowlist `GATEWAY_ALLOWED_HOSTS`)
+  and, when CVE watch is enabled, the fixed hosts `api.osv.dev` and `www.cisa.gov` (HTTPS only, no redirects).
+- Gateway: bearer token (≥ 16 characters) plus optional HMAC request signing with timestamp skew check; SeedDMS
+  folder and document allowlists; webhook pushes to the ISMS are HMAC-signed.
+- Container: non-root user (uid 10001), read-only root filesystem in Compose, `no-new-privileges`, all capabilities dropped.

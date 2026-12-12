@@ -1,0 +1,66 @@
+# Deployment
+
+## Docker Compose
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` (passwords, `COOKIE_SECURE=true` behind HTTPS), then pick one database profile:
+
+```bash
+docker compose --profile sqlite up -d
+```
+
+```bash
+docker compose --profile postgres up -d
+```
+
+```bash
+docker compose --profile mysql up -d
+```
+
+Optional profiles: `preview` (Gotenberg for Office → PDF previews) and `connector` (QMS gateway; copy
+`docker/gateway.example.json` or `docker/gateway.seeddms.example.json` to `docker/gateway.json` first and set
+`GATEWAY_URL=http://connector-gateway:8090`, `GATEWAY_TOKEN`, `GATEWAY_HMAC_SECRET`, `WEBHOOK_SECRET`).
+
+Open http://localhost:8080. The first visit offers to create the administrator; the setup wizard follows.
+
+Verify the audit chain at any time (service name depends on the profile):
+
+```bash
+docker compose exec kestrel-postgres node dist/cli.js verify-audit
+```
+
+Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminating reverse proxy and set
+`COOKIE_SECURE=true` and `TRUST_PROXY=true`.
+
+## Server configuration
+
+| Variable                                              | Default                     |                                                   |
+| ----------------------------------------------------- | --------------------------- | ------------------------------------------------- |
+| `DB_URL`                                              | `sqlite:./.data/kestrel.db` | `sqlite:<path>`, `postgres://…`, `mysql://…`      |
+| `PORT` / `HOST`                                       | `8080` / `0.0.0.0`          |                                                   |
+| `AUTO_MIGRATE`                                        | `true`                      | Run migrations at start                           |
+| `SEED_DEMO`                                           | `false`                     | Seed Demo Audiometrics ApS into an empty database |
+| `STATIC_DIR`                                          | —                           | Directory of the built SPA to serve               |
+| `COOKIE_SECURE`                                       | `true` in production        | Secure session cookies                            |
+| `TRUST_PROXY`                                         | `false`                     | Trust `X-Forwarded-*`                             |
+| `GATEWAY_URL`, `GATEWAY_TOKEN`, `GATEWAY_HMAC_SECRET` | —                           | Connector gateway                                 |
+| `GATEWAY_ALLOWED_HOSTS`                               | host of `GATEWAY_URL`       | Outbound allowlist for the gateway URL            |
+| `WEBHOOK_SECRET`                                      | —                           | Verifies change events from the gateway           |
+| `DEMO_CONNECTOR`                                      | `false`                     | Built-in mock QMS for evaluation                  |
+| `REFRESH_INTERVAL_SEC`                                | `900`                       | Reference refresh interval                        |
+| `VULN_FEED`                                           | `osv`                       | CVE watch feed: `osv`, `demo`, `off`              |
+| `VULN_CHECK_INTERVAL_SEC`                             | `86400`                     | CVE check interval (minimum 3600)                 |
+
+## Static demo (GitHub Pages)
+
+`.github/workflows/pages.yml` builds `pnpm --filter @kestrel/web run build:local` with `VITE_BASE=/<repo>/` and
+publishes `apps/web/dist`. Enable Pages with source _GitHub Actions_ in the repository settings. The demo stores data
+in the visitor's IndexedDB; the _Reset demo_ button in the demo banner restores the seed.
+
+## Releases
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: multi-arch images for the server and gateway are pushed to
+GHCR with SBOM and provenance attestations, and a GitHub release is created from `CHANGELOG.md`.
