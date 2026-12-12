@@ -18,6 +18,8 @@ jobs:
       - name: Framework pack licensing lint (fails on long ISO/IEC titles or committed user text)
         run: pnpm run lint:packs
       - run: pnpm exec eslint .
+      - name: Lint GitHub workflows
+        run: pipx run --spec actionlint-py==1.7.12 actionlint
       - run: pnpm run typecheck
       - run: pnpm run test
 
