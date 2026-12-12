@@ -9,9 +9,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Build the in-browser demo (sql.js + IndexedDB, seeded fictional data)
@@ -21,7 +21,7 @@ jobs:
       - name: Build the documentation site (VitePress) into /docs/
         run: pnpm run docs:build --outDir apps/web/dist/docs
         env: { DOCS_BASE: "/${{ github.event.repository.name }}/docs/", DOCS_BRANCH: "${{ github.ref_name }}" }
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: apps/web/dist }
   deploy:
     needs: build
@@ -29,4 +29,4 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
