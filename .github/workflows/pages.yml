@@ -1,4 +1,4 @@
-name: Demo (GitHub Pages)
+name: Demo and docs (GitHub Pages)
 on:
   push: { branches: [main] }
   workflow_dispatch:
@@ -18,6 +18,9 @@ jobs:
         run: pnpm --filter @fathom/web run build:local
         env: { VITE_BASE: "/${{ github.event.repository.name }}/" }
       - run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - name: Build the documentation site (VitePress) into /docs/
+        run: pnpm run docs:build --outDir apps/web/dist/docs
+        env: { DOCS_BASE: "/${{ github.event.repository.name }}/docs/", DOCS_BRANCH: "${{ github.ref_name }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: apps/web/dist }
   deploy:

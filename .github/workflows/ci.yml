@@ -19,9 +19,11 @@ jobs:
         run: pnpm run lint:packs
       - run: pnpm exec eslint .
       - name: Lint GitHub workflows
-        run: pipx run --spec actionlint-py==1.7.12 actionlint
+        run: pipx run --spec actionlint-py==1.7.12.25 actionlint
       - run: pnpm run typecheck
       - run: pnpm run test
+      - name: Documentation site builds (fails on dead links)
+        run: pnpm run docs:build
 
   databases:
     name: Store conformance + server tests (${{ matrix.db }})

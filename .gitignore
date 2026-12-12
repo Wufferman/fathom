@@ -15,3 +15,5 @@ apps/web/public/demo-files/*.png
 test-results/
 playwright-report/
 dist-server
+docs/.vitepress/dist
+docs/.vitepress/cache

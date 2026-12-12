@@ -5,6 +5,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Two-step verification with TOTP (authenticator apps), single-use recovery codes and an admin reset.
+- Single sign-on with OpenID Connect (PKCE), optional account provisioning, claim-to-role mapping and a domain allowlist.
+- White-labelling: product name, tagline, accent colour (generated palette with a contrast check), light and dark
+  logos and the "Powered by" line, set in Admin → Branding or with `BRAND_*` / `VITE_BRAND_*` variables;
+  `BRAND_LOCKED` fixes them per installation.
+- Release images are signed with cosign and carry CycloneDX SBOM and build-provenance attestations; Dependabot.
+- Performance benchmark at 10 000 requirements and 5 000 risks with budgets, run in CI on SQLite and PostgreSQL.
+- Documentation site (VitePress) published with the demo on GitHub Pages; guides for authentication and
+  white-labelling; ADRs 009–013.
+- Playwright suite also runs against the server runtime (closes the M2 gap).
+
+### Changed
+
+- The product is now called **Fathom**. Package scope `@fathom/*`, framework URNs `urn:fathom:`, session cookie
+  `fathom_session` (`__Host-fathom_session` over HTTPS). Existing pre-release installations need to sign in again.
+- Default accent colour is `#0f766e` (meets WCAG AA for white text).
+- Security headers tightened: no `'unsafe-eval'`, HSTS and `upgrade-insecure-requests` only over HTTPS,
+  `X-Frame-Options: DENY`, Permissions-Policy, `Cache-Control: no-store` on the API, long caching only for hashed assets.
+- Statement of Applicability, checklist and requirement views resolve links in batches (SoA on PostgreSQL at 10k
+  requirements: 6.3 s → 0.2 s); long lists are paged at 200 rows and the requirements filter no longer blocks typing.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

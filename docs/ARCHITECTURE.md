@@ -64,10 +64,30 @@ an optional `appliesTo` predicate), dashboard next actions, metrics and manageme
 See [CONNECTORS.md](CONNECTORS.md). The ISMS stores references (`connectorId`, `externalId`, version, pin/follow) and
 metadata snapshots, never QMS file content. Content is streamed through the server for previews.
 
+## Authentication
+
+Password sign-in with optional TOTP and OpenID Connect live in `@fathom/core` (`ops/system.ts`, `totp.ts`, `sso.ts`);
+the server adds only the OIDC redirect endpoints (`apps/server/src/oidc.ts`, `openid-client`). Both paths end in
+`createSession`, which records the method on the session and audits the sign-in. See
+[AUTHENTICATION.md](AUTHENTICATION.md).
+
+## Branding
+
+`branding.get` (public) resolves the product name, tagline, accent colour and logos from installation defaults
+(the `brandingDefaults` kernel service, fed by `BRAND_*` or `VITE_BRAND_*`) and organisation settings, and returns an
+OKLCH-generated accent palette. `BrandingProvider` in `@fathom/ui` writes the palette into the Tailwind `--color-accent-*`
+variables and updates title, favicon and theme colour; `public/theme-init.js` re-applies the cached values before the
+first paint. See [WHITE-LABELLING.md](WHITE-LABELLING.md).
+
+## Performance
+
+Lists resolve links in batches and long tables are paged on the client (200 rows). `apps/server/perf/run.ts` seeds
+10 000 requirements and 5 000 risks and checks operation budgets in CI (ADR-011).
+
 ## Security
 
-See [../SECURITY.md](../SECURITY.md).
+See [../SECURITY.md](../SECURITY.md) and [SECURITY-HEADERS.md](SECURITY-HEADERS.md).
 
 ## Decisions
 
-Architecture decisions are recorded in [adr](adr).
+Architecture decisions are recorded in [adr](adr/README.md).

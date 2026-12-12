@@ -18,6 +18,8 @@ IEC 81001-5-1 and ISO 13485 crosswalks.
 - **The QMS stays the system of record.** Controlled documents are referenced by stable ID and version (pinned, or
   "follow latest"), previewed inline (PDF, DOCX, XLSX, images; Office formats via Gotenberg) and flagged when a newer
   version appears. A standalone gateway ships a SeedDMS adapter.
+- **Secure sign-in.** Optional two-step verification (TOTP) and OpenID Connect single sign-on; signed release images.
+- **Your brand.** Name, accent colour and logo can be changed from Admin → Branding or set per installation.
 - **Runs anywhere.** PostgreSQL, MySQL 8 or SQLite on a server, or entirely in the browser (SQLite WASM + IndexedDB)
   as a static demo.
 
@@ -65,6 +67,9 @@ and `pnpm --filter @fathom/web run dev` serves the SPA against it.
 
 ## Documentation
 
+The documentation is also published as a site next to the demo (GitHub Pages, `/docs/`); build it locally with
+`pnpm run docs:build` or browse it with `pnpm run docs:dev`.
+
 | Topic                                    |                                                    |
 | ---------------------------------------- | -------------------------------------------------- |
 | Architecture                             | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)       |
@@ -72,6 +77,8 @@ and `pnpm --filter @fathom/web run dev` serves the SPA against it.
 | Framework packs and the licensing policy | [docs/FRAMEWORK_PACKS.md](docs/FRAMEWORK_PACKS.md) |
 | QMS connectors, gateway and SeedDMS      | [docs/CONNECTORS.md](docs/CONNECTORS.md)           |
 | Deployment and configuration             | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)           |
+| Two-step verification and single sign-on | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md)   |
+| Name, colours and logo (white-labelling) | [docs/WHITE-LABELLING.md](docs/WHITE-LABELLING.md) |
 | Decisions                                | [docs/adr](docs/adr)                               |
 | Milestone plans and status               | [docs/plans](docs/plans)                           |
 | Security policy                          | [SECURITY.md](SECURITY.md)                         |
