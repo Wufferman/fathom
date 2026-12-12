@@ -96,3 +96,23 @@ test("single sign-on provisions a user from the identity provider", async ({ pag
   await page.getByRole("link", { name: "Sign in with Demo SSO" }).click();
   await expect(page.getByRole("alert")).toContainText("did not confirm your email address");
 });
+
+test("no Content-Security-Policy violations or console errors across pages and document previews", async ({ page }) => {
+  await signIn(page, "mette@demo.example"); // (the signed-out page's session probe answers 401 by design)
+  const problems: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+  page.on("pageerror", (e) => problems.push(e.message));
+  for (const path of ["./", "./requirements", "./soa", "./risks", "./assets", "./documents", "./tasks", "./reports", "./vulnerabilities", "./admin/modules", "./admin/users", "./admin/audit", "./profile"]) {
+    await page.goto(path);
+    await expect(page.getByRole("main")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  }
+  await page.goto("./documents");
+  await page.getByRole("link", { name: "Quality Manual (QMS)" }).click();
+  await expect(page.locator("canvas").first()).toBeVisible();
+  await page.goto("./documents");
+  await page.getByRole("link", { name: /Document Control/ }).first().click();
+  await expect(page.locator("iframe[sandbox='']")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(problems).toEqual([]);
+});

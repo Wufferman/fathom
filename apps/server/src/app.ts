@@ -11,7 +11,14 @@ import { AppError, actorForSession, assertCan, mergeHttpInput, refreshExternalRe
 import type { ServerConfig } from "./config.js";
 import { registerOidc } from "./oidc.js";
 
-const COOKIE = "kestrel_session";
+/** Session cookie name; with HTTPS the __Host- prefix pins it to this host, path "/" and Secure. */
+export const sessionCookieName = (secure: boolean) => (secure ? "__Host-kestrel_session" : "kestrel_session");
+
+const PERMISSIONS_POLICY = [
+  "accelerometer=()", "autoplay=()", "camera=()", "display-capture=()", "encrypted-media=()", "fullscreen=(self)", "geolocation=()",
+  "gyroscope=()", "hid=()", "magnetometer=()", "microphone=()", "midi=()", "payment=()", "publickey-credentials-get=(self)",
+  "screen-wake-lock=()", "serial=()", "usb=()", "xr-spatial-tracking=()",
+].join(", ");
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -23,8 +30,11 @@ declare module "fastify" {
 export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: cfg.trustProxy, bodyLimit: 10 * 1024 * 1024 });
 
+  const COOKIE = sessionCookieName(cfg.cookieSecure);
+  // See docs/SECURITY-HEADERS.md for the reasoning behind each header.
   await app.register(helmet, {
     contentSecurityPolicy: {
+      useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
@@ -38,9 +48,21 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
         baseUri: ["'self'"],
         frameAncestors: ["'none'"],
         formAction: ["'self'"],
+        scriptSrcAttr: ["'none'"],
+        manifestSrc: ["'self'"],
+        mediaSrc: ["'self'", "blob:"],
+        // Only when served over HTTPS: on a plain-HTTP evaluation install it would break every asset request.
+        ...(cfg.cookieSecure ? { upgradeInsecureRequests: [] } : {}),
       },
     },
+    // COEP require-corp would block blob: previews in some browsers and buys nothing without SharedArrayBuffer use.
     crossOriginEmbedderPolicy: false,
+    frameguard: { action: "deny" },
+    strictTransportSecurity: cfg.cookieSecure ? { maxAge: 63072000, includeSubDomains: true } : false,
+  });
+  app.addHook("onSend", async (req, reply) => {
+    reply.header("permissions-policy", PERMISSIONS_POLICY);
+    if (req.url.startsWith("/api/") && !reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
   });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
@@ -80,7 +102,7 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
   });
   app.post("/api/auth/logout", async (req, reply) => {
     if (req.sessionToken) await kernel.invoke("auth.logout", { token: req.sessionToken }, req.actor);
-    reply.clearCookie(COOKIE, { path: "/" });
+    reply.clearCookie(COOKIE, { path: "/", secure: cfg.cookieSecure });
     return { ok: true };
   });
   app.get("/api/auth/csrf", async (req) => {
@@ -137,10 +159,18 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
   app.get("/healthz", async () => ({ ok: true }));
 
   if (cfg.staticDir && existsSync(cfg.staticDir)) {
-    await app.register(fastifyStatic, { root: cfg.staticDir, wildcard: false, index: ["index.html"] });
+    await app.register(fastifyStatic, {
+      root: cfg.staticDir,
+      wildcard: false,
+      index: ["index.html"],
+      cacheControl: false,
+      // Hashed build assets never change; the HTML shell must always be revalidated.
+      setHeaders: (res, path) => res.setHeader("cache-control", /[\\/]assets[\\/]/.test(path) ? "public, max-age=31536000, immutable" : "no-cache"),
+    });
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith("/api/")) return reply.code(404).send({ error: { code: "not_found", message: "No such endpoint" } });
-      return reply.sendFile("index.html");
+      const path = req.url.split("?")[0]!;
+      if (path.startsWith("/api/") || /\.[a-z0-9]+$/i.test(path)) return reply.code(404).send({ error: { code: "not_found", message: "Not found" } });
+      return reply.header("cache-control", "no-cache").sendFile("index.html");
     });
   }
   return app;

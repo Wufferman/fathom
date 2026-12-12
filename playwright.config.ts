@@ -40,13 +40,14 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @kestrel/web exec vite build --outDir dist-server --emptyOutDir && pnpm --filter @kestrel/server exec tsx src/main.ts`,
+      command: `pnpm --filter @kestrel/web run gen:demo-files && pnpm --filter @kestrel/web exec vite build --outDir dist-server --emptyOutDir && pnpm --filter @kestrel/server exec tsx src/main.ts`,
       env: {
         PORT: String(SERVER),
         HOST: "127.0.0.1",
         DB_URL: "sqlite::memory:",
         SEED_DEMO: "true",
         VULN_FEED: "demo",
+        DEMO_CONNECTOR: "true",
         STATIC_DIR: resolve("apps/web/dist-server"),
         PUBLIC_URL: `http://localhost:${SERVER}`,
         OIDC_ISSUER: `http://localhost:${IDP}`,

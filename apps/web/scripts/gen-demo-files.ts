@@ -2,7 +2,7 @@
  * Generates the fictional QMS documents served by the DemoConnector in the GitHub Pages demo.
  * All content is invented for "Demo Audiometrics ApS". Output: public/demo-files/ (git-ignored).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -12,6 +12,12 @@ import { PNG } from "pngjs";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "demo-files");
 mkdirSync(OUT, { recursive: true });
+/** Write via a temp file + rename so concurrent builds never read a half-written file. */
+function writeAtomic(path: string, data: Uint8Array | string) {
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, data);
+  renameSync(tmp, path);
+}
 const ORG = "Demo Audiometrics ApS";
 
 async function pdf(file: string, title: string, version: string, sections: [string, string[]][]) {
@@ -48,7 +54,7 @@ async function pdf(file: string, title: string, version: string, sections: [stri
     }
     y -= 6;
   }
-  writeFileSync(join(OUT, file), await doc.save({ useObjectStreams: false }));
+  writeAtomic(join(OUT, file), await doc.save({ useObjectStreams: false }));
 }
 
 async function docx(file: string, title: string, version: string, steps: string[], table?: string[][]) {
@@ -70,7 +76,7 @@ async function docx(file: string, title: string, version: string, steps: string[
     );
   }
   const d = new Document({ creator: ORG, title, sections: [{ children }] });
-  writeFileSync(join(OUT, file), await Packer.toBuffer(d));
+  writeAtomic(join(OUT, file), await Packer.toBuffer(d));
 }
 
 async function xlsx(file: string) {
@@ -90,7 +96,7 @@ async function xlsx(file: string) {
   ws2.addRow(["ISMS awareness", "Yearly", "ISMS manager"]);
   ws2.addRow(["Phishing simulation", "Quarterly", "IT"]);
   ws2.addRow(["Secure development (IEC 81001-5-1)", "Yearly", "R&D lead"]);
-  await wb.xlsx.writeFile(join(OUT, file));
+  writeAtomic(join(OUT, file), new Uint8Array(await wb.xlsx.writeBuffer()));
 }
 
 function png(file: string) {
@@ -107,7 +113,7 @@ function png(file: string) {
   lineH(110, 530, 200); lineV(319, 170, 200);
   [[60, "office"], [230, "servers"], [400, "lab"]].forEach(([x]) => { lineV((x as number) + 50, 200, 240); box(x as number, 240, 100, 60, [200, 215, 245]); });
   box(500, 240, 100, 60, [230, 200, 230]); lineV(549, 200, 240);
-  writeFileSync(join(OUT, file), PNG.sync.write(img));
+  writeAtomic(join(OUT, file), PNG.sync.write(img));
 }
 
 const qmV1: [string, string[]][] = [
