@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Card, PageHeader, Progress, Spinner, cx, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Card, PageHeader, Progress, Spinner, cx, useOp } from "@fathom/ui";
 
 interface Cov { framework: { id: string; name: string }; total: number; direct: number; covered: number; mapped: number; nodes: { id: string; refId: string; title: string; direct: boolean; viaMapping: boolean; sources: { refId: string }[] }[] }
 

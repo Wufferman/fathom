@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/core",
+  "name": "@fathom/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",

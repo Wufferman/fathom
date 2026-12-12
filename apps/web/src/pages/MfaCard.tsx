@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import QRCode from "qrcode";
-import { Badge, Button, Card, ErrorBox, Field, Input, useMe, useMutateOp } from "@kestrel/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, useBranding, useMe, useMutateOp } from "@fathom/ui";
 import { downloadBlob } from "./DemoBanner";
 
 /** Profile card: enrol, re-key recovery codes or turn off TOTP two-step verification. */
 export function MfaCard() {
   const { t } = useTranslation();
   const me = useMe().data;
+  const brand = useBranding();
   const [password, setPassword] = useState("");
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export function MfaCard() {
               {codes.map((c) => <li key={c}>{c}</li>)}
             </ul>
             <div className="flex gap-2">
-              <Button onClick={() => downloadBlob(new Blob([`Kestrel ISMS recovery codes for ${me.email}\n\n${codes.join("\n")}\n`], { type: "text/plain" }), "kestrel-recovery-codes.txt")}>{t("mfa.download")}</Button>
+              <Button onClick={() => downloadBlob(new Blob([`${brand.name} recovery codes for ${me.email}\n\n${codes.join("\n")}\n`], { type: "text/plain" }), "fathom-recovery-codes.txt")}>{t("mfa.download")}</Button>
               <Button variant="primary" onClick={() => setCodes(null)}>{t("mfa.saved")}</Button>
             </div>
           </div>

@@ -1,5 +1,5 @@
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { LinksPanel } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { LinksPanel } from "@fathom/ui";
 
 export const evidenceUi: ModuleUi = {
   moduleId: "evidence",

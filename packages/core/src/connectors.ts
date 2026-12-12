@@ -1,4 +1,4 @@
-/** Connector contract for external document sources (QMS/DMS). Re-exported by @kestrel/connector-sdk. */
+/** Connector contract for external document sources (QMS/DMS). Re-exported by @fathom/connector-sdk. */
 export type ConnectorCapability = "browse" | "search" | "versions" | "content" | "thumbnail" | "rendition_pdf" | "changes" | "write";
 
 export interface ExternalItemRef {

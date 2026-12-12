@@ -29,7 +29,7 @@ Open http://localhost:8080. The first visit offers to create the administrator; 
 Verify the audit chain at any time (service name depends on the profile):
 
 ```bash
-docker compose exec kestrel-postgres node dist/cli.js verify-audit
+docker compose exec fathom-postgres node dist/cli.js verify-audit
 ```
 
 Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminating reverse proxy and set
@@ -39,7 +39,7 @@ Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminatin
 
 | Variable                                              | Default                     |                                                   |
 | ----------------------------------------------------- | --------------------------- | ------------------------------------------------- |
-| `DB_URL`                                              | `sqlite:./.data/kestrel.db` | `sqlite:<path>`, `postgres://…`, `mysql://…`      |
+| `DB_URL`                                              | `sqlite:./.data/fathom.db` | `sqlite:<path>`, `postgres://…`, `mysql://…`      |
 | `PORT` / `HOST`                                       | `8080` / `0.0.0.0`          |                                                   |
 | `AUTO_MIGRATE`                                        | `true`                      | Run migrations at start                           |
 | `SEED_DEMO`                                           | `false`                     | Seed Demo Audiometrics ApS into an empty database |
@@ -56,7 +56,7 @@ Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminatin
 
 ## Static demo (GitHub Pages)
 
-`.github/workflows/pages.yml` builds `pnpm --filter @kestrel/web run build:local` with `VITE_BASE=/<repo>/` and
+`.github/workflows/pages.yml` builds `pnpm --filter @fathom/web run build:local` with `VITE_BASE=/<repo>/` and
 publishes `apps/web/dist`. Enable Pages with source _GitHub Actions_ in the repository settings. The demo stores data
 in the visitor's IndexedDB; the _Reset demo_ button in the demo banner restores the seed.
 

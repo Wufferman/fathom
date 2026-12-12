@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { AppError, defineOp, getOrg, type FrameworkRow, type ModuleManifest, type NodeRow } from "@kestrel/core";
-import { ALL_PACKS, FRAMEWORK_PACKS, MAPPING_PACKS, STARTER_TEMPLATES, packByUrn } from "@kestrel/framework-packs";
+import { AppError, defineOp, getOrg, type FrameworkRow, type ModuleManifest, type NodeRow } from "@fathom/core";
+import { ALL_PACKS, FRAMEWORK_PACKS, MAPPING_PACKS, STARTER_TEMPLATES, packByUrn } from "@fathom/framework-packs";
 
 /** Setup wizard, starter templates and bundled framework packs. Always on. */
 export const setupModule: ModuleManifest = {

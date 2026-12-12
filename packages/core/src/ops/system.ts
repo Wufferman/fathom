@@ -62,7 +62,7 @@ export async function actorForSession(ctx: OpContext, token: string): Promise<{ 
 const dummyHashes = new WeakMap<object, Promise<string>>();
 function dummyHash(h: { hash(p: string): Promise<string> }): Promise<string> {
   let p = dummyHashes.get(h);
-  if (!p) dummyHashes.set(h, (p = h.hash("kestrel-timing-equaliser")));
+  if (!p) dummyHashes.set(h, (p = h.hash("fathom-timing-equaliser")));
   return p;
 }
 
@@ -208,8 +208,8 @@ export const authOps = [
       if (u.totp_enabled) throw new AppError("mfa_already_enabled", "Two-step verification is already on", 409);
       const secret = newTotpSecret();
       await ctx.store.table("app_user").update(u.id, ctx.stamp({ totp_secret: secret, totp_enabled: false, totp_last_step: null }));
-      const org = await ctx.store.table<OrgRow>("organization").get(ORG_ID);
-      return { secret, uri: otpauthUri(secret, u.email, `Kestrel ISMS${org?.name ? ` (${org.name})` : ""}`) };
+      const { resolveBranding } = await import("../branding.js");
+      return { secret, uri: otpauthUri(secret, u.email, (await resolveBranding(ctx)).name) };
     },
   }),
   defineOp({
@@ -649,7 +649,7 @@ export const backupOps = [
     permission: "admin.backup",
     input: z.object({}),
     async handler(ctx) {
-      return { format: "kestrel-backup", version: 1, exportedAt: nowIso(), tables: await exportAll(ctx) };
+      return { format: "fathom-backup", version: 1, exportedAt: nowIso(), tables: await exportAll(ctx) };
     },
   }),
   defineOp({
@@ -657,7 +657,7 @@ export const backupOps = [
     method: "POST",
     path: "/backup",
     permission: "admin.backup",
-    input: z.object({ format: z.literal("kestrel-backup"), version: z.literal(1), tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) }),
+    input: z.object({ format: z.literal("fathom-backup"), version: z.literal(1), tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) }),
     async handler(ctx, { tables }) {
       if (ctx.kernel.runtime !== "local") throw new AppError("not_supported", "Backup import is only available in the demo runtime", 400);
       for (const [t, rows] of Object.entries(tables)) {

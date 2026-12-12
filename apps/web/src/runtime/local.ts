@@ -1,12 +1,12 @@
 import sqlWasmUrl from "sql.js/dist/sql-wasm.wasm?url";
-import { ApiError, AppError, SchemaRegistry, StaticConnectorHub, actorFromUser, coreMigrations, type Actor, type ApiClient, type Kernel, type UserRow } from "@kestrel/core";
-import { DemoConnector } from "@kestrel/connector-sdk";
-import { openBrowserStorage, type BrowserStorage } from "@kestrel/storage-browser";
-import { DemoVulnFeed } from "@kestrel/module-vulnerabilities/feeds";
-import { ALL_MODULES, DEMO_ADMIN_ID, createIsmsKernel, seedDemo } from "@kestrel/registry";
+import { ApiError, AppError, SchemaRegistry, StaticConnectorHub, actorFromUser, coreMigrations, type Actor, type ApiClient, type Kernel, type UserRow } from "@fathom/core";
+import { DemoConnector } from "@fathom/connector-sdk";
+import { openBrowserStorage, type BrowserStorage } from "@fathom/storage-browser";
+import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
+import { ALL_MODULES, DEMO_ADMIN_ID, createIsmsKernel, seedDemo } from "@fathom/registry";
 
-const DB_NAME = "kestrel-demo";
-const ACTOR_KEY = "kestrel-demo-actor";
+const DB_NAME = "fathom-demo";
+const ACTOR_KEY = "fathom-demo-actor";
 
 /**
  * Demo runtime: the very same core services and Kysely migrations run in the browser against
@@ -32,7 +32,7 @@ export class LocalApiClient implements ApiClient {
       if (!r.ok) throw new Error(`Sample file ${file} not found`);
       return r.blob();
     });
-    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]), services: { vulnFeed: new DemoVulnFeed() } });
+    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]), services: { vulnFeed: new DemoVulnFeed(), brandingDefaults: buildBranding() } });
     if (!storage.restored) {
       onProgress("Creating demo data for “Demo Audiometrics ApS”…");
       await seedDemo(kernel);
@@ -77,4 +77,15 @@ export class LocalApiClient implements ApiClient {
     localStorage.removeItem(ACTOR_KEY);
     await this.storage.reset();
   }
+}
+
+/** Build-time white-labelling for the in-browser build (VITE_BRAND_* variables, see vite.config.ts). */
+function buildBranding() {
+  const env = import.meta.env;
+  return {
+    name: env.VITE_BRAND_NAME || undefined,
+    tagline: env.VITE_BRAND_TAGLINE || undefined,
+    accent: /^#[0-9a-fA-F]{6}$/.test(env.VITE_BRAND_ACCENT ?? "") ? env.VITE_BRAND_ACCENT : undefined,
+    logo: env.VITE_BRAND_LOGO || undefined,
+  };
 }

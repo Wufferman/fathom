@@ -6,6 +6,7 @@ import { frameworkOps } from "./ops/frameworks.js";
 import { linkOps } from "./ops/links.js";
 import { documentOps } from "./ops/documents.js";
 import { dashboardOps } from "./ops/dashboard.js";
+import { brandingOps } from "./branding.js";
 
 /** Core ops are registered as an always-on module ("core-api") so they share the op registry. */
 export const coreApiModule: ModuleManifest = {
@@ -35,6 +36,7 @@ export const coreApiModule: ModuleManifest = {
   ops: [
     ...authOps,
     ...orgOps,
+    ...brandingOps,
     ...moduleOps,
     ...auditOps,
     ...taskOps,

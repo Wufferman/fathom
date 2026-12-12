@@ -34,7 +34,7 @@ describe("TOTP", () => {
   });
 
   it("builds an otpauth URI and unique, normalised recovery codes", () => {
-    expect(otpauthUri("ABC", "a@b.dk", "Kestrel ISMS")).toBe("otpauth://totp/Kestrel%20ISMS%3Aa%40b.dk?secret=ABC&issuer=Kestrel%20ISMS&algorithm=SHA1&digits=6&period=30");
+    expect(otpauthUri("ABC", "a@b.dk", "Fathom")).toBe("otpauth://totp/Fathom%3Aa%40b.dk?secret=ABC&issuer=Fathom&algorithm=SHA1&digits=6&period=30");
     const codes = newRecoveryCodes();
     expect(new Set(codes).size).toBe(10);
     expect(codes[0]).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);

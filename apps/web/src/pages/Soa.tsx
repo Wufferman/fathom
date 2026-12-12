@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, DepthBadge, PageHeader, Select, Spinner, Stat, StatusBadge, Table, usePaged, useOp } from "@kestrel/ui";
-import { soaToCsv, type SoARow } from "@kestrel/core";
+import { Badge, Button, Card, DepthBadge, PageHeader, Select, Spinner, Stat, StatusBadge, Table, useBranding, usePaged, useOp } from "@fathom/ui";
+import { soaToCsv, type SoARow } from "@fathom/core";
 import { useFrameworks } from "./Requirements";
 import { downloadBlob } from "./DemoBanner";
 
 interface Soa { framework: { name: string; copyright: string | null }; generatedAt: string; rows: SoARow[]; summary: { total: number; applicable: number; excluded: number; implemented: number; missingJustification: number } }
 
-async function toXlsx(soa: Soa, orgName: string): Promise<Blob> {
+async function toXlsx(soa: Soa, orgName: string, product: string): Promise<Blob> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Kestrel ISMS";
+  wb.creator = product;
   const ws = wb.addWorksheet("Statement of Applicability");
   ws.addRow([`${orgName} — Statement of Applicability — ${soa.framework.name}`]).font = { bold: true, size: 14 };
   ws.addRow([`Generated ${soa.generatedAt.slice(0, 10)}`]);
@@ -35,6 +35,7 @@ export function Soa() {
   const frameworkId = fw || fws.data?.find((f) => f.urn.includes("iso27001"))?.id || fws.data?.[0]?.id || "";
   const soa = useOp<Soa>("soa.get", { frameworkId }, { enabled: !!frameworkId });
   const [filter, setFilter] = useState("");
+  const brand = useBranding();
   const rows = (soa.data?.rows ?? []).filter((r) => !filter || (filter === "excluded" ? !r.applicable : filter === "missing" ? !r.applicable && !r.justification : r.applicable));
   const { pageRows, pager, setShowAll } = usePaged(rows, `${frameworkId}|${filter}`);
   // The printed SoA must contain every row, not just the page on screen.
@@ -58,7 +59,7 @@ export function Soa() {
         actions={
           soa.data && (
             <div className="flex gap-2 print:hidden">
-              <Button onClick={async () => downloadBlob(await toXlsx(soa.data!, org.data?.name ?? ""), `${file}.xlsx`)}>XLSX</Button>
+              <Button onClick={async () => downloadBlob(await toXlsx(soa.data!, org.data?.name ?? "", brand.name), `${file}.xlsx`)}>XLSX</Button>
               <Button onClick={() => downloadBlob(new Blob([soaToCsv(soa.data!)], { type: "text/csv" }), `${file}.csv`)}>CSV</Button>
               <Button onClick={() => window.print()}>{t("common.print")}</Button>
             </div>

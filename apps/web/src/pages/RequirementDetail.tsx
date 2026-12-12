@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, DepthBadge, ErrorBox, Field, History, Input, LinksPanel, Modal, PageHeader, Select, Spinner, StatusBadge, Textarea, UserName, UserSelect, cx, formatDate, useApi, useCan, useEnabled, useMutateOp, useOp } from "@kestrel/ui";
-import { ApiError, type RequirementView, type StateRow } from "@kestrel/core";
+import { Badge, Button, Card, DepthBadge, ErrorBox, Field, History, Input, LinksPanel, Modal, PageHeader, Select, Spinner, StatusBadge, Textarea, UserName, UserSelect, cx, formatDate, useApi, useCan, useEnabled, useMutateOp, useOp } from "@fathom/ui";
+import { ApiError, type RequirementView, type StateRow } from "@fathom/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { MODULE_UIS } from "../modules";
 

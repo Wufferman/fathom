@@ -1,4 +1,6 @@
-import { parseRoleMap, ROLES, type Role } from "@kestrel/core";
+import { readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { brandingInputSchema, logoSchema, parseRoleMap, ROLES, type BrandingDefaults, type Role } from "@fathom/core";
 export interface ServerConfig {
   dbUrl: string;
   port: number;
@@ -20,6 +22,35 @@ export interface ServerConfig {
   /** External URL of this installation, e.g. https://isms.example.com (needed for OIDC redirects). */
   publicUrl: string | null;
   oidc: OidcConfig | null;
+  /** Installation-wide branding defaults (BRAND_*); administrators can override them unless BRAND_LOCKED=true. */
+  branding: BrandingDefaults;
+}
+
+const LOGO_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+
+function logoFromFile(file: string | undefined, variable: string): string | undefined {
+  if (!file) return undefined;
+  const type = LOGO_TYPES[extname(file).toLowerCase()];
+  if (!type) throw new Error(`${variable} must be a .png, .svg, .jpg or .webp file`);
+  const url = `data:${type};base64,${readFileSync(file).toString("base64")}`;
+  const ok = logoSchema.safeParse(url);
+  if (!ok.success) throw new Error(`${variable}: ${ok.error.issues[0]?.message}`);
+  return url;
+}
+
+function readBranding(env: NodeJS.ProcessEnv, bool: (v: string | undefined, d: boolean) => boolean): BrandingDefaults {
+  const b: BrandingDefaults = {
+    name: env.BRAND_NAME,
+    tagline: env.BRAND_TAGLINE,
+    accent: env.BRAND_ACCENT,
+    logo: logoFromFile(env.BRAND_LOGO_FILE, "BRAND_LOGO_FILE"),
+    logoDark: logoFromFile(env.BRAND_LOGO_DARK_FILE, "BRAND_LOGO_DARK_FILE"),
+    hidePoweredBy: env.BRAND_HIDE_POWERED_BY === undefined ? undefined : bool(env.BRAND_HIDE_POWERED_BY, false),
+    locked: bool(env.BRAND_LOCKED, false),
+  };
+  const check = brandingInputSchema.partial().safeParse(Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== undefined && k !== "locked")));
+  if (!check.success) throw new Error(`Invalid BRAND_* setting: ${check.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+  return b;
 }
 
 export interface OidcConfig {
@@ -72,7 +103,7 @@ export function readConfig(env = process.env): ServerConfig {
   const publicUrl = env.PUBLIC_URL ? env.PUBLIC_URL.replace(/\/+$/, "") : null;
   if (publicUrl && !/^https?:\/\//.test(publicUrl)) throw new Error("PUBLIC_URL must start with http:// or https://");
   return {
-    dbUrl: env.DB_URL ?? "sqlite:./.data/kestrel.db",
+    dbUrl: env.DB_URL ?? "sqlite:./.data/fathom.db",
     port: Number(env.PORT ?? 8080),
     host: env.HOST ?? "0.0.0.0",
     autoMigrate: bool(env.AUTO_MIGRATE, true),
@@ -90,5 +121,6 @@ export function readConfig(env = process.env): ServerConfig {
     vulnCheckIntervalSec: Math.max(3600, Number(env.VULN_CHECK_INTERVAL_SEC ?? 86400)),
     publicUrl,
     oidc: readOidc(env, publicUrl, bool),
+    branding: readBranding(env, bool),
   };
 }

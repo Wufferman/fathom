@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { runConnectorContract } from "@kestrel/connector-sdk/testkit";
-import { connectGateway } from "@kestrel/connector-sdk";
+import { runConnectorContract } from "@fathom/connector-sdk/testkit";
+import { connectGateway } from "@fathom/connector-sdk";
 import { SeedDmsConnector } from "../src/adapters/seeddms.js";
 import { createSeedDmsMock } from "../src/adapters/seeddms-mock.js";
 import { buildGateway } from "../src/app.js";

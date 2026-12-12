@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineEntityModule, defineOp, overdueActions, type EntityDef, type OpContext } from "@kestrel/module-sdk";
+import { defineEntityModule, defineOp, overdueActions, type EntityDef, type OpContext } from "@fathom/module-sdk";
 
 export const riskSettings = z.object({
   matrixSize: z.number().int().min(3).max(5).default(5),

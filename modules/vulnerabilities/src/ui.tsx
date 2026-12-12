@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Badge, Button, Card, ErrorBox, PageHeader, Select, Spinner, Stat, StatusBadge, formatDate, isOverdue, useCan, useEnabled, useMutateOp, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Badge, Button, Card, ErrorBox, PageHeader, Select, Spinner, Stat, StatusBadge, formatDate, isOverdue, useCan, useEnabled, useMutateOp, useOp } from "@fathom/ui";
 
 interface Summary {
   feed: string | null; components: number; watched: number; open: number; kev: number; overdue: number; lastChecked: string | null;

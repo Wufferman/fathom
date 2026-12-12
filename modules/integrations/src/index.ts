@@ -1,4 +1,4 @@
-import type { ModuleManifest } from "@kestrel/core";
+import type { ModuleManifest } from "@fathom/core";
 
 /** UI for QMS/DMS connectors: browse, pin/follow versions, change polling. Connector ops live in core. */
 export const integrationsModule: ModuleManifest = {

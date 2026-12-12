@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { totpAt, totpStep } from "@kestrel/core";
+import { totpAt, totpStep } from "@fathom/core";
 import { buildApp } from "../src/app.js";
 import { createRuntime } from "../src/runtime.js";
 import { readConfig } from "../src/config.js";

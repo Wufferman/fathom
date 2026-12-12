@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Card, LinksPanel, StatusBadge, formatDate, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Card, LinksPanel, StatusBadge, formatDate, useOp } from "@fathom/ui";
 
 function TestsForControl({ controlId }: { controlId: string }) {
   const { t, i18n } = useTranslation();

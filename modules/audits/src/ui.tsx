@@ -1,6 +1,6 @@
 import { Link } from "wouter";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Card, StatusBadge, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Card, StatusBadge, useOp } from "@fathom/ui";
 
 function Findings({ id }: { id: string }) {
   const rows = (useOp<any[]>("finding.list", {}).data ?? []).filter((r) => r.audit_id === id);

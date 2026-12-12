@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Spinner, Table, useApi, useMe, useMutateOp, useOp } from "@kestrel/ui";
-import { ROLES } from "@kestrel/core";
+import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Spinner, Table, useApi, useMe, useMutateOp, useOp } from "@fathom/ui";
+import { ROLES } from "@fathom/core";
 
 interface U { id: string; email: string; displayName: string; roles: string[]; active: boolean; experienceMode: string; mfaEnabled?: boolean; sso?: boolean; lastLoginAt?: string | null }
 

@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/connector-gateway",
+  "name": "@fathom/connector-gateway",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@kestrel/connector-sdk": "workspace:*",
-    "@kestrel/core": "workspace:*",
+    "@fathom/connector-sdk": "workspace:*",
+    "@fathom/core": "workspace:*",
     "fastify": "^5.6.0",
     "zod": "^4.1.0"
   },

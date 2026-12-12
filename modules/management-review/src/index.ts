@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineEntityModule, defineOp, notFound, type EntityDef } from "@kestrel/core";
+import { defineEntityModule, defineOp, notFound, type EntityDef } from "@fathom/core";
 
 export const reviewEntity: EntityDef = {
   type: "management_review",

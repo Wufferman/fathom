@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, PageHeader, Spinner, Table, useMutateOp, useOp } from "@kestrel/ui";
-import type { AuditVerification } from "@kestrel/core";
+import { Badge, Button, Card, PageHeader, Spinner, Table, useMutateOp, useOp } from "@fathom/ui";
+import type { AuditVerification } from "@fathom/core";
 
 interface Entry { id: string; seq: number; at: string; actorName: string; action: string; entity_type: string; entity_id: string | null; diff: unknown; hash: string }
 const PAGE = 50;

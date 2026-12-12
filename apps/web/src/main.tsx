@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ApiProvider } from "@kestrel/ui";
-import type { ApiClient } from "@kestrel/core";
+import { ApiProvider, BrandingProvider } from "@fathom/ui";
+import type { ApiClient } from "@fathom/core";
 import "./styles.css";
 import { initI18n } from "./i18n";
 import { App } from "./App";
@@ -20,7 +20,7 @@ const splash = (msg: string) =>
 
 async function boot() {
   initI18n();
-  splash("Starting Kestrel ISMS…");
+  splash(`Starting ${document.title || "Fathom"}…`);
   let client: ApiClient;
   if (import.meta.env.VITE_RUNTIME === "local") {
     const { LocalApiClient } = await import("./runtime/local");
@@ -38,7 +38,9 @@ async function boot() {
     <StrictMode>
       <QueryClientProvider client={qc}>
         <ApiProvider client={client}>
-          <App />
+          <BrandingProvider>
+            <App />
+          </BrandingProvider>
         </ApiProvider>
       </QueryClientProvider>
     </StrictMode>,
@@ -48,7 +50,7 @@ async function boot() {
 boot().catch((e: Error) => {
   root.render(
     <div role="alert" className="mx-auto mt-24 max-w-lg rounded-lg border border-red-300 bg-red-50 p-6 text-sm text-red-900">
-      <h1 className="mb-2 text-base font-semibold">Kestrel ISMS could not start</h1>
+      <h1 className="mb-2 text-base font-semibold">{document.title || "Fathom"} could not start</h1>
       <p>{e.message}</p>
     </div>,
   );

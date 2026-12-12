@@ -3,7 +3,7 @@ import type { DialectName } from "./store.js";
 
 /**
  * Build a Kysely instance from DB_URL:
- *   sqlite:/data/kestrel.db | sqlite::memory: | postgres://u:p@h:5432/db | mysql://u:p@h:3306/db
+ *   sqlite:/data/fathom.db | sqlite::memory: | postgres://u:p@h:5432/db | mysql://u:p@h:3306/db
  */
 export async function createNodeDb(url: string): Promise<{ db: Kysely<any>; dialect: DialectName }> {
   if (url.startsWith("sqlite:")) {

@@ -23,7 +23,7 @@ Other findings fixed in the same review:
   `/theme-init.js`.
 - **Missing static files returned the SPA shell with status 200.** Paths with a file extension now return 404; only
   application routes fall back to `index.html`.
-- **Session cookie:** named `__Host-kestrel_session` when `COOKIE_SECURE=true`, which browsers only accept with
+- **Session cookie:** named `__Host-fathom_session` when `COOKIE_SECURE=true`, which browsers only accept with
   `Secure`, `Path=/` and no `Domain` — it cannot be set or overwritten by a sibling subdomain.
 - **Failed sign-ins were not audited**: the audit entry was written inside the login transaction and rolled back by
   the error. Failed password, second-factor and single-sign-on attempts are now recorded (`auth.login_failed`).

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, useApi, useCan, useModules, type ModuleInfo } from "@kestrel/ui";
-import { ApiError } from "@kestrel/core";
+import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, useApi, useCan, useModules, type ModuleInfo } from "@fathom/ui";
+import { ApiError } from "@fathom/core";
 import { useQueryClient } from "@tanstack/react-query";
 
 const CATEGORY_ORDER = ["core", "risk", "operations", "assurance", "governance", "people", "integration"];

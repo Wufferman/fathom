@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Card, ErrorBox, Field, Input, PageHeader, Spinner, Textarea, useCan, useMutateOp, useOp } from "@kestrel/ui";
+import { Button, Card, ErrorBox, Field, Input, PageHeader, Spinner, Textarea, useCan, useMutateOp, useOp } from "@fathom/ui";
 
 interface Org { name: string; scopeStatement: string | null; scopeBoundaries: { included?: string[]; excluded?: string[]; interfaces?: string[] } | null; settings: Record<string, unknown> }
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);

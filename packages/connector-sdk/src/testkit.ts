@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DocumentSourceConnector, ExternalDocument } from "@kestrel/core";
+import type { DocumentSourceConnector, ExternalDocument } from "@fathom/core";
 
 /** Contract tests every DocumentSourceConnector implementation must pass. */
 export function runConnectorContract(name: string, make: () => Promise<DocumentSourceConnector>, opts: { expectDocuments?: number } = {}) {

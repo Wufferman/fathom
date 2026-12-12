@@ -9,7 +9,7 @@ export type {
   ExternalItemRef,
   ExternalVersion,
   Page,
-} from "@kestrel/core";
-export { StaticConnectorHub } from "@kestrel/core";
+} from "@fathom/core";
+export { StaticConnectorHub } from "@fathom/core";
 export * from "./protocol.js";
 export * from "./demo.js";

@@ -1,5 +1,5 @@
-import { runConformanceSuite } from "@kestrel/testing";
-import { openBrowserStorage } from "@kestrel/storage-browser";
+import { runConformanceSuite } from "@fathom/testing";
+import { openBrowserStorage } from "@fathom/storage-browser";
 import { KyselyMigrationRunner, KyselyStore } from "../src/index.js";
 import { createNodeDb } from "../src/node.js";
 

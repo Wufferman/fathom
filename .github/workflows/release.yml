@@ -15,8 +15,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { target: server, image: kestrel }
-          - { target: gateway, image: kestrel-gateway }
+          - { target: server, image: fathom }
+          - { target: gateway, image: fathom-gateway }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

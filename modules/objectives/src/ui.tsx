@@ -1,4 +1,4 @@
-import type { ModuleUi } from "@kestrel/module-sdk";
+import type { ModuleUi } from "@fathom/module-sdk";
 export const objectivesUi: ModuleUi = {
   moduleId: "objectives",
   nav: [

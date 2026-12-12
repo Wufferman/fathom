@@ -47,10 +47,10 @@ importers:
 
   apps/connector-gateway:
     dependencies:
-      '@kestrel/connector-sdk':
+      '@fathom/connector-sdk':
         specifier: workspace:*
         version: link:../../packages/connector-sdk
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
       fastify:
@@ -87,19 +87,19 @@ importers:
       '@fastify/static':
         specifier: ^9.0.0
         version: 9.3.0
-      '@kestrel/connector-sdk':
+      '@fathom/connector-sdk':
         specifier: workspace:*
         version: link:../../packages/connector-sdk
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/db':
+      '@fathom/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@kestrel/module-vulnerabilities':
+      '@fathom/module-vulnerabilities':
         specifier: workspace:*
         version: link:../../modules/vulnerabilities
-      '@kestrel/registry':
+      '@fathom/registry':
         specifier: workspace:*
         version: link:../../packages/registry
       '@node-rs/argon2':
@@ -148,79 +148,79 @@ importers:
 
   apps/web:
     dependencies:
-      '@kestrel/connector-sdk':
+      '@fathom/connector-sdk':
         specifier: workspace:*
         version: link:../../packages/connector-sdk
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/db':
+      '@fathom/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@kestrel/framework-packs':
+      '@fathom/framework-packs':
         specifier: workspace:*
         version: link:../../packages/framework-packs
-      '@kestrel/module-assets':
+      '@fathom/module-assets':
         specifier: workspace:*
         version: link:../../modules/assets
-      '@kestrel/module-audits':
+      '@fathom/module-audits':
         specifier: workspace:*
         version: link:../../modules/audits
-      '@kestrel/module-capa':
+      '@fathom/module-capa':
         specifier: workspace:*
         version: link:../../modules/capa
-      '@kestrel/module-controls':
+      '@fathom/module-controls':
         specifier: workspace:*
         version: link:../../modules/controls
-      '@kestrel/module-evidence':
+      '@fathom/module-evidence':
         specifier: workspace:*
         version: link:../../modules/evidence
-      '@kestrel/module-framework-mapping':
+      '@fathom/module-framework-mapping':
         specifier: workspace:*
         version: link:../../modules/framework-mapping
-      '@kestrel/module-incidents':
+      '@fathom/module-incidents':
         specifier: workspace:*
         version: link:../../modules/incidents
-      '@kestrel/module-integrations':
+      '@fathom/module-integrations':
         specifier: workspace:*
         version: link:../../modules/integrations
-      '@kestrel/module-management-review':
+      '@fathom/module-management-review':
         specifier: workspace:*
         version: link:../../modules/management-review
-      '@kestrel/module-objectives':
+      '@fathom/module-objectives':
         specifier: workspace:*
         version: link:../../modules/objectives
-      '@kestrel/module-policies':
+      '@fathom/module-policies':
         specifier: workspace:*
         version: link:../../modules/policies
-      '@kestrel/module-reporting':
+      '@fathom/module-reporting':
         specifier: workspace:*
         version: link:../../modules/reporting
-      '@kestrel/module-risks':
+      '@fathom/module-risks':
         specifier: workspace:*
         version: link:../../modules/risks
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/module-suppliers':
+      '@fathom/module-suppliers':
         specifier: workspace:*
         version: link:../../modules/suppliers
-      '@kestrel/module-training':
+      '@fathom/module-training':
         specifier: workspace:*
         version: link:../../modules/training
-      '@kestrel/module-vulnerabilities':
+      '@fathom/module-vulnerabilities':
         specifier: workspace:*
         version: link:../../modules/vulnerabilities
-      '@kestrel/preview':
+      '@fathom/preview':
         specifier: workspace:*
         version: link:../../packages/preview
-      '@kestrel/registry':
+      '@fathom/registry':
         specifier: workspace:*
         version: link:../../packages/registry
-      '@kestrel/storage-browser':
+      '@fathom/storage-browser':
         specifier: workspace:*
         version: link:../../packages/storage-browser
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -293,13 +293,13 @@ importers:
 
   modules/assets:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -321,13 +321,13 @@ importers:
 
   modules/audits:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -349,13 +349,13 @@ importers:
 
   modules/capa:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -377,13 +377,13 @@ importers:
 
   modules/controls:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -405,13 +405,13 @@ importers:
 
   modules/evidence:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -433,13 +433,13 @@ importers:
 
   modules/framework-mapping:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -461,13 +461,13 @@ importers:
 
   modules/incidents:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -489,13 +489,13 @@ importers:
 
   modules/integrations:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -517,13 +517,13 @@ importers:
 
   modules/management-review:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -545,13 +545,13 @@ importers:
 
   modules/objectives:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -573,13 +573,13 @@ importers:
 
   modules/policies:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -601,13 +601,13 @@ importers:
 
   modules/reporting:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -629,13 +629,13 @@ importers:
 
   modules/risks:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -657,13 +657,13 @@ importers:
 
   modules/suppliers:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -685,13 +685,13 @@ importers:
 
   modules/training:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -713,13 +713,13 @@ importers:
 
   modules/vulnerabilities:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
-      '@kestrel/ui':
+      '@fathom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react-i18next:
@@ -744,7 +744,7 @@ importers:
 
   packages/connector-sdk:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -773,17 +773,17 @@ importers:
 
   packages/db:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
       kysely:
         specifier: ^0.29.0
         version: 0.29.9
     devDependencies:
-      '@kestrel/storage-browser':
+      '@fathom/storage-browser':
         specifier: workspace:*
         version: link:../storage-browser
-      '@kestrel/testing':
+      '@fathom/testing':
         specifier: workspace:*
         version: link:../testing
       '@types/better-sqlite3':
@@ -808,7 +808,7 @@ importers:
 
   packages/framework-packs:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -821,17 +821,17 @@ importers:
 
   packages/module-sdk:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
       zod:
         specifier: ^4.1.0
         version: 4.6.7
     devDependencies:
-      '@kestrel/db':
+      '@fathom/db':
         specifier: workspace:*
         version: link:../db
-      '@kestrel/storage-browser':
+      '@fathom/storage-browser':
         specifier: workspace:*
         version: link:../storage-browser
       vitest:
@@ -871,74 +871,74 @@ importers:
 
   packages/registry:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
-      '@kestrel/framework-packs':
+      '@fathom/framework-packs':
         specifier: workspace:*
         version: link:../framework-packs
-      '@kestrel/module-assets':
+      '@fathom/module-assets':
         specifier: workspace:*
         version: link:../../modules/assets
-      '@kestrel/module-audits':
+      '@fathom/module-audits':
         specifier: workspace:*
         version: link:../../modules/audits
-      '@kestrel/module-capa':
+      '@fathom/module-capa':
         specifier: workspace:*
         version: link:../../modules/capa
-      '@kestrel/module-controls':
+      '@fathom/module-controls':
         specifier: workspace:*
         version: link:../../modules/controls
-      '@kestrel/module-evidence':
+      '@fathom/module-evidence':
         specifier: workspace:*
         version: link:../../modules/evidence
-      '@kestrel/module-framework-mapping':
+      '@fathom/module-framework-mapping':
         specifier: workspace:*
         version: link:../../modules/framework-mapping
-      '@kestrel/module-incidents':
+      '@fathom/module-incidents':
         specifier: workspace:*
         version: link:../../modules/incidents
-      '@kestrel/module-integrations':
+      '@fathom/module-integrations':
         specifier: workspace:*
         version: link:../../modules/integrations
-      '@kestrel/module-management-review':
+      '@fathom/module-management-review':
         specifier: workspace:*
         version: link:../../modules/management-review
-      '@kestrel/module-objectives':
+      '@fathom/module-objectives':
         specifier: workspace:*
         version: link:../../modules/objectives
-      '@kestrel/module-policies':
+      '@fathom/module-policies':
         specifier: workspace:*
         version: link:../../modules/policies
-      '@kestrel/module-reporting':
+      '@fathom/module-reporting':
         specifier: workspace:*
         version: link:../../modules/reporting
-      '@kestrel/module-risks':
+      '@fathom/module-risks':
         specifier: workspace:*
         version: link:../../modules/risks
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../module-sdk
-      '@kestrel/module-suppliers':
+      '@fathom/module-suppliers':
         specifier: workspace:*
         version: link:../../modules/suppliers
-      '@kestrel/module-training':
+      '@fathom/module-training':
         specifier: workspace:*
         version: link:../../modules/training
-      '@kestrel/module-vulnerabilities':
+      '@fathom/module-vulnerabilities':
         specifier: workspace:*
         version: link:../../modules/vulnerabilities
       zod:
         specifier: ^4.1.0
         version: 4.6.7
     devDependencies:
-      '@kestrel/connector-sdk':
+      '@fathom/connector-sdk':
         specifier: workspace:*
         version: link:../connector-sdk
-      '@kestrel/db':
+      '@fathom/db':
         specifier: workspace:*
         version: link:../db
-      '@kestrel/storage-browser':
+      '@fathom/storage-browser':
         specifier: workspace:*
         version: link:../storage-browser
       vitest:
@@ -947,10 +947,10 @@ importers:
 
   packages/storage-browser:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
-      '@kestrel/db':
+      '@fathom/db':
         specifier: workspace:*
         version: link:../db
       kysely:
@@ -969,7 +969,7 @@ importers:
 
   packages/testing:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
       vitest:
@@ -978,10 +978,10 @@ importers:
 
   packages/ui:
     dependencies:
-      '@kestrel/core':
+      '@fathom/core':
         specifier: workspace:*
         version: link:../core
-      '@kestrel/module-sdk':
+      '@fathom/module-sdk':
         specifier: workspace:*
         version: link:../module-sdk
       '@tanstack/react-query':

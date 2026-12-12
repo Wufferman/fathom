@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import * as oidc from "openid-client";
-import { AppError, oidcSignIn, type Kernel, type OidcPolicy } from "@kestrel/core";
+import { AppError, oidcSignIn, type Kernel, type OidcPolicy } from "@fathom/core";
 import type { ServerConfig } from "./config.js";
 
-const FLOW_COOKIE = "kestrel_oidc";
+const FLOW_COOKIE = "fathom_oidc";
 const FLOW_PATH = "/api/auth/oidc";
 
 interface Flow {

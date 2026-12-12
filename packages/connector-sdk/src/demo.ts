@@ -1,4 +1,4 @@
-import type { ChangeEvent, ConnectorCapability, DocumentSourceConnector, ExternalDocument, ExternalFolder, ExternalItemRef, ExternalVersion } from "@kestrel/core";
+import type { ChangeEvent, ConnectorCapability, DocumentSourceConnector, ExternalDocument, ExternalFolder, ExternalItemRef, ExternalVersion } from "@fathom/core";
 
 /** A bundled, read-only "QMS" with sample PDF/DOCX/XLSX/PNG files, used by the Pages demo and tests. */
 export interface DemoFile {

@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/module-vulnerabilities",
+  "name": "@fathom/module-vulnerabilities",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,9 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@kestrel/core": "workspace:*",
-    "@kestrel/module-sdk": "workspace:*",
-    "@kestrel/ui": "workspace:*",
+    "@fathom/core": "workspace:*",
+    "@fathom/module-sdk": "workspace:*",
+    "@fathom/ui": "workspace:*",
     "react-i18next": "^16.0.0",
     "wouter": "^3.7.0",
     "zod": "^4.1.0"

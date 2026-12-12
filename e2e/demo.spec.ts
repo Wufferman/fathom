@@ -169,3 +169,25 @@ test("M7 acceptance: demo data persists across reloads and Reset demo restores t
   await expect(page.getByRole("radio", { name: /Track|Manage|Assure/, checked: true })).toBeVisible();
   await expect(page.getByText("Justification for exclusion: Persistence check exclusion.")).toHaveCount(0);
 });
+
+test("white-labelling: name and accent colour apply across the app and survive a reload", async ({ page }) => {
+  await boot(page, "/admin/branding");
+  await expect(page).toHaveTitle("Fathom");
+  await page.getByLabel("Product name").fill("Northwind Trust");
+  await page.locator("#b-accent").fill("#7c3aed");
+  await expect(page.getByText(/Contrast .*:1 \(WCAG AA\)/)).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page).toHaveTitle("Northwind Trust");
+  const accentVars = () => page.evaluate(() => [50, 950].map((s) => getComputedStyle(document.documentElement).getPropertyValue(`--color-accent-${s}`).trim()));
+  const vars = await accentVars();
+  await page.waitForTimeout(1000); // debounced IndexedDB save
+  await page.reload();
+  await expect(page.getByText("Northwind Trust", { exact: true }).first()).toBeVisible();
+  expect(await accentVars()).toEqual(vars);
+  const palette = await page.getByTestId("palette").locator("span").evaluateAll((els) => els.map((e) => (e as HTMLElement).title));
+  expect(palette.join(" ")).toContain("#7c3aed");
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Reset to default" }).click();
+  await expect(page).toHaveTitle("Fathom");
+});

@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/module-assets",
+  "name": "@fathom/module-assets",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,10 +11,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kestrel/core": "workspace:*",
-    "@kestrel/module-sdk": "workspace:*",
+    "@fathom/core": "workspace:*",
+    "@fathom/module-sdk": "workspace:*",
     "zod": "^4.1.0",
-    "@kestrel/ui": "workspace:*",
+    "@fathom/ui": "workspace:*",
     "react-i18next": "^16.0.0",
     "wouter": "^3.7.0"
   },

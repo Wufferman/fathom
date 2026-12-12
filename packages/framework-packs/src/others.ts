@@ -1,4 +1,4 @@
-import type { FrameworkPack, MappingPack, PackNode } from "@kestrel/core";
+import type { FrameworkPack, MappingPack, PackNode } from "@fathom/core";
 
 const ctl = (refId: string, title: string, tags: string[] = []): PackNode => ({ refId, title, kind: "control", assessable: true, tags });
 const sec = (refId: string, title: string, children: PackNode[], tags: string[] = []): PackNode => ({ refId, title, kind: "section", assessable: false, children, tags });
@@ -6,7 +6,7 @@ const sec = (refId: string, title: string, children: PackNode[], tags: string[] 
 /** NIST CSF 2.0 — US Government work (public domain). Functions and categories. */
 export const nistCsf2: FrameworkPack = {
   type: "framework",
-  urn: "urn:kestrel:nist-csf:2.0",
+  urn: "urn:fathom:nist-csf:2.0",
   refId: "NIST CSF 2.0",
   name: "NIST Cybersecurity Framework 2.0",
   version: "2.0",
@@ -51,7 +51,7 @@ export const nistCsf2: FrameworkPack = {
 /** NIS2 Directive (EU) 2022/2555 — outline of the main obligations, paraphrased. */
 export const nis2: FrameworkPack = {
   type: "framework",
-  urn: "urn:kestrel:nis2:2022",
+  urn: "urn:fathom:nis2:2022",
   refId: "NIS2",
   name: "NIS2 Directive (EU) 2022/2555 — outline",
   version: "2022/2555",
@@ -89,7 +89,7 @@ export const nis2: FrameworkPack = {
 /** IEC 81001-5-1:2021 — outline only (clause level, paraphrased). */
 export const iec81001: FrameworkPack = {
   type: "framework",
-  urn: "urn:kestrel:iec81001-5-1:2021",
+  urn: "urn:fathom:iec81001-5-1:2021",
   refId: "IEC 81001-5-1",
   name: "IEC 81001-5-1:2021 — outline",
   version: "2021",
@@ -121,7 +121,7 @@ export const iec81001: FrameworkPack = {
 /** ISO 13485:2016 — outline of the QMS processes shared with an ISMS (structure only). */
 export const iso13485: FrameworkPack = {
   type: "framework",
-  urn: "urn:kestrel:iso13485:2016",
+  urn: "urn:fathom:iso13485:2016",
   refId: "ISO 13485:2016",
   name: "ISO 13485:2016 — shared QMS processes",
   version: "2016",
@@ -140,15 +140,15 @@ export const iso13485: FrameworkPack = {
   ],
 };
 
-const I = "urn:kestrel:iso27001:2022";
+const I = "urn:fathom:iso27001:2022";
 
 export const iso27001ToIso13485: MappingPack = {
   type: "mapping",
-  urn: "urn:kestrel:mapping:iso27001-iso13485",
+  urn: "urn:fathom:mapping:iso27001-iso13485",
   name: "ISO 27001 ↔ ISO 13485 shared processes",
   packVersion: "1.0.0",
   source: I,
-  target: "urn:kestrel:iso13485:2016",
+  target: "urn:fathom:iso13485:2016",
   entries: [
     { source: "7.5.3", target: "4.2.4", relationship: "intersect", note: "Single document-control process in the QMS" },
     { source: "7.5.3", target: "4.2.5", relationship: "intersect", note: "Records control" },
@@ -166,11 +166,11 @@ export const iso27001ToIso13485: MappingPack = {
 
 export const iso27001ToNis2: MappingPack = {
   type: "mapping",
-  urn: "urn:kestrel:mapping:iso27001-nis2",
+  urn: "urn:fathom:mapping:iso27001-nis2",
   name: "ISO 27001 ↔ NIS2 Art. 21",
   packVersion: "1.0.0",
   source: I,
-  target: "urn:kestrel:nis2:2022",
+  target: "urn:fathom:nis2:2022",
   entries: [
     { source: "5.1", target: "Art.20(1)", relationship: "intersect" },
     { source: "6.1.2", target: "Art.21(2)(a)", relationship: "intersect" },
@@ -197,11 +197,11 @@ export const iso27001ToNis2: MappingPack = {
 
 export const iso27001ToIec81001: MappingPack = {
   type: "mapping",
-  urn: "urn:kestrel:mapping:iso27001-iec81001",
+  urn: "urn:fathom:mapping:iso27001-iec81001",
   name: "ISO 27001 ↔ IEC 81001-5-1",
   packVersion: "1.0.0",
   source: I,
-  target: "urn:kestrel:iec81001-5-1:2021",
+  target: "urn:fathom:iec81001-5-1:2021",
   entries: [
     { source: "A.8.25", target: "5.1", relationship: "intersect" },
     { source: "A.8.26", target: "5.2", relationship: "intersect" },
@@ -218,11 +218,11 @@ export const iso27001ToIec81001: MappingPack = {
 
 export const iso27001ToCsf: MappingPack = {
   type: "mapping",
-  urn: "urn:kestrel:mapping:iso27001-csf2",
+  urn: "urn:fathom:mapping:iso27001-csf2",
   name: "ISO 27001 ↔ NIST CSF 2.0 (indicative)",
   packVersion: "1.0.0",
   source: I,
-  target: "urn:kestrel:nist-csf:2.0",
+  target: "urn:fathom:nist-csf:2.0",
   entries: [
     { source: "4.1", target: "GV.OC", relationship: "intersect" },
     { source: "6.1.2", target: "GV.RM", relationship: "intersect" },

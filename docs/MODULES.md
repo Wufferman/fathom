@@ -54,11 +54,11 @@ and ecosystem are sent. The in-browser demo uses the offline sample feed.
 
 ## Writing a module
 
-A module is a workspace package under `modules/<id>` exporting a `ModuleDefinition` (`@kestrel/module-sdk`) and,
+A module is a workspace package under `modules/<id>` exporting a `ModuleDefinition` (`@fathom/module-sdk`) and,
 optionally, a UI definition from `./ui`:
 
 ```ts
-import type { ModuleManifest } from "@kestrel/core";
+import type { ModuleManifest } from "@fathom/core";
 
 export const myModule: ModuleManifest = {
   id: "my-module",
@@ -81,10 +81,10 @@ export const myModule: ModuleManifest = {
 };
 ```
 
-The UI half (`./ui`, a `ModuleUi` from `@kestrel/module-sdk`) contributes nav items, pages, requirement panels
+The UI half (`./ui`, a `ModuleUi` from `@fathom/module-sdk`) contributes nav items, pages, requirement panels
 (`minDepth`, optional `appliesTo`) and entity detail extras.
 
-Most record types use `defineEntityModule` (from `@kestrel/core`) (fields, list columns, computed columns, validation), which generates the
+Most record types use `defineEntityModule` (from `@fathom/core`) (fields, list columns, computed columns, validation), which generates the
 CRUD operations `<type>.list/get/create/update/delete`, list and detail pages, and history. Register the module in
 `packages/registry/src/modules.ts` and its UI in `apps/web/src/modules.ts`, add English and Danish strings, and
 add tests.

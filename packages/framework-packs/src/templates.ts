@@ -11,7 +11,7 @@ export interface StarterTemplate {
   depthRules: { tag?: string; nodeRef?: string; framework?: string; depth: 1 | 2 | 3 }[];
 }
 
-const I = "urn:kestrel:iso27001:2022";
+const I = "urn:fathom:iso27001:2022";
 
 export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
@@ -28,8 +28,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     id: "iso27001-meddev",
     name: "ISO 27001 + medical device",
     description: "Adds the IEC 81001-5-1 outline and ISO 13485 crosswalk; secure development controls at Assure.",
-    frameworks: [I, "urn:kestrel:iec81001-5-1:2021", "urn:kestrel:iso13485:2016"],
-    mappings: ["urn:kestrel:mapping:iso27001-iso13485", "urn:kestrel:mapping:iso27001-iec81001"],
+    frameworks: [I, "urn:fathom:iec81001-5-1:2021", "urn:fathom:iso13485:2016"],
+    mappings: ["urn:fathom:mapping:iso27001-iso13485", "urn:fathom:mapping:iso27001-iec81001"],
     modules: ["assets", "risks", "controls", "policies", "evidence", "audits", "capa", "management-review", "suppliers", "incidents", "framework-mapping", "integrations", "vulnerabilities"],
     defaultDepth: 2,
     depthRules: [
@@ -44,11 +44,11 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     id: "nis2-essentials",
     name: "NIS2 essentials",
     description: "NIS2 outline with ISO 27001 as the control backbone; incidents and suppliers enabled.",
-    frameworks: [I, "urn:kestrel:nis2:2022"],
-    mappings: ["urn:kestrel:mapping:iso27001-nis2"],
+    frameworks: [I, "urn:fathom:nis2:2022"],
+    mappings: ["urn:fathom:mapping:iso27001-nis2"],
     modules: ["assets", "risks", "controls", "policies", "incidents", "suppliers", "framework-mapping", "vulnerabilities"],
     defaultDepth: 1,
-    depthRules: [{ framework: "urn:kestrel:nis2:2022", depth: 2 }],
+    depthRules: [{ framework: "urn:fathom:nis2:2022", depth: 2 }],
   },
   {
     id: "custom",

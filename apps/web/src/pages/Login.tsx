@@ -1,16 +1,25 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, ErrorBox, Field, Input, useApi } from "@kestrel/ui";
+import { BrandMark, Button, ErrorBox, Field, Input, useApi, useBranding } from "@fathom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 
 function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+  const brand = useBranding();
+  const { t } = useTranslation();
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas p-4">
       <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2"><span aria-hidden className="text-2xl text-accent-600">◆</span><span className="font-semibold">Kestrel ISMS</span></div>
+        <div className="mb-5 flex items-center gap-3">
+          <BrandMark size={36} />
+          <div className="min-w-0">
+            <div className="font-semibold leading-tight">{brand.name}</div>
+            {brand.tagline && <div className="truncate text-xs text-ink-faint">{brand.tagline}</div>}
+          </div>
+        </div>
         <h1 className="mb-4 text-lg font-semibold">{title}</h1>
         {children}
       </div>
+      {!brand.hidePoweredBy && brand.name !== "Fathom" && <p className="text-xs text-ink-faint">{t("branding.poweredBy")}</p>}
     </main>
   );
 }

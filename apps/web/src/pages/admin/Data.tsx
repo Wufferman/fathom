@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Card, ErrorBox, PageHeader, useApi } from "@kestrel/ui";
+import { Button, Card, ErrorBox, PageHeader, useApi } from "@fathom/ui";
 import { downloadBlob } from "../DemoBanner";
 import type { LocalApiClient } from "../../runtime/local";
 
@@ -13,7 +13,7 @@ export function DataAdmin() {
     setErr(null);
     try {
       const data = await api.call("backup.export", {});
-      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `kestrel-backup-${new Date().toISOString().slice(0, 10)}.json`);
+      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `fathom-backup-${new Date().toISOString().slice(0, 10)}.json`);
     } catch (e) { setErr(e); }
   };
   const importJson = async (f: File) => {
@@ -41,7 +41,7 @@ export function DataAdmin() {
       ) : (
         <Card title={t("data.serverBackup")}>
           <p className="text-sm text-ink-muted">{t("data.serverBackupHelp")}</p>
-          <pre className="mt-2 overflow-auto rounded bg-subtle p-2 text-xs">{`docker compose exec kestrel-postgres node dist/cli.js verify-audit
+          <pre className="mt-2 overflow-auto rounded bg-subtle p-2 text-xs">{`docker compose exec fathom-postgres node dist/cli.js verify-audit
 pg_dump / mysqldump / sqlite3 .backup  # database-native backups`}</pre>
         </Card>
       )}

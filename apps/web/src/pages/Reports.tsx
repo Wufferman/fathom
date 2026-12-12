@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Button, Card, PageHeader, Progress, Spinner, Table, Tabs, UserName, formatDate, useEnabled, useOp } from "@kestrel/ui";
+import { Button, Card, PageHeader, Progress, Spinner, Table, Tabs, UserName, formatDate, useEnabled, useOp } from "@fathom/ui";
 import { downloadBlob } from "./DemoBanner";
 
 interface ReviewInput { key: string; title: string; items: { label: string; value: string | number; href?: string }[] }

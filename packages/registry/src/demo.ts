@@ -1,5 +1,5 @@
-import { DemoVulnFeed } from "@kestrel/module-vulnerabilities/feeds";
-import { newId, nowIso, type Actor, type FrameworkRow, type Kernel, type NodeRow, type PasswordHasher, type UserRow } from "@kestrel/core";
+import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
+import { newId, nowIso, type Actor, type FrameworkRow, type Kernel, type NodeRow, type PasswordHasher, type UserRow } from "@fathom/core";
 
 /**
  * Demo data for the fictional "Demo Audiometrics ApS" (a small medical-device software company).
@@ -48,7 +48,7 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
       "The ISMS covers development, release and cloud operation of the AudioFit hearing-test software (SaMD), customer support and the supporting IT at the Aarhus office. Manufacturing of hardware accessories is outsourced and out of scope.",
     companySize: "11-50",
     templateId: "iso27001-meddev",
-    frameworks: ["urn:kestrel:iso27001:2022", "urn:kestrel:iec81001-5-1:2021", "urn:kestrel:iso13485:2016", "urn:kestrel:nis2:2022", "urn:kestrel:nist-csf:2.0"],
+    frameworks: ["urn:fathom:iso27001:2022", "urn:fathom:iec81001-5-1:2021", "urn:fathom:iso13485:2016", "urn:fathom:nis2:2022", "urn:fathom:nist-csf:2.0"],
     modules: ["assets", "risks", "controls", "policies", "evidence", "incidents", "suppliers", "audits", "capa", "management-review", "objectives", "training", "reporting", "integrations", "framework-mapping", "vulnerabilities"],
     defaultDepth: 2,
     language: "en",
@@ -56,7 +56,7 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
   await call("org.update", { scopeBoundaries: { included: ["AudioFit cloud (AWS eu-north-1)", "Aarhus office", "Development and CI/CD"], excluded: ["Hardware accessory manufacturing (supplier)"], interfaces: ["Hospital IT integrations", "Distributor portals"] } });
 
   // --- requirement states -------------------------------------------------------------------
-  const iso = (await k.store.table<FrameworkRow>("framework").find({ urn: "urn:kestrel:iso27001:2022" }))!;
+  const iso = (await k.store.table<FrameworkRow>("framework").find({ urn: "urn:fathom:iso27001:2022" }))!;
   const nodes = await k.store.table<NodeRow>("requirement_node").list({ framework_id: iso.id });
   const byRef = new Map(nodes.map((n) => [n.ref_id, n]));
   const req = (ref: string) => byRef.get(ref)!.id;
@@ -191,7 +191,7 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
   ];
   const policyIds: string[] = [];
   for (const [title, status, ack] of policyDefs) {
-    const p = await call<{ id: string }>("policy.create", { title, version_label: "1.0", owner_id: METTE, status: "draft", requires_acknowledgement: ack, review_cycle_months: 12, summary: `${title} for Demo Audiometrics ApS.`, body: `# ${title}\n\nThis demo policy text was written for the Kestrel ISMS demo.\n\n## Purpose\n\nSet expectations for staff and suppliers.\n\n## Rules\n\n1. Follow the rules.\n2. Report incidents immediately.` });
+    const p = await call<{ id: string }>("policy.create", { title, version_label: "1.0", owner_id: METTE, status: "draft", requires_acknowledgement: ack, review_cycle_months: 12, summary: `${title} for Demo Audiometrics ApS.`, body: `# ${title}\n\nThis demo policy text was written for the Fathom demo.\n\n## Purpose\n\nSet expectations for staff and suppliers.\n\n## Rules\n\n1. Follow the rules.\n2. Report incidents immediately.` });
     if (status === "approved") await call("policies.approve", { id: p.id });
     else if (status === "in_review") await call("policy.update", { id: p.id, status: "in_review" });
     policyIds.push(p.id);

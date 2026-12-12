@@ -1,22 +1,22 @@
-# Kestrel ISMS — Docker Compose profiles
+# Fathom — Docker Compose profiles
 #   docker compose --profile sqlite up -d                       # single container, SQLite file in a volume
-#   docker compose --profile postgres up -d                     # Kestrel + PostgreSQL 16
-#   docker compose --profile mysql up -d                        # Kestrel + MySQL 8.4
+#   docker compose --profile postgres up -d                     # Fathom + PostgreSQL 16
+#   docker compose --profile mysql up -d                        # Fathom + MySQL 8.4
 #   add  --profile preview    for Gotenberg (PDF renditions of Office files)
 #   add  --profile connector  for the QMS connector gateway (SeedDMS adapter; mock by default)
 # Copy .env.example to .env first and set the secrets (database passwords, GATEWAY_TOKEN for the connector profile).
 # Containers refuse to start when a required secret is empty.
 
-x-kestrel: &kestrel
+x-fathom: &fathom
   build: { context: ., target: server }
-  image: ghcr.io/${KESTREL_IMAGE_OWNER:-kestrel-isms}/kestrel:${KESTREL_VERSION:-latest}
+  image: ghcr.io/${FATHOM_IMAGE_OWNER:-fathom}/fathom:${FATHOM_VERSION:-latest}
   restart: unless-stopped
-  ports: ["${KESTREL_PORT:-8080}:8080"]
+  ports: ["${FATHOM_PORT:-8080}:8080"]
   read_only: true
   tmpfs: ["/tmp"]
   security_opt: ["no-new-privileges:true"]
   cap_drop: ["ALL"]
-  environment: &kestrel-env
+  environment: &fathom-env
     COOKIE_SECURE: ${COOKIE_SECURE:-false}
     TRUST_PROXY: ${TRUST_PROXY:-false}
     SEED_DEMO: ${SEED_DEMO:-false}
@@ -27,36 +27,36 @@ x-kestrel: &kestrel
     WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
 
 services:
-  kestrel-sqlite:
-    <<: *kestrel
+  fathom-sqlite:
+    <<: *fathom
     profiles: ["sqlite"]
     environment:
-      <<: *kestrel-env
-      DB_URL: sqlite:/data/kestrel.db
-    volumes: ["kestrel-data:/data"]
+      <<: *fathom-env
+      DB_URL: sqlite:/data/fathom.db
+    volumes: ["fathom-data:/data"]
 
-  kestrel-postgres:
-    <<: *kestrel
+  fathom-postgres:
+    <<: *fathom
     profiles: ["postgres"]
     environment:
-      <<: *kestrel-env
-      DB_URL: postgres://kestrel:${POSTGRES_PASSWORD:-}@postgres:5432/kestrel
+      <<: *fathom-env
+      DB_URL: postgres://fathom:${POSTGRES_PASSWORD:-}@postgres:5432/fathom
     depends_on: { postgres: { condition: service_healthy } }
 
   postgres:
     image: postgres:16-alpine
     profiles: ["postgres"]
     restart: unless-stopped
-    environment: { POSTGRES_USER: kestrel, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}", POSTGRES_DB: kestrel }
+    environment: { POSTGRES_USER: fathom, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}", POSTGRES_DB: fathom }
     volumes: ["pg-data:/var/lib/postgresql/data"]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U kestrel"], interval: 5s, timeout: 5s, retries: 20 }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U fathom"], interval: 5s, timeout: 5s, retries: 20 }
 
-  kestrel-mysql:
-    <<: *kestrel
+  fathom-mysql:
+    <<: *fathom
     profiles: ["mysql"]
     environment:
-      <<: *kestrel-env
-      DB_URL: mysql://kestrel:${MYSQL_PASSWORD:-}@mysql:3306/kestrel?allowPublicKeyRetrieval=true
+      <<: *fathom-env
+      DB_URL: mysql://fathom:${MYSQL_PASSWORD:-}@mysql:3306/fathom?allowPublicKeyRetrieval=true
     depends_on: { mysql: { condition: service_healthy } }
 
   mysql:
@@ -64,8 +64,8 @@ services:
     profiles: ["mysql"]
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: kestrel
-      MYSQL_USER: kestrel
+      MYSQL_DATABASE: fathom
+      MYSQL_USER: fathom
       MYSQL_PASSWORD: "${MYSQL_PASSWORD:-}"
       MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-}"
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
@@ -81,7 +81,7 @@ services:
 
   connector-gateway:
     build: { context: ., target: gateway }
-    image: ghcr.io/${KESTREL_IMAGE_OWNER:-kestrel-isms}/kestrel-gateway:${KESTREL_VERSION:-latest}
+    image: ghcr.io/${FATHOM_IMAGE_OWNER:-fathom}/fathom-gateway:${FATHOM_VERSION:-latest}
     profiles: ["connector"]
     restart: unless-stopped
     read_only: true
@@ -97,6 +97,6 @@ services:
     volumes: ["${GATEWAY_CONFIG_FILE:-./docker/gateway.example.json}:/config/gateway.json:ro"]
 
 volumes:
-  kestrel-data:
+  fathom-data:
   pg-data:
   mysql-data:

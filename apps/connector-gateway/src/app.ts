@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { Readable } from "node:stream";
-import { verifySignature, signRequest } from "@kestrel/connector-sdk";
-import type { DocumentSourceConnector } from "@kestrel/core";
+import { verifySignature, signRequest } from "@fathom/connector-sdk";
+import type { DocumentSourceConnector } from "@fathom/core";
 import { DiskContentCache, TtlCache } from "./cache.js";
 import { requireEnv, type GatewayConfig } from "./config.js";
 import { SeedDmsConnector } from "./adapters/seeddms.js";
@@ -62,7 +62,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<{ app: FastifyIns
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
     if (!tokens.has(token)) return reply.code(401).send({ error: "unauthorized" });
     if (hmac) {
-      const ok = await verifySignature(hmac, req.method, req.url, String(req.headers["x-kestrel-timestamp"] ?? ""), String(req.headers["x-kestrel-signature"] ?? ""));
+      const ok = await verifySignature(hmac, req.method, req.url, String(req.headers["x-fathom-timestamp"] ?? ""), String(req.headers["x-fathom-signature"] ?? ""));
       if (!ok) return reply.code(401).send({ error: "bad_signature" });
     }
   });
@@ -175,7 +175,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<{ app: FastifyIns
         const body = JSON.stringify({ connectorId: c.id, events: r.events });
         const url = new URL(cfg.ismsWebhook.url);
         const sig = await signRequest(secret, "POST", url.pathname);
-        await f(url, { method: "POST", body, headers: { "content-type": "application/json", "x-kestrel-timestamp": sig.timestamp, "x-kestrel-signature": sig.signature } });
+        await f(url, { method: "POST", body, headers: { "content-type": "application/json", "x-fathom-timestamp": sig.timestamp, "x-fathom-signature": sig.signature } });
         pushed += r.events.length;
       } catch (e) {
         app.log.warn({ err: (e as Error).message, connector: c.id }, "poll failed");

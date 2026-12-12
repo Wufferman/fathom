@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, EmptyState, ErrorBox, Field, History, Input, LinksPanel, Modal, PageHeader, Select, Spinner, StatusBadge, Table, Tabs, UserName, UserSelect, formatDate, isOverdue, useApi, useCan, useMutateOp, useOp } from "@kestrel/ui";
-import { DocumentPreview } from "@kestrel/preview";
-import { DOC_TYPES, type ExternalDocument, type ExternalFolder, type ExternalVersion } from "@kestrel/core";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, History, Input, LinksPanel, Modal, PageHeader, Select, Spinner, StatusBadge, Table, Tabs, UserName, UserSelect, formatDate, isOverdue, useApi, useCan, useMutateOp, useOp } from "@fathom/ui";
+import { DocumentPreview } from "@fathom/preview";
+import { DOC_TYPES, type ExternalDocument, type ExternalFolder, type ExternalVersion } from "@fathom/core";
 
 interface ExtRef { id: string; connector_id: string; external_id: string; version_id: string | null; follow_latest: boolean; title: string; mime_type: string | null; last_seen_version: string | null; status: string | null; web_url: string | null; pinned_at: string | null }
 interface Doc { id: string; kind: "internal" | "external"; title: string; doc_type: string; owner_id: string | null; classification: string | null; next_review_at: string | null; review_cycle_months: number | null; status: string; version_label: string | null; body: string | null; externalRef: ExtRef | null }

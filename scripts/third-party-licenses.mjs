@@ -19,7 +19,7 @@ writeFileSync(
   "LICENSES-THIRD-PARTY.md",
   `# Third-party licenses
 
-Kestrel ISMS is licensed under Apache-2.0 (see LICENSE). It depends on the open-source packages listed below
+Fathom is licensed under Apache-2.0 (see LICENSE). It depends on the open-source packages listed below
 (production dependency tree of all workspace packages, generated with \`node scripts/third-party-licenses.mjs\`).
 Full license texts are included in each package's distribution.
 

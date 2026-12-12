@@ -1,4 +1,4 @@
-import { defineEntityModule, type EntityDef } from "@kestrel/core";
+import { defineEntityModule, type EntityDef } from "@fathom/core";
 
 export const incidentEntity: EntityDef = {
   type: "incident",

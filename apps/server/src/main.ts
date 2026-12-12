@@ -1,7 +1,7 @@
 import { readConfig } from "./config.js";
 import { buildApp } from "./app.js";
 import { createRuntime } from "./runtime.js";
-import { refreshExternalRefs } from "@kestrel/core";
+import { refreshExternalRefs } from "@fathom/core";
 
 const cfg = readConfig();
 const rt = await createRuntime(cfg);

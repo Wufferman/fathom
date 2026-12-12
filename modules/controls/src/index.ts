@@ -1,5 +1,5 @@
-import { addMonths, defineEntityModule, type EntityDef } from "@kestrel/core";
-import { overdueActions } from "@kestrel/module-sdk";
+import { addMonths, defineEntityModule, type EntityDef } from "@fathom/core";
+import { overdueActions } from "@fathom/module-sdk";
 
 export const controlEntity: EntityDef = {
   type: "control",

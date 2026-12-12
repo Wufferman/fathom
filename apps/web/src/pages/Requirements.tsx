@@ -1,8 +1,8 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, DepthBadge, ErrorBox, Field, Input, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea, UserName, cx, isOverdue, useCan, useMutateOp, useOp, usePaged } from "@kestrel/ui";
-import type { RequirementView } from "@kestrel/core";
+import { Badge, Button, Card, DepthBadge, ErrorBox, Field, Input, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea, UserName, cx, isOverdue, useCan, useMutateOp, useOp, usePaged } from "@fathom/ui";
+import type { RequirementView } from "@fathom/core";
 
 interface Fw { id: string; name: string; urn: string; enabled: boolean; total: number; implemented: number }
 

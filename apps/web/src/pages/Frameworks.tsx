@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { parse as parseYaml } from "yaml";
-import { Badge, Button, Card, ErrorBox, PageHeader, Progress, Select, Spinner, Table, useApi, useCan, useMutateOp, useOp } from "@kestrel/ui";
-import { parseCsv } from "@kestrel/preview";
+import { Badge, Button, Card, ErrorBox, PageHeader, Progress, Select, Spinner, Table, useApi, useCan, useMutateOp, useOp } from "@fathom/ui";
+import { parseCsv } from "@fathom/preview";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFrameworks } from "./Requirements";
 

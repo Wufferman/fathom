@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, LinkPicker, PageHeader, Progress, Spinner, useCan, type ResolvedLink, useOp } from "@kestrel/ui";
+import { Badge, Button, Card, LinkPicker, PageHeader, Progress, Spinner, useCan, type ResolvedLink, useOp } from "@fathom/ui";
 import { Link } from "wouter";
 
 interface Item { id: string; key: string; clause: string; title: string; suggested_doc_type: string | null; links: ResolvedLink[]; satisfied: boolean }

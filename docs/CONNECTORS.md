@@ -16,7 +16,7 @@ latest**. Metadata (title, version, status, owner, dates) is cached; file conten
 ## Connector Protocol v1
 
 Authentication: `Authorization: Bearer <token>` (at least 16 characters). Optional HMAC signing: headers
-`X-Kestrel-Timestamp` (Unix seconds, ±300 s) and `X-Kestrel-Signature` = hex HMAC-SHA256 over
+`X-Fathom-Timestamp` (Unix seconds, ±300 s) and `X-Fathom-Signature` = hex HMAC-SHA256 over
 `${timestamp}\n${METHOD}\n${pathAndQuery}` with the shared secret.
 
 | Method and path                                                | Purpose                                       |
@@ -45,5 +45,5 @@ Use a read-only SeedDMS account. A `seeddms-mock` connector kind exists for eval
 
 ## Writing an adapter
 
-Implement `DocumentSourceConnector` from `@kestrel/connector-sdk`, add a `kind` to the gateway config schema and
+Implement `DocumentSourceConnector` from `@fathom/connector-sdk`, add a `kind` to the gateway config schema and
 adapter factory (`apps/connector-gateway/src`), and run the shared contract tests (`runConnectorContract`) against it.

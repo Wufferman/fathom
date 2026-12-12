@@ -1,5 +1,5 @@
 {
-  "name": "kestrel-isms",
+  "name": "fathom",
   "private": true,
   "version": "0.1.0",
   "license": "Apache-2.0",
@@ -15,7 +15,7 @@
     "lint": "eslint . && pnpm run lint:packs",
     "lint:packs": "tsx scripts/lint-packs.ts",
     "format": "prettier --write .",
-    "audit:verify": "pnpm --filter @kestrel/server run audit:verify",
+    "audit:verify": "pnpm --filter @fathom/server run audit:verify",
     "e2e": "playwright test --trace off"
   },
   "devDependencies": {

@@ -1,6 +1,7 @@
 /* English UI strings. Keep keys in sync with da.ts (checked by a unit test). */
 export const en = {
   nav: {
+    branding: "Branding",
     dashboard: "Dashboard", requirements: "Requirements", frameworks: "Frameworks", soa: "Statement of Applicability", checklist: "Mandatory documents",
     documents: "Documents", tasks: "Tasks", reports: "Reports", profile: "Profile", modules: "Modules", users: "Users", audit: "Audit log", auditLog: "Audit log",
     organisation: "Organisation & scope", connectors: "QMS connectors", data: "Data & backup",
@@ -174,7 +175,7 @@ export const en = {
   connectors: {
     subtitle: "Document systems the ISMS can reference. Content is streamed, never copied.", test: "Test connection", ok: "Connection OK", failed: "Connection failed",
     connector: "Connector", refreshed_one: "{{count}} reference updated.", refreshed_other: "{{count}} references updated.", howTo: "Adding a QMS",
-    howToText: "Run the connector gateway next to your QMS (for example SeedDMS) and point Kestrel at it with these environment variables:",
+    howToText: "Run the connector gateway next to your QMS (for example SeedDMS) and point Fathom at it with these environment variables:",
   },
   data: {
     export: "Export", exportHelp: "Download everything as JSON. Password hashes are never included.", exportJson: "Export JSON", import: "Import",
@@ -213,6 +214,15 @@ export const en = {
   mapping: {
     title: "Coverage", subtitle: "How implementing one framework covers another.", summary: "{{covered}} of {{total}} covered ({{direct}} directly)",
     direct: "Direct", via: "via", unmapped: "Not mapped", mappedOpen: "Mapped but not implemented",
+  },
+  branding: {
+    subtitle: "Product name, colours and logo shown to everyone in this installation.", poweredBy: "Powered by Fathom",
+    name: "Product name", tagline: "Tagline", accent: "Accent colour", accentHelp: "A shade scale is generated from this colour; the colour itself is kept exactly.",
+    logo: "Logo", logoDark: "Logo for dark mode", logoHelp: "PNG, SVG, JPEG or WebP, up to 256 KB. Shown at 28 px high.", upload: "Upload…", remove: "Remove",
+    hidePoweredBy: "Hide “Powered by Fathom” on the sign-in page", preview: "Preview", sampleButton: "Primary action", palette: "Generated palette",
+    contrastWarn: "White text on this colour has a contrast of {{ratio}}:1, below the 4.5:1 WCAG AA minimum. Pick a darker colour.",
+    contrastOk: "Contrast {{ratio}}:1 (WCAG AA)", reset: "Reset to default", resetConfirm: "Reset name, colours and logo to the defaults?",
+    locked: "Branding is set by the installation (BRAND_LOCKED) and cannot be changed here.", tooLarge: "The file is larger than 256 KB.", badType: "Use a PNG, SVG, JPEG or WebP image.",
   },
 };
 export type Messages = typeof en;

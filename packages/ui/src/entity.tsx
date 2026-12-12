@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import type { EntityDef, FieldDef } from "@kestrel/core";
+import type { EntityDef, FieldDef } from "@fathom/core";
 import { atLeast, useCan, useMe, useMutateOp, useOp } from "./api.js";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Table, Textarea, formatDate, isOverdue } from "./components.js";
 import { History, LinksPanel, StatusBadge, UserName, UserSelect } from "./domain.js";

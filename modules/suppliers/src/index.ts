@@ -1,4 +1,4 @@
-import { addMonths, defineEntityModule, overdueActions, type EntityDef } from "@kestrel/core";
+import { addMonths, defineEntityModule, overdueActions, type EntityDef } from "@fathom/core";
 
 export const supplierEntity: EntityDef = {
   type: "supplier",

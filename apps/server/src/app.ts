@@ -6,13 +6,13 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { Readable } from "node:stream";
 import { z } from "zod";
-import { verifySignature } from "@kestrel/connector-sdk";
-import { AppError, actorForSession, assertCan, mergeHttpInput, refreshExternalRefs, SESSION_TTL_MS, type Actor, type Kernel, type OpDef } from "@kestrel/core";
+import { verifySignature } from "@fathom/connector-sdk";
+import { AppError, actorForSession, assertCan, mergeHttpInput, refreshExternalRefs, SESSION_TTL_MS, type Actor, type Kernel, type OpDef } from "@fathom/core";
 import type { ServerConfig } from "./config.js";
 import { registerOidc } from "./oidc.js";
 
 /** Session cookie name; with HTTPS the __Host- prefix pins it to this host, path "/" and Secure. */
-export const sessionCookieName = (secure: boolean) => (secure ? "__Host-kestrel_session" : "kestrel_session");
+export const sessionCookieName = (secure: boolean) => (secure ? "__Host-fathom_session" : "fathom_session");
 
 const PERMISSIONS_POLICY = [
   "accelerometer=()", "autoplay=()", "camera=()", "display-capture=()", "encrypted-media=()", "fullscreen=(self)", "geolocation=()",
@@ -147,7 +147,7 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
   // --- webhook from the connector gateway: document changed → refresh "newer version" state ---------
   app.post("/api/integrations/events", async (req, reply) => {
     if (!cfg.webhookSecret) return reply.code(404).send({ error: { code: "disabled", message: "Webhook not configured" } });
-    const ok = await verifySignature(cfg.webhookSecret, "POST", req.url.split("?")[0]!, String(req.headers["x-kestrel-timestamp"] ?? ""), String(req.headers["x-kestrel-signature"] ?? ""));
+    const ok = await verifySignature(cfg.webhookSecret, "POST", req.url.split("?")[0]!, String(req.headers["x-fathom-timestamp"] ?? ""), String(req.headers["x-fathom-signature"] ?? ""));
     if (!ok) return reply.code(401).send({ error: { code: "bad_signature", message: "Invalid signature" } });
     const body = z.object({ connectorId: z.string(), events: z.array(z.object({ externalId: z.string() })) }).parse(req.body);
     const updated = await refreshExternalRefs(kernel.context(kernel.store, null), body.connectorId, body.events.map((e) => e.externalId));
@@ -197,12 +197,12 @@ function openApi(kernel: Kernel) {
       "x-permission": op.permission ?? "authenticated",
     };
   }
-  return { openapi: "3.1.0", info: { title: "Kestrel ISMS API", version: "0.1.0", description: "Cookie session + X-CSRF-Token header for state-changing requests." }, paths };
+  return { openapi: "3.1.0", info: { title: "Fathom API", version: "0.1.0", description: "Cookie session + X-CSRF-Token header for state-changing requests." }, paths };
 }
 
 function docsHtml(kernel: Kernel) {
   const rows = [...kernel.ops.values()]
     .map((o) => `<tr><td><code>${o.method}</code></td><td><code>/api${o.path}</code></td><td>${o.name}</td><td>${o.module ?? ""}</td><td>${o.permission === null ? "public" : (o.permission ?? "authenticated")}</td></tr>`)
     .join("");
-  return `<!doctype html><meta charset="utf-8"><title>Kestrel ISMS API</title><style>body{font:14px system-ui;margin:2rem}td{padding:2px 8px;border-bottom:1px solid #eee}</style><h1>Kestrel ISMS API</h1><p>Machine-readable spec: <a href="/api/openapi.json">/api/openapi.json</a></p><table><tr><th>Method</th><th>Path</th><th>Operation</th><th>Module</th><th>Permission</th></tr>${rows}</table>`;
+  return `<!doctype html><meta charset="utf-8"><title>Fathom API</title><style>body{font:14px system-ui;margin:2rem}td{padding:2px 8px;border-bottom:1px solid #eee}</style><h1>Fathom API</h1><p>Machine-readable spec: <a href="/api/openapi.json">/api/openapi.json</a></p><table><tr><th>Method</th><th>Path</th><th>Operation</th><th>Module</th><th>Permission</th></tr>${rows}</table>`;
 }

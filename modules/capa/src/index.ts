@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineEntityModule, overdueActions, type EntityDef } from "@kestrel/core";
+import { defineEntityModule, overdueActions, type EntityDef } from "@fathom/core";
 
 export const capaSettings = z.object({
   /** "external": the QMS is the system of record; NCs link to the QMS CAPA document via a connector reference. */

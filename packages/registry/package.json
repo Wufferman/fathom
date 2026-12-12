@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/registry",
+  "name": "@fathom/registry",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,31 +11,31 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@kestrel/core": "workspace:*",
-    "@kestrel/framework-packs": "workspace:*",
-    "@kestrel/module-sdk": "workspace:*",
-    "@kestrel/module-assets": "workspace:*",
-    "@kestrel/module-risks": "workspace:*",
-    "@kestrel/module-controls": "workspace:*",
-    "@kestrel/module-policies": "workspace:*",
-    "@kestrel/module-evidence": "workspace:*",
-    "@kestrel/module-incidents": "workspace:*",
-    "@kestrel/module-suppliers": "workspace:*",
-    "@kestrel/module-audits": "workspace:*",
-    "@kestrel/module-capa": "workspace:*",
-    "@kestrel/module-management-review": "workspace:*",
-    "@kestrel/module-objectives": "workspace:*",
-    "@kestrel/module-training": "workspace:*",
-    "@kestrel/module-reporting": "workspace:*",
-    "@kestrel/module-integrations": "workspace:*",
-    "@kestrel/module-framework-mapping": "workspace:*",
+    "@fathom/core": "workspace:*",
+    "@fathom/framework-packs": "workspace:*",
+    "@fathom/module-sdk": "workspace:*",
+    "@fathom/module-assets": "workspace:*",
+    "@fathom/module-risks": "workspace:*",
+    "@fathom/module-controls": "workspace:*",
+    "@fathom/module-policies": "workspace:*",
+    "@fathom/module-evidence": "workspace:*",
+    "@fathom/module-incidents": "workspace:*",
+    "@fathom/module-suppliers": "workspace:*",
+    "@fathom/module-audits": "workspace:*",
+    "@fathom/module-capa": "workspace:*",
+    "@fathom/module-management-review": "workspace:*",
+    "@fathom/module-objectives": "workspace:*",
+    "@fathom/module-training": "workspace:*",
+    "@fathom/module-reporting": "workspace:*",
+    "@fathom/module-integrations": "workspace:*",
+    "@fathom/module-framework-mapping": "workspace:*",
     "zod": "^4.1.0",
-    "@kestrel/module-vulnerabilities": "workspace:*"
+    "@fathom/module-vulnerabilities": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^4.0.0",
-    "@kestrel/db": "workspace:*",
-    "@kestrel/storage-browser": "workspace:*",
-    "@kestrel/connector-sdk": "workspace:*"
+    "@fathom/db": "workspace:*",
+    "@fathom/storage-browser": "workspace:*",
+    "@fathom/connector-sdk": "workspace:*"
   }
 }

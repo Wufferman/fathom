@@ -1,4 +1,4 @@
-import type { FrameworkPack, PackNode } from "@kestrel/core";
+import type { FrameworkPack, PackNode } from "@fathom/core";
 
 /**
  * ISO/IEC 27001:2022 (+ Amd 1:2024) — STRUCTURE ONLY.
@@ -190,13 +190,13 @@ const theme = (refId: string, title: string, t: string, rows: Row[]): PackNode =
 
 export const iso27001: FrameworkPack = {
   type: "framework",
-  urn: "urn:kestrel:iso27001:2022",
+  urn: "urn:fathom:iso27001:2022",
   refId: "ISO/IEC 27001:2022",
   name: "ISO/IEC 27001:2022",
   version: "2022 + Amd 1:2024",
   packVersion: "1.1.0",
   provider: "ISO/IEC",
-  copyright: "Structure only. Full text available from the publisher (iso.org / iec.ch). Titles are paraphrases written for Kestrel ISMS.",
+  copyright: "Structure only. Full text available from the publisher (iso.org / iec.ch). Titles are paraphrases written for Fathom.",
   license: "Apache-2.0 (pack metadata only)",
   contentPolicy: "structure-only",
   description: "Information security management system requirements (clauses 4–10) and Annex A reference controls.",

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AppError, defineEntityModule, defineOp, nowIso, type EntityDef, type OpContext, type Row } from "@kestrel/core";
+import { AppError, defineEntityModule, defineOp, nowIso, type EntityDef, type OpContext, type Row } from "@fathom/core";
 import type { Advisory, FeedComponent, KevEntry, VulnFeed } from "./feeds.js";
 
 export * from "./feeds.js";

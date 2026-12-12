@@ -31,7 +31,7 @@ export const gatewayConfigSchema = z.object({
   connectors: z.array(connectorSchema),
   ismsWebhook: z.object({ url: z.string().url(), secretEnv: z.string() }).optional(),
   gotenbergUrl: z.string().url().optional(),
-  cache: z.object({ dir: z.string().default("/tmp/kestrel-gateway-cache"), maxBytes: z.number().default(512 * 1024 * 1024), metadataTtlSec: z.number().default(60) }).default({ dir: "/tmp/kestrel-gateway-cache", maxBytes: 512 * 1024 * 1024, metadataTtlSec: 60 }),
+  cache: z.object({ dir: z.string().default("/tmp/fathom-gateway-cache"), maxBytes: z.number().default(512 * 1024 * 1024), metadataTtlSec: z.number().default(60) }).default({ dir: "/tmp/fathom-gateway-cache", maxBytes: 512 * 1024 * 1024, metadataTtlSec: 60 }),
 });
 
 export type GatewayConfig = z.infer<typeof gatewayConfigSchema>;

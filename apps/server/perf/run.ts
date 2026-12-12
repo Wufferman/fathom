@@ -1,7 +1,7 @@
 /**
  * Performance benchmark (M12): 10,000 requirements and 5,000 risks.
  *
- *   pnpm --filter @kestrel/server run perf            # SQLite file in the temp directory
+ *   pnpm --filter @fathom/server run perf            # SQLite file in the temp directory
  *   PERF_DB_URL=postgres://… pnpm … run perf           # any supported database (must be empty)
  *
  * Seeds through the real operations (with audit entries), then times the read paths users hit on large
@@ -12,7 +12,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { SYSTEM_ACTOR, type FrameworkPack } from "@kestrel/core";
+import { SYSTEM_ACTOR, type FrameworkPack } from "@fathom/core";
 import { buildApp } from "../src/app.js";
 import { createRuntime } from "../src/runtime.js";
 import { readConfig } from "../src/config.js";
@@ -38,7 +38,7 @@ function bigPack(): FrameworkPack {
   const tags = ["people", "process", "technology", "physical", "supplier", "privacy"];
   return {
     type: "framework",
-    urn: "urn:kestrel:perf:large",
+    urn: "urn:fathom:perf:large",
     refId: "PERF",
     name: "Large organisation control catalogue (benchmark)",
     version: "1",
@@ -83,7 +83,7 @@ async function time<T>(fn: () => Promise<T>): Promise<{ ms: number; result: T }>
   return { ms: performance.now() - t, result };
 }
 
-const dir = mkdtempSync(join(tmpdir(), "kestrel-perf-"));
+const dir = mkdtempSync(join(tmpdir(), "fathom-perf-"));
 const dbUrl = process.env.PERF_DB_URL ?? `sqlite:${join(dir, "perf.db")}`;
 const cfg = { ...readConfig({}), dbUrl, vulnFeed: "off" as const };
 const rt = await createRuntime(cfg, () => undefined);
@@ -99,7 +99,7 @@ const step = async (label: string, fn: () => Promise<unknown>) => {
 console.log(`Seeding ${REQS} requirements and ${RISKS} risks into ${dbUrl.replace(/\/\/.*@/, "//…@")}`);
 await step("bootstrap + setup wizard (ISO/IEC 27001)", async () => {
   await k.invoke("setup.bootstrap", { email: "perf@example.com", displayName: "Perf", password: "perf-password-1", orgName: "Perf A/S" }, null);
-  await call("setup.complete", { orgName: "Perf A/S", templateId: "iso27001-lean", frameworks: ["urn:kestrel:iso27001:2022"], modules: ["assets", "risks", "controls", "evidence"], defaultDepth: 2, language: "en" });
+  await call("setup.complete", { orgName: "Perf A/S", templateId: "iso27001-lean", frameworks: ["urn:fathom:iso27001:2022"], modules: ["assets", "risks", "controls", "evidence"], defaultDepth: 2, language: "en" });
 });
 let fwId = "";
 await step(`import framework pack (${REQS} controls)`, async () => {

@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from
 import { Link, Route, Router, Switch, useLocation, useParams } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { useTranslation } from "react-i18next";
-import { EntityDetailPage, EntityListPage, Spinner, atLeast, useApi, useEnabled, useMe, useOp } from "@kestrel/ui";
+import { EntityDetailPage, EntityListPage, Spinner, atLeast, useApi, useEnabled, useMe, useOp } from "@fathom/ui";
 import { Shell } from "./Shell";
 import { ENTITY_DEFS, MODULE_UIS } from "./modules";
 import { Dashboard } from "./pages/Dashboard";
@@ -23,6 +23,7 @@ import { AuditLog } from "./pages/admin/AuditLog";
 import { Organisation } from "./pages/admin/Organisation";
 import { Connectors } from "./pages/admin/Connectors";
 import { DataAdmin } from "./pages/admin/Data";
+import { BrandingAdmin } from "./pages/admin/Branding";
 
 interface RouteDef {
   path: string;
@@ -54,6 +55,7 @@ function useRoutes(): RouteDef[] {
       { path: "/admin/organisation", render: () => <Organisation /> },
       { path: "/admin/connectors", render: () => <Connectors /> },
       { path: "/admin/data", render: () => <DataAdmin /> },
+      { path: "/admin/branding", render: () => <BrandingAdmin /> },
     ];
     for (const ui of MODULE_UIS) {
       for (const p of ui.pages ?? []) r.push({ path: p.path, render: (params) => {
@@ -105,7 +107,7 @@ function Authenticated() {
   const { i18n } = useTranslation();
   const [loc, navigate] = useLocation();
   useEffect(() => {
-    const lang = me.data?.locale ?? localStorage.getItem("kestrel-lang");
+    const lang = me.data?.locale ?? localStorage.getItem("fathom-lang");
     if (lang && i18n.language !== lang) void i18n.changeLanguage(lang);
   }, [me.data?.locale, i18n]);
   useEffect(() => {

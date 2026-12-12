@@ -1,9 +1,9 @@
 {
-  "name": "@kestrel/testing",
+  "name": "@fathom/testing",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
   "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run --passWithNoTests" },
-  "dependencies": { "@kestrel/core": "workspace:*", "vitest": "^4.0.0" }
+  "dependencies": { "@fathom/core": "workspace:*", "vitest": "^4.0.0" }
 }

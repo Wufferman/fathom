@@ -1,10 +1,10 @@
 # Framework packs
 
-A framework pack is data: JSON or YAML validated by the Zod schema in `@kestrel/framework-packs`, or CSV imported in
+A framework pack is data: JSON or YAML validated by the Zod schema in `@fathom/framework-packs`, or CSV imported in
 the UI. Packs describe a framework's hierarchy of nodes (clauses, sections, controls), tags and optional guidance.
 
 ```yaml
-urn: urn:kestrel:framework:example:2025
+urn: urn:fathom:framework:example:2025
 name: Example framework
 version: "2025"
 publisher: Example body

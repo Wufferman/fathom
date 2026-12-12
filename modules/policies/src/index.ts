@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addMonths, AppError, defineEntityModule, defineOp, newId, notFound, nowIso, overdueActions, type EntityDef } from "@kestrel/core";
+import { addMonths, AppError, defineEntityModule, defineOp, newId, notFound, nowIso, overdueActions, type EntityDef } from "@fathom/core";
 
 export const policyEntity: EntityDef = {
   type: "policy",

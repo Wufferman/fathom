@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { SchemaRegistry, StaticConnectorHub, verifyAuditChain, coreMigrations, type Kernel } from "@kestrel/core";
-import { openBrowserStorage } from "@kestrel/storage-browser";
-import { DemoConnector } from "@kestrel/connector-sdk";
-import { DemoVulnFeed } from "@kestrel/module-vulnerabilities/feeds";
+import { SchemaRegistry, StaticConnectorHub, verifyAuditChain, coreMigrations, type Kernel } from "@fathom/core";
+import { openBrowserStorage } from "@fathom/storage-browser";
+import { DemoConnector } from "@fathom/connector-sdk";
+import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
 import { ALL_MODULES, createIsmsKernel, demoActor, seedDemo } from "../src/index.js";
 
 async function freshKernel(): Promise<Kernel> {
@@ -39,7 +39,7 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
   });
 
   it("generates a SoA with 93 controls and justified exclusions", async () => {
-    const iso = (await call<any[]>("frameworks.list")).find((f) => f.urn === "urn:kestrel:iso27001:2022");
+    const iso = (await call<any[]>("frameworks.list")).find((f) => f.urn === "urn:fathom:iso27001:2022");
     const soa = await call("soa.get", { frameworkId: iso.id });
     expect(soa.rows).toHaveLength(93);
     expect(soa.summary.excluded).toBe(3);

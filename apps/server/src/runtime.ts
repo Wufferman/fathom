@@ -2,12 +2,12 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 import { hash, verify } from "@node-rs/argon2";
-import { SYSTEM_ACTOR, SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@kestrel/core";
-import { KyselyMigrationRunner, KyselyStore } from "@kestrel/db";
-import { createNodeDb } from "@kestrel/db/node";
-import { DemoConnector, connectGateway } from "@kestrel/connector-sdk";
-import { ALL_MODULES, createIsmsKernel, seedDemo } from "@kestrel/registry";
-import { DemoVulnFeed, OsvFeed } from "@kestrel/module-vulnerabilities/feeds";
+import { SYSTEM_ACTOR, SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@fathom/core";
+import { KyselyMigrationRunner, KyselyStore } from "@fathom/db";
+import { createNodeDb } from "@fathom/db/node";
+import { DemoConnector, connectGateway } from "@fathom/connector-sdk";
+import { ALL_MODULES, createIsmsKernel, seedDemo } from "@fathom/registry";
+import { DemoVulnFeed, OsvFeed } from "@fathom/module-vulnerabilities/feeds";
 import type { ServerConfig } from "./config.js";
 
 export const argon2Hasher: PasswordHasher = {
@@ -37,7 +37,7 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     const applied = await migrator.applied("core");
     if (!applied.length) throw new Error("Database not migrated and AUTO_MIGRATE=false");
   }
-  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services: vulnServices(cfg) });
+  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services: { ...vulnServices(cfg), brandingDefaults: cfg.branding } });
   if (cfg.seedDemo && (await store.table("app_user").count()) === 0) {
     log("Seeding demo data (Demo Audiometrics ApS)…");
     await seedDemo(kernel, { passwordHasher: argon2Hasher });

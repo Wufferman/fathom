@@ -10,7 +10,7 @@ import {
   type Store,
   type TableRepo,
   type Where,
-} from "@kestrel/core";
+} from "@fathom/core";
 
 export type DialectName = "postgres" | "mysql" | "sqlite";
 

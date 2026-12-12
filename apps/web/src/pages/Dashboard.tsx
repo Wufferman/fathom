@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Card, PageHeader, Progress, Spinner, Stat, atLeast, useMe, useOp } from "@kestrel/ui";
+import { Badge, Card, PageHeader, Progress, Spinner, Stat, atLeast, useMe, useOp } from "@fathom/ui";
 
 interface Dash {
   actions: { id: string; title: string; detail?: string; priority: number; href: string; module: string }[];

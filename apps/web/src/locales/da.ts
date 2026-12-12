@@ -3,6 +3,7 @@ import type { Messages } from "./en";
 /* Danske UI-tekster. Typen sikrer, at alle nøgler fra en.ts findes. */
 export const da: Messages = {
   nav: {
+    branding: "Branding",
     dashboard: "Overblik", requirements: "Krav", frameworks: "Rammeværk", soa: "Anvendelseserklæring (SoA)", checklist: "Obligatoriske dokumenter",
     documents: "Dokumenter", tasks: "Opgaver", reports: "Rapporter", profile: "Profil", modules: "Moduler", users: "Brugere", audit: "Revisionslog", auditLog: "Revisionslog",
     organisation: "Organisation og omfang", connectors: "QMS-forbindelser", data: "Data og backup",
@@ -176,7 +177,7 @@ export const da: Messages = {
   connectors: {
     subtitle: "Dokumentsystemer, som ISMS kan referere til. Indhold streames og kopieres aldrig.", test: "Test forbindelse", ok: "Forbindelsen virker", failed: "Forbindelsen fejlede",
     connector: "Forbindelse", refreshed_one: "{{count}} reference opdateret.", refreshed_other: "{{count}} referencer opdateret.", howTo: "Tilføj et QMS",
-    howToText: "Kør connector-gatewayen ved siden af jeres QMS (fx SeedDMS), og peg Kestrel på den med disse miljøvariabler:",
+    howToText: "Kør connector-gatewayen ved siden af jeres QMS (fx SeedDMS), og peg Fathom på den med disse miljøvariabler:",
   },
   data: {
     export: "Eksport", exportHelp: "Hent alt som JSON. Adgangskode-hashes medtages aldrig.", exportJson: "Eksportér JSON", import: "Import",
@@ -215,5 +216,14 @@ export const da: Messages = {
   mapping: {
     title: "Dækning", subtitle: "Hvordan implementering af ét rammeværk dækker et andet.", summary: "{{covered}} af {{total}} dækket ({{direct}} direkte)",
     direct: "Direkte", via: "via", unmapped: "Ikke krydsrefereret", mappedOpen: "Krydsrefereret men ikke implementeret",
+  },
+  branding: {
+    subtitle: "Produktnavn, farver og logo, som alle i denne installation ser.", poweredBy: "Drevet af Fathom",
+    name: "Produktnavn", tagline: "Undertitel", accent: "Accentfarve", accentHelp: "Der dannes en farveskala ud fra farven; selve farven bevares præcist.",
+    logo: "Logo", logoDark: "Logo til mørk tilstand", logoHelp: "PNG, SVG, JPEG eller WebP, højst 256 KB. Vises 28 px højt.", upload: "Upload…", remove: "Fjern",
+    hidePoweredBy: "Skjul “Drevet af Fathom” på log ind-siden", preview: "Forhåndsvisning", sampleButton: "Primær handling", palette: "Dannet farveskala",
+    contrastWarn: "Hvid tekst på denne farve har en kontrast på {{ratio}}:1, under WCAG AA-minimummet på 4,5:1. Vælg en mørkere farve.",
+    contrastOk: "Kontrast {{ratio}}:1 (WCAG AA)", reset: "Nulstil til standard", resetConfirm: "Nulstil navn, farver og logo til standard?",
+    locked: "Branding er fastlagt af installationen (BRAND_LOCKED) og kan ikke ændres her.", tooLarge: "Filen er større end 256 KB.", badType: "Brug et PNG-, SVG-, JPEG- eller WebP-billede.",
   },
 };

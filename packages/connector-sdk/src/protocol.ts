@@ -8,7 +8,7 @@ import type {
   ExternalItemRef,
   ExternalVersion,
   Page,
-} from "@kestrel/core";
+} from "@fathom/core";
 
 /**
  * Connector Protocol v1 — the HTTP contract between the ISMS and the connector gateway.
@@ -22,7 +22,7 @@ import type {
  *   GET  /v1/connectors/{id}/documents/{extId}/rendition/pdf?version=
  *   GET  /v1/connectors/{id}/changes?cursor=
  *   POST /v1/test/{id}
- * Auth: Authorization: Bearer <token>. Optional HMAC: X-Kestrel-Timestamp + X-Kestrel-Signature
+ * Auth: Authorization: Bearer <token>. Optional HMAC: X-Fathom-Timestamp + X-Fathom-Signature
  * = hex(HMAC-SHA256(secret, `${timestamp}\n${method}\n${pathAndQuery}`)).
  */
 export const PROTOCOL_VERSION = "v1";
@@ -76,8 +76,8 @@ export class ConnectorProtocolClient {
     headers.set("Authorization", `Bearer ${this.o.token}`);
     if (this.o.hmacSecret) {
       const s = await signRequest(this.o.hmacSecret, method, url.pathname + url.search);
-      headers.set("X-Kestrel-Timestamp", s.timestamp);
-      headers.set("X-Kestrel-Signature", s.signature);
+      headers.set("X-Fathom-Timestamp", s.timestamp);
+      headers.set("X-Fathom-Signature", s.signature);
     }
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), this.o.timeoutMs ?? 15000);

@@ -1,7 +1,7 @@
 import initSqlJs from "sql.js";
 import { Kysely, SqliteDialect } from "kysely";
-import type { SchemaRegistry } from "@kestrel/core";
-import { KyselyMigrationRunner, KyselyStore } from "@kestrel/db";
+import type { SchemaRegistry } from "@fathom/core";
+import { KyselyMigrationRunner, KyselyStore } from "@fathom/db";
 import { SqlJsKyselyDatabase } from "./sqljs-database.js";
 import { idbDelete, idbGet, idbSet } from "./idb.js";
 

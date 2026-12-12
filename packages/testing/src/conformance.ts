@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
-import { SchemaRegistry, type Migration, type MigrationRunner, type Store } from "@kestrel/core";
+import { SchemaRegistry, type Migration, type MigrationRunner, type Store } from "@fathom/core";
 
 /**
  * Repository conformance suite. Every storage adapter (pg, mysql, sqlite, browser sqlite-wasm)

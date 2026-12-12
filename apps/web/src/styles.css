@@ -6,13 +6,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-accent-50: #f0fdfa;
-  --color-accent-100: #ccfbf1;
-  --color-accent-300: #5eead4;
-  --color-accent-500: #14b8a6;
-  --color-accent-600: #0d9488;
-  --color-accent-700: #0f766e;
-  --color-accent-800: #115e59;
+  /* Default (Fathom) accent palette. White-labelling replaces these at runtime from one colour
+     (packages/core/src/branding.ts accentPalette); every shade 50–950 is defined so all can be overridden. */
+  --color-accent-50: #f0f9f8;
+  --color-accent-100: #def2ef;
+  --color-accent-200: #bfe4df;
+  --color-accent-300: #94cec7;
+  --color-accent-400: #66b3ab;
+  --color-accent-500: #3d978e;
+  --color-accent-600: #0f766e;
+  --color-accent-700: #186760;
+  --color-accent-800: #0e544f;
+  --color-accent-900: #07443f;
+  --color-accent-950: #002b27;
   --color-surface: var(--surface);
   --color-subtle: var(--subtle);
   --color-canvas: var(--canvas);

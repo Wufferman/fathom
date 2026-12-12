@@ -1,4 +1,4 @@
-import type { ModuleManifest } from "@kestrel/core";
+import type { ModuleManifest } from "@fathom/core";
 
 /** Enables report exports in the UI: SoA (XLSX/CSV/PDF), risk report, management review pack. */
 export const reportingModule: ModuleManifest = {

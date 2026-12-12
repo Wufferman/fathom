@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flattenPack, frameworkPackSchema, lintPack, mappingPackSchema } from "@kestrel/core";
+import { flattenPack, frameworkPackSchema, lintPack, mappingPackSchema } from "@fathom/core";
 import { FRAMEWORK_PACKS, MAPPING_PACKS, iso27001, packByUrn } from "../src/index.js";
 
 describe("framework packs", () => {

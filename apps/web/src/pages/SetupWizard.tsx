@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, Textarea, cx, useApi, useModules, useOp } from "@kestrel/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, Textarea, cx, useApi, useModules, useOp } from "@fathom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface PackInfo { urn: string; name: string; description?: string; copyright?: string | null; imported: boolean }
@@ -58,7 +58,7 @@ export function SetupWizard() {
     setErr(null);
     try {
       await api.call("setup.complete", { orgName: orgName.trim(), scopeStatement: scope || undefined, companySize: size, templateId, frameworks, modules: mods, defaultDepth: depth, language });
-      localStorage.setItem("kestrel-lang", language);
+      localStorage.setItem("fathom-lang", language);
       await i18n.changeLanguage(language);
       await qc.invalidateQueries();
       navigate("/");

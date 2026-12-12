@@ -1,6 +1,6 @@
 import { Link } from "wouter";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Card, StatusBadge, formatDate, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Card, StatusBadge, formatDate, useOp } from "@fathom/ui";
 
 function Assessments({ id }: { id: string }) {
   const rows = (useOp<any[]>("supplier_assessment.list", {}).data ?? []).filter((r) => r.supplier_id === id);

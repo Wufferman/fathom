@@ -27,20 +27,20 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm --filter @kestrel/web run build:local && pnpm --filter @kestrel/web exec vite preview --port ${LOCAL} --strictPort`,
+      command: `pnpm --filter @fathom/web run build:local && pnpm --filter @fathom/web exec vite preview --port ${LOCAL} --strictPort`,
       port: LOCAL,
       reuseExistingServer: reuse,
       timeout: 180_000,
     },
     {
-      command: `pnpm --filter @kestrel/server exec tsx test/support/mock-idp.ts`,
+      command: `pnpm --filter @fathom/server exec tsx test/support/mock-idp.ts`,
       env: { MOCK_IDP_PORT: String(IDP) },
       url: `http://localhost:${IDP}/.well-known/openid-configuration`,
       reuseExistingServer: reuse,
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @kestrel/web run gen:demo-files && pnpm --filter @kestrel/web exec vite build --outDir dist-server --emptyOutDir && pnpm --filter @kestrel/server exec tsx src/main.ts`,
+      command: `pnpm --filter @fathom/web run gen:demo-files && pnpm --filter @fathom/web exec vite build --outDir dist-server --emptyOutDir && pnpm --filter @fathom/server exec tsx src/main.ts`,
       env: {
         PORT: String(SERVER),
         HOST: "127.0.0.1",
@@ -52,7 +52,7 @@ export default defineConfig({
         PUBLIC_URL: `http://localhost:${SERVER}`,
         OIDC_ISSUER: `http://localhost:${IDP}`,
         OIDC_ALLOW_INSECURE_HTTP: "true",
-        OIDC_CLIENT_ID: "kestrel",
+        OIDC_CLIENT_ID: "fathom",
         OIDC_CLIENT_SECRET: "s3cret",
         OIDC_AUTO_PROVISION: "true",
         OIDC_LABEL: "Sign in with Demo SSO",

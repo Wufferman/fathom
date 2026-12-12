@@ -62,7 +62,7 @@ async function docx(file: string, title: string, version: string, steps: string[
     new Paragraph({ text: title, heading: HeadingLevel.TITLE }),
     new Paragraph({ children: [new TextRun({ text: `${ORG} · Version ${version} · Fictional demo content`, italics: true, color: "666666" })] }),
     new Paragraph({ text: "Purpose", heading: HeadingLevel.HEADING_1 }),
-    new Paragraph(`This procedure describes how ${ORG} handles the activity named in the title. It is example content for the Kestrel ISMS demo.`),
+    new Paragraph(`This procedure describes how ${ORG} handles the activity named in the title. It is example content for the Fathom demo.`),
     new Paragraph({ text: "Procedure", heading: HeadingLevel.HEADING_1 }),
     ...steps.map((s, i) => new Paragraph({ text: `${i + 1}. ${s}` })),
   ];

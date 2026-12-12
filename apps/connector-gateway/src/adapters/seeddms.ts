@@ -8,7 +8,7 @@ import type {
   ExternalItemRef,
   ExternalVersion,
   Page,
-} from "@kestrel/core";
+} from "@fathom/core";
 
 /**
  * SeedDMS REST API adapter (reference implementation).

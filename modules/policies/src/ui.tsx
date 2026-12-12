@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Button, Card, ErrorBox, LinksPanel, UserName, formatDate, useCan, useMe, useMutateOp, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Button, Card, ErrorBox, LinksPanel, UserName, formatDate, useCan, useMe, useMutateOp, useOp } from "@fathom/ui";
 
 function PolicyActions({ id, row }: { id: string; row: Record<string, unknown> }) {
   const { t, i18n } = useTranslation();

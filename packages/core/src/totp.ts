@@ -116,4 +116,4 @@ export function newRecoveryCodes(n = 10): string[] {
 }
 
 export const normaliseRecoveryCode = (c: string) => c.toLowerCase().replace(/[^a-z0-9]/g, "");
-export const hashRecoveryCode = (c: string) => sha256Hex(`kestrel-recovery:${normaliseRecoveryCode(c)}`);
+export const hashRecoveryCode = (c: string) => sha256Hex(`fathom-recovery:${normaliseRecoveryCode(c)}`);

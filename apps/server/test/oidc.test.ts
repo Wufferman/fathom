@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { oidcSignIn, SYSTEM_ACTOR } from "@kestrel/core";
+import { oidcSignIn, SYSTEM_ACTOR } from "@fathom/core";
 import { buildApp } from "../src/app.js";
 import { createRuntime } from "../src/runtime.js";
 import { readConfig } from "../src/config.js";
@@ -19,7 +19,7 @@ describe("OpenID Connect sign-in", () => {
       PUBLIC_URL: "https://isms.example.com",
       OIDC_ISSUER: idp.base,
       OIDC_ALLOW_INSECURE_HTTP: "true",
-      OIDC_CLIENT_ID: "kestrel",
+      OIDC_CLIENT_ID: "fathom",
       OIDC_CLIENT_SECRET: "s3cret",
       OIDC_AUTO_PROVISION: "true",
       OIDC_ALLOWED_DOMAINS: "example.com",
@@ -52,7 +52,7 @@ describe("OpenID Connect sign-in", () => {
     const cb = new URL(String(back.headers.get("location")));
     tamper?.(cb);
     const done = await app.inject({ method: "GET", url: cb.pathname + cb.search, headers: { cookie: flowCookieOverride ?? flowCookie } });
-    const session = String(done.headers["set-cookie"] ?? "").split(/,(?=\s*\w+=)/).find((c) => c.trim().startsWith("kestrel_session") || c.trim().startsWith("__Host-kestrel_session"));
+    const session = String(done.headers["set-cookie"] ?? "").split(/,(?=\s*\w+=)/).find((c) => c.trim().startsWith("fathom_session") || c.trim().startsWith("__Host-fathom_session"));
     return { location: String(done.headers.location), session: session?.split(";")[0]?.trim() };
   }
 
@@ -94,7 +94,7 @@ describe("OpenID Connect sign-in", () => {
     const tampered = await signIn(user, (u) => u.searchParams.set("state", "forged"));
     expect(tampered.location).toContain("sso_error=sso_invalid_response");
     expect(tampered.session).toBeUndefined();
-    expect((await signIn(user, undefined, "kestrel_oidc=")).location).toContain("sso_error=sso_flow_expired");
+    expect((await signIn(user, undefined, "fathom_oidc=")).location).toContain("sso_error=sso_flow_expired");
     idp.state.nonceOverride = "replayed";
     expect((await signIn(user)).location).toContain("sso_error=sso_invalid_response");
     idp.state.nonceOverride = null;

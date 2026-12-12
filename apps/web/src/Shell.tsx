@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { atLeast, cx, useApi, useCan, useEnabled, useMe, useMutateOp, useOp } from "@kestrel/ui";
-import type { NavItem } from "@kestrel/module-sdk";
+import { BrandMark, atLeast, cx, useApi, useBranding, useCan, useEnabled, useMe, useMutateOp, useOp } from "@fathom/ui";
+import type { NavItem } from "@fathom/module-sdk";
 import { MODULE_UIS } from "./modules";
 import { DemoBanner } from "./pages/DemoBanner";
 
@@ -16,6 +16,7 @@ const CORE_NAV: (NavItem & { perm?: string })[] = [
   { to: "/frameworks", label: "nav.frameworks", icon: "⧉", group: "admin", minExperience: "standard" },
   { to: "/admin/modules", label: "nav.modules", icon: "⊞", group: "admin", perm: "admin.modules" },
   { to: "/admin/organisation", label: "nav.organisation", icon: "⌘", group: "admin", perm: "admin.org" },
+  { to: "/admin/branding", label: "nav.branding", icon: "◐", group: "admin", perm: "admin.org", minExperience: "standard" },
   { to: "/admin/users", label: "nav.users", icon: "☺", group: "admin", perm: "admin.users" },
   { to: "/admin/audit", label: "nav.auditLog", icon: "⛓", group: "admin", perm: "admin.audit", minExperience: "standard" },
   { to: "/admin/data", label: "nav.data", icon: "⇩", group: "admin", perm: "admin.backup", minExperience: "standard" },
@@ -30,6 +31,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const api = useApi();
   const org = useOp<{ name: string }>("org.get");
   const [open, setOpen] = useState(false);
+  const brand = useBranding();
   const items = [
     ...CORE_NAV.filter((n) => !n.perm || can(n.perm)),
     ...MODULE_UIS.filter((u) => enabled(u.moduleId)).flatMap((u) => u.nav ?? []),
@@ -48,9 +50,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="flex flex-1">
         <aside className={cx("no-print fixed inset-y-0 left-0 z-30 w-60 shrink-0 overflow-y-auto border-r border-line bg-surface transition-transform lg:static lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
           <div className="flex h-14 items-center gap-2 border-b border-line px-4">
-            <span className="flex size-7 items-center justify-center rounded-md bg-accent-700 text-sm font-bold text-white" aria-hidden>K</span>
+            <BrandMark size={28} />
             <div className="min-w-0">
-              <div className="text-sm font-semibold leading-tight">Kestrel ISMS</div>
+              <div className="truncate text-sm font-semibold leading-tight">{brand.name}</div>
               <div className="truncate text-xs text-ink-faint">{org.data?.name}</div>
             </div>
           </div>
@@ -102,12 +104,12 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const toggleTheme = () => {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("kestrel-theme", next ? "dark" : "light");
+    localStorage.setItem("fathom-theme", next ? "dark" : "light");
     force((x) => x + 1);
   };
   const setLang = (lng: string) => {
     void i18n.changeLanguage(lng);
-    localStorage.setItem("kestrel-lang", lng);
+    localStorage.setItem("fathom-lang", lng);
     update.mutate({ locale: lng });
   };
   return (

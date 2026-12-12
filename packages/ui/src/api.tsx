@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
-import type { ApiClient } from "@kestrel/core";
+import type { ApiClient } from "@fathom/core";
 
 const ApiCtx = createContext<ApiClient | null>(null);
 

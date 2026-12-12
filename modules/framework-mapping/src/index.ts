@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineOp, loadRequirements, type FrameworkRow, type ModuleManifest } from "@kestrel/core";
+import { defineOp, loadRequirements, type FrameworkRow, type ModuleManifest } from "@fathom/core";
 
 /**
  * Coverage of a target framework through mappings from a source framework:

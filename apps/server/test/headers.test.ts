@@ -8,7 +8,7 @@ import { createRuntime } from "../src/runtime.js";
 import { readConfig } from "../src/config.js";
 
 async function make(env: Record<string, string>) {
-  const dir = mkdtempSync(join(tmpdir(), "kestrel-static-"));
+  const dir = mkdtempSync(join(tmpdir(), "fathom-static-"));
   mkdirSync(join(dir, "assets"));
   writeFileSync(join(dir, "index.html"), "<!doctype html><title>x</title>");
   writeFileSync(join(dir, "assets", "app-abc123.js"), "console.log(1)");
@@ -63,7 +63,7 @@ describe("security headers behind HTTPS", () => {
     await s.app.inject({ method: "POST", url: "/api/setup/bootstrap", payload: { email: "a@example.com", displayName: "A", password: "correct horse battery", orgName: "X" } });
     const login = await s.app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "a@example.com", password: "correct horse battery" } });
     const cookie = String(login.headers["set-cookie"]);
-    expect(cookie).toMatch(/^__Host-kestrel_session=/);
+    expect(cookie).toMatch(/^__Host-fathom_session=/);
     expect(cookie).toMatch(/Secure/);
     expect(cookie).toMatch(/Path=\//);
     expect(cookie).not.toMatch(/Domain=/i);

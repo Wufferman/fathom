@@ -6,7 +6,7 @@ import { da } from "./locales/da";
 export const LANGUAGES = ["en", "da"] as const;
 
 export function initI18n() {
-  const stored = localStorage.getItem("kestrel-lang");
+  const stored = localStorage.getItem("fathom-lang");
   const browser = navigator.language?.toLowerCase().startsWith("da") ? "da" : "en";
   void i18n.use(initReactI18next).init({
     resources: { en: { translation: en }, da: { translation: da } },

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { useApi, useMe, useUsers } from "@kestrel/ui";
+import { useApi, useMe, useUsers } from "@fathom/ui";
 import type { LocalApiClient } from "../runtime/local";
 
 export function downloadBlob(blob: Blob, name: string) {
@@ -28,7 +28,7 @@ export function DemoBanner() {
   };
   const exportJson = async () => {
     const data = await api.call("backup.export", {});
-    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `kestrel-demo-${new Date().toISOString().slice(0, 10)}.json`);
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `fathom-demo-${new Date().toISOString().slice(0, 10)}.json`);
   };
   const importJson = async (f: File) => {
     await api.call("backup.import", JSON.parse(await f.text()) as Record<string, unknown>);

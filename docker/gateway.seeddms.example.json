@@ -2,7 +2,7 @@
   "tokenEnvs": ["GATEWAY_TOKEN"],
   "hmacSecretEnv": "GATEWAY_HMAC_SECRET",
   "gotenbergUrl": "http://gotenberg:3000",
-  "ismsWebhook": { "url": "http://kestrel-postgres:8080/api/integrations/events", "secretEnv": "WEBHOOK_SECRET" },
+  "ismsWebhook": { "url": "http://fathom-postgres:8080/api/integrations/events", "secretEnv": "WEBHOOK_SECRET" },
   "connectors": [
     {
       "kind": "seeddms",
@@ -10,7 +10,7 @@
       "name": "SeedDMS",
       "baseUrl": "https://dms.example.com/restapi/index.php",
       "uiBaseUrl": "https://dms.example.com",
-      "auth": { "mode": "session", "user": "kestrel-readonly", "passwordEnv": "SEEDDMS_PASSWORD" },
+      "auth": { "mode": "session", "user": "fathom-readonly", "passwordEnv": "SEEDDMS_PASSWORD" },
       "rootFolderIds": ["12", "34"],
       "pollIntervalSec": 300
     }

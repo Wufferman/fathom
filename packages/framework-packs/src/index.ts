@@ -1,4 +1,4 @@
-import type { FrameworkPack, MappingPack } from "@kestrel/core";
+import type { FrameworkPack, MappingPack } from "@fathom/core";
 import { iso27001 } from "./iso27001.js";
 import { iec81001, iso13485, iso27001ToCsf, iso27001ToIec81001, iso27001ToIso13485, iso27001ToNis2, nis2, nistCsf2 } from "./others.js";
 

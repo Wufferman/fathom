@@ -1,7 +1,7 @@
 /**
  * Module SDK. A module is split in two entry points:
- *   - "@kestrel/module-<id>"     → ModuleManifest (migrations, permissions, ops, seed, dashboard hooks). No DOM/Node.
- *   - "@kestrel/module-<id>/ui"  → ModuleUi (nav items, pages, widgets, requirement panels). React; web app only.
+ *   - "@fathom/module-<id>"     → ModuleManifest (migrations, permissions, ops, seed, dashboard hooks). No DOM/Node.
+ *   - "@fathom/module-<id>/ui"  → ModuleUi (nav items, pages, widgets, requirement panels). React; web app only.
  */
 export {
   defineEntityModule,
@@ -16,7 +16,7 @@ export {
   type OpContext,
   type ReviewInput,
   type SeedContext,
-} from "@kestrel/core";
+} from "@fathom/core";
 
 export type ExperienceLevel = "simple" | "standard" | "expert";
 

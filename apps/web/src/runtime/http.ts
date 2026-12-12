@@ -1,24 +1,24 @@
-import { ApiError, buildRequest, type ApiClient } from "@kestrel/core";
+import { ApiError, buildRequest, type ApiClient } from "@fathom/core";
 
 interface OpMeta { name: string; method: string; path: string }
 
 /** Talks to the Fastify server. Session cookie (httpOnly) + CSRF header for state-changing requests. */
 export class HttpApiClient implements ApiClient {
   readonly runtime = "server" as const;
-  private csrf: string | null = sessionStorage.getItem("kestrel-csrf");
+  private csrf: string | null = sessionStorage.getItem("fathom-csrf");
   private constructor(private readonly ops: Map<string, OpMeta>) {}
 
   static async create(): Promise<HttpApiClient> {
     const res = await fetch("/api/ops", { credentials: "same-origin" });
-    if (!res.ok) throw new Error(`Cannot reach the Kestrel API (${res.status})`);
+    if (!res.ok) throw new Error(`Cannot reach the Fathom API (${res.status})`);
     const ops = (await res.json()) as OpMeta[];
     return new HttpApiClient(new Map(ops.map((o) => [o.name, o])));
   }
 
   setCsrf(token: string | null) {
     this.csrf = token;
-    if (token) sessionStorage.setItem("kestrel-csrf", token);
-    else sessionStorage.removeItem("kestrel-csrf");
+    if (token) sessionStorage.setItem("fathom-csrf", token);
+    else sessionStorage.removeItem("fathom-csrf");
   }
 
   async refreshCsrf() {

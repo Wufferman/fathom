@@ -1,10 +1,10 @@
-# Kestrel ISMS
+# Fathom
 
 A modular, open-source information security management system (ISMS) for small and medium organisations,
 with first-class links to an existing QMS/DMS. Built for ISO/IEC 27001:2022, with NIS2, NIST CSF 2.0,
 IEC 81001-5-1 and ISO 13485 crosswalks.
 
-**Status:** pre-release (0.1.0). Working name; licence Apache-2.0 (placeholder, see `LICENSE`).
+**Status:** pre-release (0.1.0). Licence Apache-2.0 (placeholder, see `LICENSE`).
 
 ## Why it is different
 
@@ -23,7 +23,7 @@ IEC 81001-5-1 and ISO 13485 crosswalks.
 
 ## Try it
 
-- **In-browser demo:** build with `pnpm --filter @kestrel/web run build:local` and open `apps/web/dist`, or use the
+- **In-browser demo:** build with `pnpm --filter @fathom/web run build:local` and open `apps/web/dist`, or use the
   GitHub Pages deployment of this repository. It is seeded with the fictional _Demo Audiometrics ApS_; data stays in
   your browser.
 - **Docker (SQLite, single container):**
@@ -49,7 +49,7 @@ pnpm install
 ```
 
 ```bash
-pnpm --filter @kestrel/web run dev:local
+pnpm --filter @fathom/web run dev:local
 ```
 
 ```bash
@@ -60,8 +60,8 @@ pnpm run typecheck && pnpm run test && pnpm run lint
 pnpm run e2e
 ```
 
-`pnpm --filter @kestrel/server run dev` starts the API (SQLite in `./.data` by default; `SEED_DEMO=true` seeds demo data),
-and `pnpm --filter @kestrel/web run dev` serves the SPA against it.
+`pnpm --filter @fathom/server run dev` starts the API (SQLite in `./.data` by default; `SEED_DEMO=true` seeds demo data),
+and `pnpm --filter @fathom/web run dev` serves the SPA against it.
 
 ## Documentation
 

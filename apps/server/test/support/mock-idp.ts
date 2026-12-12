@@ -12,7 +12,7 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 export interface IdpUser { sub: string; email: string; email_verified: boolean; name: string; groups?: string[] }
 
 export async function startMockIdp(opts: { port?: number; clientId?: string; clientSecret?: string; host?: string } = {}) {
-  const clientId = opts.clientId ?? "kestrel";
+  const clientId = opts.clientId ?? "fathom";
   const clientSecret = opts.clientSecret ?? "s3cret";
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "RS256", use: "sig" };

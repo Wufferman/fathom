@@ -1,4 +1,4 @@
-import { verifyAuditChain } from "@kestrel/core";
+import { verifyAuditChain } from "@fathom/core";
 import { readConfig } from "./config.js";
 import { createRuntime } from "./runtime.js";
 
@@ -13,7 +13,7 @@ try {
   } else if (cmd === "migrate") {
     console.log("Migrations applied.");
   } else {
-    console.log("Usage: kestrel <verify-audit|migrate>");
+    console.log("Usage: fathom <verify-audit|migrate>");
     process.exitCode = 1;
   }
 } finally {

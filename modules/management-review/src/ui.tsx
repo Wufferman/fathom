@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { ModuleUi } from "@kestrel/module-sdk";
-import { Button, Card, formatDate, useCan, useMutateOp, useOp } from "@kestrel/ui";
+import type { ModuleUi } from "@fathom/module-sdk";
+import { Button, Card, formatDate, useCan, useMutateOp, useOp } from "@fathom/ui";
 
 interface Input { key: string; title: string; items: { label: string; value?: string | number }[] }
 

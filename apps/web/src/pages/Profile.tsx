@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MfaCard } from "./MfaCard";
-import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, useApi, useMe, useMutateOp } from "@kestrel/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, useApi, useMe, useMutateOp } from "@fathom/ui";
 
 export function Profile() {
   const { t, i18n } = useTranslation();
@@ -30,7 +30,7 @@ export function Profile() {
               <Select id="pe" value={u.experienceMode} onChange={(e) => update.mutate({ experienceMode: e.target.value })} options={["simple", "standard", "expert"].map((x) => ({ value: x, label: t(`experience.${x}`) }))} />
             </Field>
             <Field label={t("profile.language")} htmlFor="pl">
-              <Select id="pl" value={u.locale ?? i18n.language} onChange={(e) => { localStorage.setItem("kestrel-lang", e.target.value); void i18n.changeLanguage(e.target.value); update.mutate({ locale: e.target.value }); }} options={[{ value: "en", label: "English" }, { value: "da", label: "Dansk" }]} />
+              <Select id="pl" value={u.locale ?? i18n.language} onChange={(e) => { localStorage.setItem("fathom-lang", e.target.value); void i18n.changeLanguage(e.target.value); update.mutate({ locale: e.target.value }); }} options={[{ value: "en", label: "English" }, { value: "da", label: "Dansk" }]} />
             </Field>
           </div>
         </div>

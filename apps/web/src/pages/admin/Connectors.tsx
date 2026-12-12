@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, PageHeader, Spinner, useApi, useCan, useMutateOp, useOp } from "@kestrel/ui";
+import { Badge, Button, Card, PageHeader, Spinner, useApi, useCan, useMutateOp, useOp } from "@fathom/ui";
 
 interface C { id: string; name: string; kind: string; capabilities: string[] }
 
