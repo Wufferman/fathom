@@ -3,7 +3,7 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": { "dependsOn": [] },
-    "test": { "dependsOn": [], "env": ["TEST_PG_URL", "TEST_MYSQL_URL"] },
+    "test": { "dependsOn": [], "env": ["TEST_PG_URL", "TEST_MYSQL_URL", "TEST_DB_URL"] },
     "dev": { "cache": false, "persistent": true }
   }
 }

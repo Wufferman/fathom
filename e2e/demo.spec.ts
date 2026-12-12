@@ -107,3 +107,21 @@ test("audit chain verifies in the browser", async ({ page }) => {
   await page.getByRole("button", { name: "Verify chain" }).click();
   await expect(page.getByText(/Chain intact/)).toBeVisible();
 });
+
+test("CVE watch shows known-exploited findings and re-checks against the demo feed", async ({ page }) => {
+  await boot(page, "/vulnerabilities/watch");
+  await expect(page.getByRole("heading", { name: "CVE watch" })).toBeVisible();
+  await expect(page.getByText("CVE-2021-44228 in org.apache.logging.log4j:log4j-core").first()).toBeVisible();
+  await expect(page.getByText("KEV").first()).toBeVisible();
+  await page.getByRole("button", { name: "Check now" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "6 checked" })).toBeVisible();
+  await page.getByText("CVE-2021-44228 in org.apache.logging.log4j:log4j-core").first().click();
+  await expect(page.getByText("Actively exploited (CISA KEV)")).toBeVisible();
+  await expect(page.getByText("Fixed in 2.17.1")).toBeVisible();
+});
+
+test("CVE watch panel appears on the technical vulnerability requirement only", async ({ page }) => {
+  await boot(page, "/requirements");
+  await page.getByTestId("requirements-table").getByRole("link", { name: /Technical vulnerability management/ }).click();
+  await expect(page.getByText(/open \(\d+ known exploited/)).toBeVisible();
+});

@@ -15,6 +15,7 @@ import training from "@kestrel/module-training";
 import reporting from "@kestrel/module-reporting";
 import integrations from "@kestrel/module-integrations";
 import frameworkMapping from "@kestrel/module-framework-mapping";
+import vulnerabilities from "@kestrel/module-vulnerabilities";
 import { setupModule } from "./setup-module.js";
 
 export const OPTIONAL_MODULES: ModuleManifest[] = [
@@ -33,6 +34,7 @@ export const OPTIONAL_MODULES: ModuleManifest[] = [
   reporting,
   integrations,
   frameworkMapping,
+  vulnerabilities,
 ];
 
 export const ALL_MODULES: ModuleManifest[] = resolveOrder([coreApiModule, setupModule, ...OPTIONAL_MODULES]);
@@ -43,6 +45,7 @@ export interface CreateKernelOptions {
   runtime: "server" | "local";
   passwordHasher?: PasswordHasher;
   connectors?: ConnectorHub;
+  services?: Record<string, unknown>;
   initialEnabled?: string[];
   modules?: ModuleManifest[];
 }

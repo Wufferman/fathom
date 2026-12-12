@@ -14,9 +14,9 @@ export function DepthBadge({ depth }: { depth: number }) {
 export function StatusBadge({ status }: { status: string | null | undefined }) {
   const { t } = useTranslation();
   if (!status) return <span className="text-ink-faint">—</span>;
-  const tone: Tone = /^(implemented|approved|operating|effective|closed|verified|pass|achieved|resolved|done|released|completed|passed|minutes_approved)$/.test(status)
+  const tone: Tone = /^(implemented|approved|operating|effective|closed|verified|pass|achieved|resolved|done|released|completed|passed|minutes_approved|fixed|not_affected)$/.test(status)
     ? "green"
-    : /^(in_progress|in_review|treating|planned|on_track|action_planned|effectiveness_check|investigating|contained|partial|partially_effective|addressed|held|reported|open|new)$/.test(status)
+    : /^(in_progress|in_review|treating|planned|on_track|action_planned|effectiveness_check|investigating|contained|partial|partially_effective|addressed|held|reported|open|new|triage|mitigating)$/.test(status)
       ? "amber"
       : /^(fail|ineffective|rejected|missed|at_risk|critical|major_nc|high)$/.test(status)
         ? "red"

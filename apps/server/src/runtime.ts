@@ -2,11 +2,12 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 import { hash, verify } from "@node-rs/argon2";
-import { SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@kestrel/core";
+import { SYSTEM_ACTOR, SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@kestrel/core";
 import { KyselyMigrationRunner, KyselyStore } from "@kestrel/db";
 import { createNodeDb } from "@kestrel/db/node";
 import { DemoConnector, connectGateway } from "@kestrel/connector-sdk";
 import { ALL_MODULES, createIsmsKernel, seedDemo } from "@kestrel/registry";
+import { DemoVulnFeed, OsvFeed } from "@kestrel/module-vulnerabilities/feeds";
 import type { ServerConfig } from "./config.js";
 
 export const argon2Hasher: PasswordHasher = {
@@ -36,7 +37,7 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     const applied = await migrator.applied("core");
     if (!applied.length) throw new Error("Database not migrated and AUTO_MIGRATE=false");
   }
-  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub });
+  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services: vulnServices(cfg) });
   if (cfg.seedDemo && (await store.table("app_user").count()) === 0) {
     log("Seeding demo data (Demo Audiometrics ApS)…");
     await seedDemo(kernel, { passwordHasher: argon2Hasher });
@@ -54,5 +55,30 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     };
     await attach();
   }
-  return { kernel, hub, close: () => db.destroy() };
+  // CVE watch: periodic check when the module is enabled and a feed is configured
+  let vulnTimer: NodeJS.Timeout | null = null;
+  if (cfg.vulnFeed !== "off") {
+    vulnTimer = setInterval(() => {
+      if (!kernel.isEnabled("vulnerabilities")) return;
+      kernel
+        .invoke<{ checked: number; created: number; resolved: number }>("vulns.check", {}, SYSTEM_ACTOR)
+        .then((r) => log(`CVE watch: checked ${r.checked} components, ${r.created} new, ${r.resolved} resolved`))
+        .catch((e: Error) => log(`CVE watch check failed: ${e.message}`));
+    }, cfg.vulnCheckIntervalSec * 1000);
+    vulnTimer.unref();
+  }
+  return {
+    kernel,
+    hub,
+    close: async () => {
+      if (vulnTimer) clearInterval(vulnTimer);
+      await db.destroy();
+    },
+  };
+}
+
+function vulnServices(cfg: ServerConfig): Record<string, unknown> {
+  if (cfg.vulnFeed === "osv") return { vulnFeed: new OsvFeed() };
+  if (cfg.vulnFeed === "demo") return { vulnFeed: new DemoVulnFeed() };
+  return {};
 }

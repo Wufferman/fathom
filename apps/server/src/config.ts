@@ -13,6 +13,9 @@ export interface ServerConfig {
   demoConnector: boolean;
   refreshIntervalSec: number;
   trustProxy: boolean;
+  /** "osv" (OSV.dev + CISA KEV), "demo" (offline sample) or "off". */
+  vulnFeed: "osv" | "demo" | "off";
+  vulnCheckIntervalSec: number;
 }
 
 export function readConfig(env = process.env): ServerConfig {
@@ -37,5 +40,7 @@ export function readConfig(env = process.env): ServerConfig {
     demoConnector: bool(env.DEMO_CONNECTOR, false),
     refreshIntervalSec: Number(env.REFRESH_INTERVAL_SEC ?? 900),
     trustProxy: bool(env.TRUST_PROXY, false),
+    vulnFeed: (["osv", "demo", "off"] as const).find((v) => v === (env.VULN_FEED ?? "osv")) ?? "off",
+    vulnCheckIntervalSec: Math.max(3600, Number(env.VULN_CHECK_INTERVAL_SEC ?? 86400)),
   };
 }

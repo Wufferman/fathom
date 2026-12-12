@@ -10,7 +10,7 @@ interface Detail extends RequirementView {
   guidance: string | null;
   userText: string | null;
   state: StateRow;
-  framework: { id: string; name: string; copyright: string | null };
+  framework: { id: string; name: string; urn: string; copyright: string | null };
   path: RequirementView[];
   children: RequirementView[];
   mapped: { id: string; refId: string; title: string; relationship: string; frameworkId: string }[];
@@ -150,7 +150,7 @@ export function RequirementDetail({ id }: { id: string }) {
               <LinksPanel type="requirement" id={id} allow={["document", "task"]} title={t("requirement.documentsTasks")} relation="evidence" />
             </Card>
           )}
-          {r.assessable && r.applicable && panels.filter((p) => r.depth >= p.minDepth).map((p) => {
+          {r.assessable && r.applicable && panels.filter((p) => r.depth >= p.minDepth && (!p.appliesTo || p.appliesTo({ refId: r.refId, frameworkUrn: r.framework.urn, tags: r.tags }))).map((p) => {
             const C = p.component as ComponentType<{ requirementId: string; depth: number }>;
             return <Card key={p.id}><C requirementId={id} depth={r.depth} /></Card>;
           })}

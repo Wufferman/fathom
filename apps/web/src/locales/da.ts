@@ -8,7 +8,7 @@ export const da: Messages = {
     organisation: "Organisation og omfang", connectors: "QMS-forbindelser", data: "Data og backup",
     assets: "Aktiver", risks: "Risici", riskMatrix: "Risikomatrix", controls: "Kontroller", controlTests: "Kontroltest", policies: "Politikker", evidence: "Dokumentation",
     incidents: "Hændelser", suppliers: "Leverandører", audits: "Interne audits", findings: "Fund", capa: "Afvigelser og CAPA", managementReview: "Ledelsens evaluering",
-    objectives: "Mål", metrics: "Målinger", training: "Træning", trainingRecords: "Træningsregistreringer", mapping: "Krydsreferencer",
+    objectives: "Mål", metrics: "Målinger", training: "Træning", trainingRecords: "Træningsregistreringer", mapping: "Krydsreferencer", cveWatch: "CVE-overvågning", components: "Komponenter",
     group: { work: "Arbejde", assurance: "Sikring", admin: "Administration" }, main: "Hovednavigation", menu: "Menu", skip: "Spring til indhold",
   },
   common: {
@@ -34,7 +34,7 @@ export const da: Messages = {
     achieved: "Nået", on_track: "På sporet", at_risk: "I fare", missed: "Ikke nået", action_planned: "Handling planlagt", effectiveness_check: "Effektivitetstjek",
     verified: "Verificeret", held: "Afholdt", minutes_approved: "Referat godkendt", addressed: "Håndteret", rejected: "Afvist",
     approved_with_conditions: "Godkendt med betingelser", major_nc: "Større afvigelse", minor_nc: "Mindre afvigelse", observation: "Observation", opportunity: "Forbedringsmulighed",
-    critical: "Kritisk", high: "Høj", medium: "Middel", low: "Lav", released: "Frigivet", "in review": "Til review", 
+    critical: "Kritisk", high: "Høj", medium: "Middel", low: "Lav", released: "Frigivet", "in review": "Til review", triage: "Vurderes", mitigating: "Afhjælpes", not_affected: "Ikke berørt", risk_accepted: "Risiko accepteret", fixed: "Rettet", unknown: "Ukendt", 
   },
   enum: {
     public: "Offentlig", internal: "Intern", confidential: "Fortrolig", restricted: "Begrænset", mitigate: "Reducér", accept: "Acceptér", transfer: "Overfør",
@@ -63,7 +63,7 @@ export const da: Messages = {
   module: {
     assets: "Aktiver", risks: "Risikostyring", controls: "Kontroller og test", policies: "Politikker", evidence: "Dokumentation", incidents: "Hændelser",
     suppliers: "Leverandører", audits: "Interne audits", capa: "Afvigelser og CAPA", "management-review": "Ledelsens evaluering", objectives: "Mål og målinger",
-    training: "Træning og awareness", reporting: "Rapportering", integrations: "QMS-integration", "framework-mapping": "Krydsreferencer",
+    training: "Træning og awareness", reporting: "Rapportering", integrations: "QMS-integration", "framework-mapping": "Krydsreferencer", vulnerabilities: "CVE-overvågning",
   },
   category: { core: "Kerne", risk: "Risiko", operations: "Drift", assurance: "Sikring", governance: "Styring", people: "Personer", integration: "Integration" },
   entity: {
@@ -73,6 +73,7 @@ export const da: Messages = {
     nonconformity: "Afvigelse", nonconformity_plural: "Afvigelser", corrective_action: "Korrigerende handling", corrective_action_plural: "Korrigerende handlinger",
     management_review: "Ledelsens evaluering", management_review_plural: "Ledelsens evalueringer", objective: "Mål", objective_plural: "Mål", metric: "Måling", metric_plural: "Målinger",
     training: "Træning", training_plural: "Træninger", training_record: "Træningsregistrering", training_record_plural: "Træningsregistreringer",
+    component: "Komponent", component_plural: "Komponenter", vulnerability: "Sårbarhed", vulnerability_plural: "Sårbarheder",
     requirement: "Krav", requirement_plural: "Krav", document: "Dokument", document_plural: "Dokumenter", task: "Opgave", task_plural: "Opgaver", checklist: "Tjeklistepunkt",
   },
   field: {
@@ -80,7 +81,7 @@ export const da: Messages = {
     doc_type: "Type", next_review_at: "Næste review", version_label: "Version", treatment: "Behandling", inherent_score: "Iboende score", residual_score: "Restscore",
     risk: { likelihood: "Sandsynlighed", impact: "Konsekvens" },
   },
-  metric: { assets: "Aktiver", "capa.open": "Åbne CAPA'er", "controls.ineffective": "Ineffektive kontroller", "evidence.stale": "Forældet dokumentation", "incidents.open": "Åbne hændelser", "risks.open": "Åbne risici", "risks.above": "Risici over appetit", "training.records": "Træningsregistreringer" },
+  metric: { assets: "Aktiver", "capa.open": "Åbne CAPA'er", "controls.ineffective": "Ineffektive kontroller", "evidence.stale": "Forældet dokumentation", "incidents.open": "Åbne hændelser", "risks.open": "Åbne risici", "risks.above": "Risici over appetit", "training.records": "Træningsregistreringer", "vulns.open": "Åbne sårbarheder" },
   auth: {
     signIn: "Log ind", logout: "Log ud", email: "E-mail", password: "Adgangskode", passwordRule: "Mindst 10 tegn.",
     bootstrapTitle: "Opret den første administrator", bootstrapText: "Installationen har endnu ingen brugere. Kontoen, du opretter her, bliver administrator.", createAdmin: "Opret administrator",
@@ -181,6 +182,17 @@ export const da: Messages = {
   controls: { tests: "Test", allTests: "Alle test", noTests: "Ingen test registreret.", linkFirst: "Tilknyt først en kontrol til dette krav." },
   policies: { lifecycle: "Livscyklus", approve: "Godkend", approvedBy: "Godkendt af", acknowledge: "Jeg har læst politikken", acknowledged: "Kvitteret", acks_one: "{{count}} kvittering", acks_other: "{{count}} kvitteringer" },
   mr: { inputs: "Input til evaluering", live: "Aktuelle tal", capture: "Gem input", recapture: "Gem igen", captured: "Gemt {{date}}" },
+  vulns: {
+    subtitle: "Overvågede softwarekomponenter tjekkes mod offentlige sårbarhedsdata. Understøtter ISO/IEC 27001 A.8.8.",
+    checkNow: "Tjek nu", checking: "Tjekker…", result: "{{checked}} tjekket · {{created}} nye · {{updated}} opdateret · {{resolved}} løst",
+    feed: "Kilde: {{feed}}", noFeed: "Der er ikke konfigureret en sårbarhedskilde i denne installation.", lastChecked: "Senest tjekket",
+    open: "Åbne", kev: "Kendt udnyttet", overdue: "Over rettefrist", components: "Overvågede komponenter", top: "Mest presserende",
+    none: "Ingen åbne sårbarheder.", kevHelp: "Findes i CISA's katalog over kendt udnyttede sårbarheder", kevLong: "Aktivt udnyttet (CISA KEV)",
+    advisory: "Advisory", upgradeTo: "Rettet i {{v}}", asset: "Aktiv", noAsset: "Intet aktiv",
+    sbom: "Importér en SBOM", sbomHelp: "Upload en CycloneDX- eller SPDX-JSON-fil for at føje komponenterne til overvågningen.",
+    sbomResult: "{{found}} komponenter fundet, {{created}} tilføjet, {{skipped}} overvåges allerede.",
+    panel: "{{open}} åbne ({{kev}} kendt udnyttet, {{overdue}} over rettefrist) på tværs af {{components}} overvågede komponenter.",
+  },
   mapping: {
     title: "Dækning", subtitle: "Hvordan implementering af ét rammeværk dækker et andet.", summary: "{{covered}} af {{total}} dækket ({{direct}} direkte)",
     direct: "Direkte", via: "via", unmapped: "Ikke krydsrefereret", mappedOpen: "Krydsrefereret men ikke implementeret",

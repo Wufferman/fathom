@@ -112,6 +112,8 @@ export interface KernelOptions {
   connectors?: ConnectorHub;
   /** "server" or "local" (browser demo). */
   runtime?: "server" | "local";
+  /** Runtime-provided services for modules (e.g. "vulnFeed"), keyed by name. Modules must tolerate absence. */
+  services?: Record<string, unknown>;
 }
 
 export const SYSTEM_ACTOR: Actor = {
@@ -132,11 +134,13 @@ export class Kernel {
   readonly passwordHasher?: PasswordHasher;
   readonly connectors: ConnectorHub;
   readonly runtime: "server" | "local";
+  private readonly services: Record<string, unknown>;
 
   constructor(opts: KernelOptions) {
     this.store = opts.store;
     this.passwordHasher = opts.passwordHasher;
     this.connectors = opts.connectors ?? new StaticConnectorHub();
+    this.services = opts.services ?? {};
     this.runtime = opts.runtime ?? "server";
     this.migrator = opts.migrator;
     this.initialEnabled = opts.initialEnabled;
@@ -155,6 +159,11 @@ export class Kernel {
   }
 
   /** Run core migrations, sync module_state, migrate enabled modules. Idempotent. */
+  /** A runtime-provided service, or undefined when this runtime does not offer it. */
+  service<T>(name: string): T | undefined {
+    return this.services[name] as T | undefined;
+  }
+
   async init(): Promise<void> {
     await this.migrator.apply(CORE_MODULE_ID, coreMigrations);
     const states = this.store.table<ModuleStateRow>("module_state");

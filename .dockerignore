@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.data
+**/.turbo
+.git
+test-results
+playwright-report
+apps/web/public/demo-files/*.pdf
+apps/web/public/demo-files/*.docx
+apps/web/public/demo-files/*.xlsx
+apps/web/public/demo-files/*.png
+*.log
+.env*

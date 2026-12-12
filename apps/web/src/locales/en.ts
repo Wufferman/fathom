@@ -6,7 +6,7 @@ export const en = {
     organisation: "Organisation & scope", connectors: "QMS connectors", data: "Data & backup",
     assets: "Assets", risks: "Risks", riskMatrix: "Risk matrix", controls: "Controls", controlTests: "Control tests", policies: "Policies", evidence: "Evidence",
     incidents: "Incidents", suppliers: "Suppliers", audits: "Internal audits", findings: "Findings", capa: "Nonconformities & CAPA", managementReview: "Management review",
-    objectives: "Objectives", metrics: "Metrics", training: "Training", trainingRecords: "Training records", mapping: "Framework mapping",
+    objectives: "Objectives", metrics: "Metrics", training: "Training", trainingRecords: "Training records", mapping: "Framework mapping", cveWatch: "CVE watch", components: "Components",
     group: { work: "Work", assurance: "Assurance", admin: "Administration" }, main: "Main navigation", menu: "Menu", skip: "Skip to content",
   },
   common: {
@@ -32,7 +32,7 @@ export const en = {
     achieved: "Achieved", on_track: "On track", at_risk: "At risk", missed: "Missed", action_planned: "Action planned", effectiveness_check: "Effectiveness check",
     verified: "Verified", held: "Held", minutes_approved: "Minutes approved", addressed: "Addressed", rejected: "Rejected",
     approved_with_conditions: "Approved with conditions", major_nc: "Major NC", minor_nc: "Minor NC", observation: "Observation", opportunity: "Opportunity",
-    critical: "Critical", high: "High", medium: "Medium", low: "Low", released: "Released", "in review": "In review", 
+    critical: "Critical", high: "High", medium: "Medium", low: "Low", released: "Released", "in review": "In review", triage: "Triage", mitigating: "Mitigating", not_affected: "Not affected", risk_accepted: "Risk accepted", fixed: "Fixed", unknown: "Unknown", 
   },
   enum: {
     public: "Public", internal: "Internal", confidential: "Confidential", restricted: "Restricted", mitigate: "Mitigate", accept: "Accept", transfer: "Transfer",
@@ -61,7 +61,7 @@ export const en = {
   module: {
     assets: "Assets", risks: "Risk management", controls: "Controls & testing", policies: "Policies", evidence: "Evidence", incidents: "Incidents",
     suppliers: "Suppliers", audits: "Internal audits", capa: "Nonconformity & CAPA", "management-review": "Management review", objectives: "Objectives & metrics",
-    training: "Training & awareness", reporting: "Reporting", integrations: "QMS integration", "framework-mapping": "Framework mapping",
+    training: "Training & awareness", reporting: "Reporting", integrations: "QMS integration", "framework-mapping": "Framework mapping", vulnerabilities: "CVE watch",
   },
   category: { core: "Core", risk: "Risk", operations: "Operations", assurance: "Assurance", governance: "Governance", people: "People", integration: "Integration" },
   entity: {
@@ -71,6 +71,7 @@ export const en = {
     nonconformity: "Nonconformity", nonconformity_plural: "Nonconformities", corrective_action: "Corrective action", corrective_action_plural: "Corrective actions",
     management_review: "Management review", management_review_plural: "Management reviews", objective: "Objective", objective_plural: "Objectives", metric: "Metric", metric_plural: "Metrics",
     training: "Training", training_plural: "Trainings", training_record: "Training record", training_record_plural: "Training records",
+    component: "Component", component_plural: "Components", vulnerability: "Vulnerability", vulnerability_plural: "Vulnerabilities",
     requirement: "Requirement", requirement_plural: "Requirements", document: "Document", document_plural: "Documents", task: "Task", task_plural: "Tasks", checklist: "Checklist item",
   },
   field: {
@@ -78,7 +79,7 @@ export const en = {
     doc_type: "Type", next_review_at: "Next review", version_label: "Version", treatment: "Treatment", inherent_score: "Inherent score", residual_score: "Residual score",
     risk: { likelihood: "Likelihood", impact: "Impact" },
   },
-  metric: { assets: "Assets", "capa.open": "Open CAPAs", "controls.ineffective": "Ineffective controls", "evidence.stale": "Stale evidence", "incidents.open": "Open incidents", "risks.open": "Open risks", "risks.above": "Risks above appetite", "training.records": "Training records" },
+  metric: { assets: "Assets", "capa.open": "Open CAPAs", "controls.ineffective": "Ineffective controls", "evidence.stale": "Stale evidence", "incidents.open": "Open incidents", "risks.open": "Open risks", "risks.above": "Risks above appetite", "training.records": "Training records", "vulns.open": "Open vulnerabilities" },
   auth: {
     signIn: "Sign in", logout: "Sign out", email: "Email", password: "Password", passwordRule: "At least 10 characters.",
     bootstrapTitle: "Create the first administrator", bootstrapText: "This installation has no users yet. The account you create here becomes the administrator.", createAdmin: "Create administrator",
@@ -179,6 +180,17 @@ export const en = {
   controls: { tests: "Tests", allTests: "All tests", noTests: "No tests recorded.", linkFirst: "Link a control to this requirement first." },
   policies: { lifecycle: "Lifecycle", approve: "Approve", approvedBy: "Approved by", acknowledge: "I have read this policy", acknowledged: "Acknowledged", acks_one: "{{count}} acknowledgement", acks_other: "{{count}} acknowledgements" },
   mr: { inputs: "Review inputs", live: "Live figures", capture: "Capture inputs", recapture: "Capture again", captured: "Captured {{date}}" },
+  vulns: {
+    subtitle: "Watched software components checked against public vulnerability data. Supports ISO/IEC 27001 A.8.8.",
+    checkNow: "Check now", checking: "Checking…", result: "{{checked}} checked · {{created}} new · {{updated}} updated · {{resolved}} resolved",
+    feed: "Source: {{feed}}", noFeed: "No vulnerability feed is configured for this installation.", lastChecked: "Last checked",
+    open: "Open", kev: "Known exploited", overdue: "Past fix-by date", components: "Watched components", top: "Most urgent",
+    none: "No open vulnerabilities.", kevHelp: "Listed in the CISA Known Exploited Vulnerabilities catalogue", kevLong: "Actively exploited (CISA KEV)",
+    advisory: "Advisory", upgradeTo: "Fixed in {{v}}", asset: "Asset", noAsset: "No asset",
+    sbom: "Import an SBOM", sbomHelp: "Upload a CycloneDX or SPDX JSON file to add its components to the watch list.",
+    sbomResult: "{{found}} components found, {{created}} added, {{skipped}} already watched.",
+    panel: "{{open}} open ({{kev}} known exploited, {{overdue}} past fix-by) across {{components}} watched components.",
+  },
   mapping: {
     title: "Coverage", subtitle: "How implementing one framework covers another.", summary: "{{covered}} of {{total}} covered ({{direct}} directly)",
     direct: "Direct", via: "via", unmapped: "Not mapped", mappedOpen: "Mapped but not implemented",

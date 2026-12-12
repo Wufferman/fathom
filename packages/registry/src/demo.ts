@@ -1,3 +1,4 @@
+import { DemoVulnFeed } from "@kestrel/module-vulnerabilities/feeds";
 import { newId, nowIso, type Actor, type FrameworkRow, type Kernel, type NodeRow, type PasswordHasher, type UserRow } from "@kestrel/core";
 
 /**
@@ -48,7 +49,7 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
     companySize: "11-50",
     templateId: "iso27001-meddev",
     frameworks: ["urn:kestrel:iso27001:2022", "urn:kestrel:iec81001-5-1:2021", "urn:kestrel:iso13485:2016", "urn:kestrel:nis2:2022", "urn:kestrel:nist-csf:2.0"],
-    modules: ["assets", "risks", "controls", "policies", "evidence", "incidents", "suppliers", "audits", "capa", "management-review", "objectives", "training", "reporting", "integrations", "framework-mapping"],
+    modules: ["assets", "risks", "controls", "policies", "evidence", "incidents", "suppliers", "audits", "capa", "management-review", "objectives", "training", "reporting", "integrations", "framework-mapping", "vulnerabilities"],
     defaultDepth: 2,
     language: "en",
   });
@@ -284,5 +285,27 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
   await call("tasks.create", { title: "Prepare stage 1 audit document list", dueAt: daysFromNow(10), assigneeId: METTE, status: "open" });
   await call("tasks.create", { title: "Quarterly access review", dueAt: daysFromNow(-2), assigneeId: LARS, status: "open", recurrenceMonths: 3, sourceType: "control", sourceId: controlIds[1] });
   await call("tasks.create", { title: "Update supplier register", dueAt: daysFromNow(25), assigneeId: SOFIE, status: "in_progress" });
+  await call("tasks.create", { title: "Upgrade AudioFit backend dependencies", dueAt: daysFromNow(14), assigneeId: CAMILLA, status: "open", sourceType: "control", sourceId: controlIds[2] });
+
+  // --- CVE watch: components (as from an SBOM) checked against the offline demo feed ---------------
+  const backend = assetIds[0]!, app = assetIds[1]!, fw = assetIds[26]!;
+  const comps: [string, string, string, string | null, string][] = [
+    ["org.apache.logging.log4j:log4j-core", "maven", "2.14.1", "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1", backend],
+    ["lodash", "npm", "4.17.20", "pkg:npm/lodash@4.17.20", app],
+    ["minimist", "npm", "1.2.8", "pkg:npm/minimist@1.2.8", app],
+    ["react", "npm", "19.2.0", "pkg:npm/react@19.2.0", app],
+    ["openssl", "debian", "3.0.6", null, fw],
+    ["fastify", "npm", "5.6.1", "pkg:npm/fastify@5.6.1", backend],
+  ];
+  const compIds: string[] = [];
+  for (const [name, ecosystem, version, purl, asset] of comps)
+    compIds.push((await call<{ id: string }>("component.create", { name, ecosystem, version, purl, asset_id: asset, owner_id: CAMILLA, watched: true })).id);
+  const feed = new DemoVulnFeed();
+  const rows = comps.map(([name, ecosystem, version, purl], i) => ({ id: compIds[i]!, name, ecosystem, version, purl }));
+  const results = await feed.query(rows);
+  const kev = await feed.knownExploited();
+  await call("vulns.applyResults", { feed: feed.name, checked: compIds, results: Object.fromEntries(results), kev: Object.fromEntries([...kev].map(([k, v]) => [k, { dueDate: v.dueDate }])) });
+  const openssl = (await k.store.table("vuln_finding").list({ cve_id: "CVE-2022-3602" }))[0];
+  if (openssl) await call("vulnerability.update", { id: openssl.id, status: "mitigating", justification: "Firewall firmware update scheduled with vendor; TLS client certificate parsing disabled meanwhile." });
   void newId;
 }

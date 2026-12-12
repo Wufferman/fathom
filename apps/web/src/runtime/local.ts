@@ -2,6 +2,7 @@ import sqlWasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import { ApiError, AppError, SchemaRegistry, StaticConnectorHub, actorFromUser, coreMigrations, type Actor, type ApiClient, type Kernel, type UserRow } from "@kestrel/core";
 import { DemoConnector } from "@kestrel/connector-sdk";
 import { openBrowserStorage, type BrowserStorage } from "@kestrel/storage-browser";
+import { DemoVulnFeed } from "@kestrel/module-vulnerabilities/feeds";
 import { ALL_MODULES, DEMO_ADMIN_ID, createIsmsKernel, seedDemo } from "@kestrel/registry";
 
 const DB_NAME = "kestrel-demo";
@@ -31,7 +32,7 @@ export class LocalApiClient implements ApiClient {
       if (!r.ok) throw new Error(`Sample file ${file} not found`);
       return r.blob();
     });
-    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]) });
+    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]), services: { vulnFeed: new DemoVulnFeed() } });
     if (!storage.restored) {
       onProgress("Creating demo data for “Demo Audiometrics ApS”…");
       await seedDemo(kernel);

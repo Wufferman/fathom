@@ -47,6 +47,8 @@ export interface RequirementPanelDef {
   title: string;
   /** Panel shows only when the requirement's effective depth ≥ minDepth. */
   minDepth: 1 | 2 | 3;
+  /** Optional filter: show the panel only on matching requirements (default: all). */
+  appliesTo?: (req: { refId: string; frameworkUrn: string; tags: string[] }) => boolean;
   component: (props: { requirementId: string; depth: number }) => unknown;
 }
 

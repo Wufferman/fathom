@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { SchemaRegistry, StaticConnectorHub, verifyAuditChain, coreMigrations, type Kernel } from "@kestrel/core";
 import { openBrowserStorage } from "@kestrel/storage-browser";
 import { DemoConnector } from "@kestrel/connector-sdk";
+import { DemoVulnFeed } from "@kestrel/module-vulnerabilities/feeds";
 import { ALL_MODULES, createIsmsKernel, demoActor, seedDemo } from "../src/index.js";
 
 async function freshKernel(): Promise<Kernel> {
@@ -14,6 +15,7 @@ async function freshKernel(): Promise<Kernel> {
     migrator: s.migrator,
     runtime: "local",
     connectors: new StaticConnectorHub([new DemoConnector("demo-qms", async (f) => new Blob([`file ${f}`]))]),
+    services: { vulnFeed: new DemoVulnFeed() },
   });
 }
 
@@ -124,5 +126,37 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
     const v = await verifyAuditChain(k.store);
     expect(v.ok).toBe(false);
     expect(v.firstBrokenSeq).toBe(row!.seq);
+  });
+
+  it("CVE watch: seeded findings, KEV due dates, re-check resolves upgraded components", async () => {
+    const findings = await call<any[]>("vulnerability.list");
+    const ids = findings.map((f) => f.cve_id).sort();
+    expect(ids).toEqual(["CVE-2021-23337", "CVE-2021-44228", "CVE-2022-3602"]);
+    const log4shell = findings.find((f) => f.cve_id === "CVE-2021-44228");
+    expect(log4shell).toMatchObject({ severity: "critical", kev: true, status: "new" });
+    expect(String(log4shell.due_at).slice(0, 10)).toBe("2021-12-24"); // KEV due date beats the 7-day SLA
+    const dash = await call<any>("dashboard.get");
+    expect(dash.actions.some((a: any) => a.id === `vuln:${log4shell.id}` && a.priority >= 90)).toBe(true);
+
+    const lodash = (await call<any[]>("component.list")).find((c) => c.name === "lodash");
+    await call("component.update", { id: lodash.id, version: "4.17.21", purl: "pkg:npm/lodash@4.17.21" });
+    const r = await call<any>("vulns.check", {});
+    expect(r).toMatchObject({ checked: 6, created: 0, resolved: 1 });
+    const fixed = (await call<any[]>("vulnerability.list")).find((f) => f.cve_id === "CVE-2021-23337");
+    expect(fixed.status).toBe("fixed");
+    expect(fixed.due_at).toBeNull();
+    expect((await call<any[]>("component.list")).find((c) => c.id === lodash.id).open_findings).toBe(0);
+
+    await expect(call("vulnerability.update", { id: log4shell.id, status: "not_affected" })).rejects.toMatchObject({ code: "justification_required" });
+    const sbom = await call<any>("vulns.importSbom", { sbom: { bomFormat: "CycloneDX", components: [{ name: "lodash", version: "4.17.21", purl: "pkg:npm/lodash@4.17.21" }, { name: "minimist", version: "1.2.5", purl: "pkg:npm/minimist@1.2.5" }] } });
+    expect(sbom).toMatchObject({ found: 2, created: 1, skipped: 1 });
+    expect((await call<any>("vulns.check", {})).created).toBe(1);
+    expect((await call<any>("vulns.summary")).bySeverity.critical).toBe(2);
+  });
+
+  it("CVE watch is opt-in and fails clearly without a feed", async () => {
+    const k2 = await freshKernel();
+    expect(k2.isEnabled("vulnerabilities")).toBe(false);
+    await expect(k2.invoke("vulns.summary", {}, demoActor)).rejects.toMatchObject({ code: "module_disabled" });
   });
 });

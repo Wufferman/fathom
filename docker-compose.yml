@@ -1,0 +1,101 @@
+# Kestrel ISMS — Docker Compose profiles
+#   docker compose --profile sqlite up -d                       # single container, SQLite file in a volume
+#   docker compose --profile postgres up -d                     # Kestrel + PostgreSQL 16
+#   docker compose --profile mysql up -d                        # Kestrel + MySQL 8.4
+#   add  --profile preview    for Gotenberg (PDF renditions of Office files)
+#   add  --profile connector  for the QMS connector gateway (SeedDMS adapter; mock by default)
+# Copy .env.example to .env first and set the secrets.
+
+x-kestrel: &kestrel
+  build: { context: ., target: server }
+  image: ghcr.io/${KESTREL_IMAGE_OWNER:-kestrel-isms}/kestrel:${KESTREL_VERSION:-latest}
+  restart: unless-stopped
+  ports: ["${KESTREL_PORT:-8080}:8080"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  environment: &kestrel-env
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    TRUST_PROXY: ${TRUST_PROXY:-false}
+    SEED_DEMO: ${SEED_DEMO:-false}
+    GATEWAY_URL: ${GATEWAY_URL:-}
+    GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
+    GATEWAY_HMAC_SECRET: ${GATEWAY_HMAC_SECRET:-}
+    GATEWAY_ALLOWED_HOSTS: ${GATEWAY_ALLOWED_HOSTS:-connector-gateway}
+    WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+
+services:
+  kestrel-sqlite:
+    <<: *kestrel
+    profiles: ["sqlite"]
+    environment:
+      <<: *kestrel-env
+      DB_URL: sqlite:/data/kestrel.db
+    volumes: ["kestrel-data:/data"]
+
+  kestrel-postgres:
+    <<: *kestrel
+    profiles: ["postgres"]
+    environment:
+      <<: *kestrel-env
+      DB_URL: postgres://kestrel:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/kestrel
+    depends_on: { postgres: { condition: service_healthy } }
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment: { POSTGRES_USER: kestrel, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}", POSTGRES_DB: kestrel }
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U kestrel"], interval: 5s, timeout: 5s, retries: 20 }
+
+  kestrel-mysql:
+    <<: *kestrel
+    profiles: ["mysql"]
+    environment:
+      <<: *kestrel-env
+      DB_URL: mysql://kestrel:${MYSQL_PASSWORD:?set MYSQL_PASSWORD}@mysql:3306/kestrel
+    depends_on: { mysql: { condition: service_healthy } }
+
+  mysql:
+    image: mysql:8.4
+    profiles: ["mysql"]
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: kestrel
+      MYSQL_USER: kestrel
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?set MYSQL_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes: ["mysql-data:/var/lib/mysql"]
+    healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"], interval: 5s, timeout: 5s, retries: 30 }
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    profiles: ["preview"]
+    restart: unless-stopped
+    # internal only: reachable from the gateway, never published
+    command: ["gotenberg", "--chromium-disable-javascript=true", "--chromium-allow-list=file:///tmp/.*", "--api-timeout=60s"]
+
+  connector-gateway:
+    build: { context: ., target: gateway }
+    image: ghcr.io/${KESTREL_IMAGE_OWNER:-kestrel-isms}/kestrel-gateway:${KESTREL_VERSION:-latest}
+    profiles: ["connector"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    environment:
+      GATEWAY_CONFIG: /config/gateway.json
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:?set GATEWAY_TOKEN}
+      GATEWAY_HMAC_SECRET: ${GATEWAY_HMAC_SECRET:-}
+      SEEDDMS_PASSWORD: ${SEEDDMS_PASSWORD:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+    volumes: ["${GATEWAY_CONFIG_FILE:-./docker/gateway.example.json}:/config/gateway.json:ro"]
+
+volumes:
+  kestrel-data:
+  pg-data:
+  mysql-data:

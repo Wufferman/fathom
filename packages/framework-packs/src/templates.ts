@@ -30,7 +30,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     description: "Adds the IEC 81001-5-1 outline and ISO 13485 crosswalk; secure development controls at Assure.",
     frameworks: [I, "urn:kestrel:iec81001-5-1:2021", "urn:kestrel:iso13485:2016"],
     mappings: ["urn:kestrel:mapping:iso27001-iso13485", "urn:kestrel:mapping:iso27001-iec81001"],
-    modules: ["assets", "risks", "controls", "policies", "evidence", "audits", "capa", "management-review", "suppliers", "incidents", "framework-mapping", "integrations"],
+    modules: ["assets", "risks", "controls", "policies", "evidence", "audits", "capa", "management-review", "suppliers", "incidents", "framework-mapping", "integrations", "vulnerabilities"],
     defaultDepth: 2,
     depthRules: [
       { nodeRef: "A.8.25", framework: I, depth: 3 },
@@ -46,7 +46,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     description: "NIS2 outline with ISO 27001 as the control backbone; incidents and suppliers enabled.",
     frameworks: [I, "urn:kestrel:nis2:2022"],
     mappings: ["urn:kestrel:mapping:iso27001-nis2"],
-    modules: ["assets", "risks", "controls", "policies", "incidents", "suppliers", "framework-mapping"],
+    modules: ["assets", "risks", "controls", "policies", "incidents", "suppliers", "framework-mapping", "vulnerabilities"],
     defaultDepth: 1,
     depthRules: [{ framework: "urn:kestrel:nis2:2022", depth: 2 }],
   },

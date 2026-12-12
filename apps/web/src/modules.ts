@@ -16,8 +16,9 @@ import trainingUi from "@kestrel/module-training/ui";
 import reportingUi from "@kestrel/module-reporting/ui";
 import integrationsUi from "@kestrel/module-integrations/ui";
 import frameworkMappingUi from "@kestrel/module-framework-mapping/ui";
+import vulnerabilitiesUi from "@kestrel/module-vulnerabilities/ui";
 
-export const MODULE_UIS: ModuleUi[] = [assetsUi, risksUi, controlsUi, policiesUi, evidenceUi, incidentsUi, suppliersUi, auditsUi, capaUi, managementReviewUi, objectivesUi, trainingUi, reportingUi, integrationsUi, frameworkMappingUi];
+export const MODULE_UIS: ModuleUi[] = [assetsUi, risksUi, controlsUi, policiesUi, evidenceUi, incidentsUi, suppliersUi, auditsUi, capaUi, managementReviewUi, objectivesUi, trainingUi, reportingUi, integrationsUi, frameworkMappingUi, vulnerabilitiesUi];
 
 /** Entity definitions by type, taken from the module manifests (shared with the server). */
 export const ENTITY_DEFS: Map<string, { def: EntityDef; moduleId: string }> = new Map(

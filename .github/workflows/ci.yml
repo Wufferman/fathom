@@ -1,0 +1,78 @@
+name: CI
+on:
+  push: { branches: [main, "claude/**"] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  checks:
+    name: Lint, licensing lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Framework pack licensing lint (fails on long ISO/IEC titles or committed user text)
+        run: pnpm run lint:packs
+      - run: pnpm exec eslint .
+      - run: pnpm run typecheck
+      - run: pnpm run test
+
+  databases:
+    name: Store conformance + server tests (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { db: [postgres, mysql] }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: kestrel, POSTGRES_PASSWORD: kestrel, POSTGRES_DB: kestrel_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U kestrel" --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: kestrel, MYSQL_DATABASE: kestrel_test }
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1" --health-interval 5s --health-retries 30
+    env:
+      TEST_PG_URL: ${{ matrix.db == 'postgres' && 'postgres://kestrel:kestrel@localhost:5432/kestrel_test' || '' }}
+      TEST_MYSQL_URL: ${{ matrix.db == 'mysql' && 'mysql://root:kestrel@localhost:3306/kestrel_test?allowPublicKeyRetrieval=true' || '' }}
+      TEST_DB_URL: ${{ matrix.db == 'postgres' && 'postgres://kestrel:kestrel@localhost:5432/kestrel_test' || 'mysql://root:kestrel@localhost:3306/kestrel_test?allowPublicKeyRetrieval=true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kestrel/db run test
+      - run: pnpm --filter @kestrel/server run test
+
+  e2e:
+    name: Playwright (in-browser demo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-results, path: test-results, retention-days: 7 }
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: { context: ., target: server, push: false, tags: kestrel:ci, cache-from: type=gha, cache-to: "type=gha,mode=max" }
+      - uses: docker/build-push-action@v6
+        with: { context: ., target: gateway, push: false, tags: kestrel-gateway:ci, cache-from: type=gha }

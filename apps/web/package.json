@@ -45,7 +45,8 @@
     "react-i18next": "^16.0.0",
     "sql.js": "^1.13.0",
     "wouter": "^3.7.0",
-    "yaml": "^2.8.0"
+    "yaml": "^2.8.0",
+    "@kestrel/module-vulnerabilities": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

@@ -1,0 +1,8 @@
+{
+  "tokenEnvs": ["GATEWAY_TOKEN"],
+  "hmacSecretEnv": "GATEWAY_HMAC_SECRET",
+  "gotenbergUrl": "http://gotenberg:3000",
+  "connectors": [
+    { "kind": "seeddms-mock", "id": "seeddms-mock", "name": "SeedDMS (mock data)" }
+  ]
+}
