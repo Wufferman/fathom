@@ -1,0 +1,176 @@
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+import cookie from "@fastify/cookie";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import fastifyStatic from "@fastify/static";
+import { existsSync } from "node:fs";
+import { Readable } from "node:stream";
+import { z } from "zod";
+import { verifySignature } from "@kestrel/connector-sdk";
+import { AppError, actorForSession, assertCan, mergeHttpInput, refreshExternalRefs, SESSION_TTL_MS, type Actor, type Kernel, type OpDef } from "@kestrel/core";
+import type { ServerConfig } from "./config.js";
+
+const COOKIE = "kestrel_session";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    actor: Actor | null;
+    sessionToken: string | null;
+  }
+}
+
+export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({ logger: opts.logger ?? false, trustProxy: cfg.trustProxy, bodyLimit: 10 * 1024 * 1024 });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        fontSrc: ["'self'", "data:"],
+        connectSrc: ["'self'"],
+        workerSrc: ["'self'", "blob:"],
+        frameSrc: ["'self'", "blob:"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
+        formAction: ["'self'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  });
+  await app.register(cookie);
+  await app.register(rateLimit, { global: false });
+
+  app.decorateRequest("actor", null);
+  app.decorateRequest("sessionToken", null);
+
+  app.addHook("onRequest", async (req) => {
+    const token = req.cookies[COOKIE];
+    if (!token) return;
+    const s = await actorForSession(kernel.context(kernel.store, null), token);
+    if (!s) return;
+    req.actor = s.actor;
+    req.sessionToken = token;
+    // CSRF: cookie-authenticated state-changing requests must echo the session's CSRF token.
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.url.startsWith("/api/") && !req.url.startsWith("/api/auth/login")) {
+      if (req.headers["x-csrf-token"] !== s.csrf) throw new AppError("csrf", "Missing or invalid CSRF token", 403);
+    }
+  });
+
+  app.setErrorHandler((err: Error & { statusCode?: number; code?: string }, req, reply) => {
+    if (err instanceof AppError) return reply.code(err.status).send({ error: { code: err.code, message: err.message, details: err.details } });
+    if (err.statusCode === 429) return reply.code(429).send({ error: { code: "rate_limited", message: "Too many requests" } });
+    if (err.statusCode && err.statusCode < 500) return reply.code(err.statusCode).send({ error: { code: err.code ?? "bad_request", message: err.message } });
+    req.log.error(err);
+    return reply.code(500).send({ error: { code: "internal", message: "Internal error" } });
+  });
+
+  const setSessionCookie = (reply: FastifyReply, token: string) =>
+    reply.setCookie(COOKIE, token, { httpOnly: true, secure: cfg.cookieSecure, sameSite: "lax", path: "/", maxAge: SESSION_TTL_MS / 1000 });
+
+  // Login/logout need cookie handling; all other ops are mapped generically.
+  app.post("/api/auth/login", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const r = await kernel.invoke<{ token: string; csrf: string; user: unknown }>("auth.login", req.body, null);
+    setSessionCookie(reply, r.token);
+    return { csrf: r.csrf, user: r.user };
+  });
+  app.post("/api/auth/logout", async (req, reply) => {
+    if (req.sessionToken) await kernel.invoke("auth.logout", { token: req.sessionToken }, req.actor);
+    reply.clearCookie(COOKIE, { path: "/" });
+    return { ok: true };
+  });
+  app.get("/api/auth/csrf", async (req) => {
+    if (!req.sessionToken) throw new AppError("unauthenticated", "Login required", 401);
+    return { csrf: (await actorForSession(kernel.context(kernel.store, null), req.sessionToken))?.csrf };
+  });
+  app.post("/api/setup/bootstrap", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => kernel.invoke("setup.bootstrap", req.body, null));
+
+  const skip = new Set(["auth.login", "auth.logout", "setup.bootstrap"]);
+  for (const op of kernel.ops.values()) {
+    if (skip.has(op.name)) continue;
+    const url = "/api" + op.path;
+    app.route({
+      method: op.method,
+      url,
+      handler: async (req: FastifyRequest) =>
+        kernel.invoke(op.name, mergeHttpInput(req.params as Record<string, string>, req.query as Record<string, unknown>, req.body), req.actor),
+    });
+  }
+
+  // --- external document content (streamed, never stored in the ISMS) ---------------------------
+  const contentRoute = (kind: "content" | "pdf") => async (req: FastifyRequest<{ Params: { id: string; ext: string }; Querystring: { version?: string } }>, reply: FastifyReply) => {
+    assertCan(req.actor, "documents.read");
+    const c = kernel.connectors.get(req.params.id);
+    if (!c) throw new AppError("connector_unavailable", "Connector not available", 404);
+    const ref = { connectorId: c.id, externalId: req.params.ext, versionId: req.query.version || "latest" };
+    if (kind === "pdf" && !c.getRenditionPdf) throw new AppError("not_supported", "No PDF rendition available", 404);
+    const r = kind === "pdf" ? await c.getRenditionPdf!(ref) : await c.getContent(ref);
+    reply
+      .header("content-type", r.mimeType)
+      .header("content-disposition", `inline; filename*=UTF-8''${encodeURIComponent(r.fileName)}`)
+      .header("x-content-type-options", "nosniff")
+      .header("cache-control", "private, max-age=60")
+      .header("content-security-policy", "default-src 'none'; sandbox");
+    if (r.sizeBytes) reply.header("content-length", r.sizeBytes);
+    return reply.send(Readable.fromWeb(r.stream as import("node:stream/web").ReadableStream));
+  };
+  app.get("/api/connectors/:id/documents/:ext/content", contentRoute("content"));
+  app.get("/api/connectors/:id/documents/:ext/rendition/pdf", contentRoute("pdf"));
+
+  // --- webhook from the connector gateway: document changed → refresh "newer version" state ---------
+  app.post("/api/integrations/events", async (req, reply) => {
+    if (!cfg.webhookSecret) return reply.code(404).send({ error: { code: "disabled", message: "Webhook not configured" } });
+    const ok = await verifySignature(cfg.webhookSecret, "POST", req.url.split("?")[0]!, String(req.headers["x-kestrel-timestamp"] ?? ""), String(req.headers["x-kestrel-signature"] ?? ""));
+    if (!ok) return reply.code(401).send({ error: { code: "bad_signature", message: "Invalid signature" } });
+    const body = z.object({ connectorId: z.string(), events: z.array(z.object({ externalId: z.string() })) }).parse(req.body);
+    const updated = await refreshExternalRefs(kernel.context(kernel.store, null), body.connectorId, body.events.map((e) => e.externalId));
+    return { updated };
+  });
+
+  app.get("/api/openapi.json", async () => openApi(kernel));
+  app.get("/api/docs", async (_req, reply) => reply.type("text/html").send(docsHtml(kernel)));
+  app.get("/healthz", async () => ({ ok: true }));
+
+  if (cfg.staticDir && existsSync(cfg.staticDir)) {
+    await app.register(fastifyStatic, { root: cfg.staticDir, wildcard: false, index: ["index.html"] });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith("/api/")) return reply.code(404).send({ error: { code: "not_found", message: "No such endpoint" } });
+      return reply.sendFile("index.html");
+    });
+  }
+  return app;
+}
+
+function openApi(kernel: Kernel) {
+  const paths: Record<string, Record<string, unknown>> = {};
+  for (const op of kernel.ops.values() as Iterable<OpDef>) {
+    const p = "/api" + op.path.replace(/:(\w+)/g, "{$1}");
+    const params = [...op.path.matchAll(/:(\w+)/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: { type: "string" } }));
+    let schema: unknown = {};
+    try {
+      schema = z.toJSONSchema(op.input as z.ZodType, { unrepresentable: "any" });
+    } catch {
+      schema = {};
+    }
+    (paths[p] ??= {})[op.method.toLowerCase()] = {
+      operationId: op.name,
+      tags: [op.module ?? "core"],
+      summary: op.summary ?? op.name,
+      parameters: params,
+      ...(op.method === "GET" || op.method === "DELETE" ? {} : { requestBody: { content: { "application/json": { schema } } } }),
+      responses: { "200": { description: "OK" }, "4XX": { description: "Error: { error: { code, message } }" } },
+      "x-permission": op.permission ?? "authenticated",
+    };
+  }
+  return { openapi: "3.1.0", info: { title: "Kestrel ISMS API", version: "0.1.0", description: "Cookie session + X-CSRF-Token header for state-changing requests." }, paths };
+}
+
+function docsHtml(kernel: Kernel) {
+  const rows = [...kernel.ops.values()]
+    .map((o) => `<tr><td><code>${o.method}</code></td><td><code>/api${o.path}</code></td><td>${o.name}</td><td>${o.module ?? ""}</td><td>${o.permission === null ? "public" : (o.permission ?? "authenticated")}</td></tr>`)
+    .join("");
+  return `<!doctype html><meta charset="utf-8"><title>Kestrel ISMS API</title><style>body{font:14px system-ui;margin:2rem}td{padding:2px 8px;border-bottom:1px solid #eee}</style><h1>Kestrel ISMS API</h1><p>Machine-readable spec: <a href="/api/openapi.json">/api/openapi.json</a></p><table><tr><th>Method</th><th>Path</th><th>Operation</th><th>Module</th><th>Permission</th></tr>${rows}</table>`;
+}
