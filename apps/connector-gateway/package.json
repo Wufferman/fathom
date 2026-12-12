@@ -1,0 +1,20 @@
+{
+  "name": "@kestrel/connector-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/main.js --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestrel/connector-sdk": "workspace:*",
+    "@kestrel/core": "workspace:*",
+    "fastify": "^5.6.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": { "esbuild": "^0.27.0", "vitest": "^4.0.0", "tsx": "^4.20.0", "@types/node": "^22.19.0" }
+}

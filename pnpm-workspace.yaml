@@ -1,0 +1,9 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "modules/*"
+onlyBuiltDependencies:
+  - better-sqlite3
+  - esbuild
+  - "@node-rs/argon2"
+  - "@swc/core"

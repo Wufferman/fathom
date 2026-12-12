@@ -1,0 +1,14 @@
+{
+  "name": "@kestrel/framework-packs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "build": "tsx scripts/emit-json.ts"
+  },
+  "dependencies": { "@kestrel/core": "workspace:*" },
+  "devDependencies": { "vitest": "^4.0.0", "tsx": "^4.20.0" }
+}

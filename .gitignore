@@ -1,0 +1,14 @@
+node_modules
+dist
+.turbo
+coverage
+*.db
+*.db-journal
+.env
+playwright-report
+test-results
+apps/web/public/demo-files/*.docx
+apps/web/public/demo-files/*.xlsx
+apps/web/public/demo-files/*.pdf
+apps/web/public/demo-files/*.png
+.data
