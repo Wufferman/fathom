@@ -16,7 +16,9 @@
     "lint:packs": "tsx scripts/lint-packs.ts",
     "format": "prettier --write .",
     "audit:verify": "pnpm --filter @fathom/server run audit:verify",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
@@ -29,6 +31,7 @@
     "turbo": "^2.6.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.48.0",
+    "vitepress": "^1.6.4",
     "vitest": "^4.0.0",
     "yaml": "^2.9.1"
   }
