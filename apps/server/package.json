@@ -16,7 +16,7 @@
     "@fastify/cookie": "^11.0.0",
     "@fastify/helmet": "^13.0.0",
     "@fastify/rate-limit": "^11.0.0",
-    "@fastify/static": "^9.0.0",
+    "@fastify/static": "^11.0.0",
     "@fathom/connector-sdk": "workspace:*",
     "@fathom/core": "workspace:*",
     "@fathom/db": "workspace:*",
