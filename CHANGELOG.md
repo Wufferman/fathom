@@ -7,6 +7,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- CVE watch takes its component inventory from archlens (`ARCHLENS_*`): packages and container images found in each
+  service's GitHub/Gitea code, kept up to date daily, with an asset per app, store and system. "Check now" refreshes
+  first.
+- Server products identified by CPE (PostgreSQL, nginx, Node.js, …) are checked against the NVD (`VULN_NVD`,
+  `NVD_API_KEY`); SBOM imports keep CPEs.
+- Notifications about new, newly exploited and reopened vulnerabilities to a chat webhook (Slack, Teams, generic)
+  and by e-mail to a mailbox and the component owners (`NOTIFY_*`, `SMTP_URL`), from a configurable severity.
+- EU Cyber Resilience Act reporting on vulnerability findings (24 h early warning, 72 h notification, final report)
+  and the NIS2 one-month final report on incidents, with deadlines on the dashboard.
+- Entity fields can be added to existing modules with `addedIn`; the kit generates the `addColumn` migration.
+- Guide: [CVE watch](docs/VULNERABILITIES.md), including what ISO/IEC 27001, NIS2, the CRA and medical-device
+  standards ask for; ADR-014.
+
 - Two-step verification with TOTP (authenticator apps), single-use recovery codes and an admin reset.
 - Single sign-on with OpenID Connect (PKCE), optional account provisioning, claim-to-role mapping and a domain allowlist.
 - White-labelling: product name, tagline, accent colour (generated palette with a contrast check), light and dark
@@ -19,6 +32,9 @@ All notable changes to this project are documented here. The format follows
 - Playwright suite also runs against the server runtime (closes the M2 gap).
 
 ### Changed
+
+- A component the feed could not check (no package URL, exact version or CPE, or a failed lookup) is no longer
+  counted as checked, so its findings are never closed by mistake; the CVE watch page counts such components.
 
 - The product is now called **Fathom**. Package scope `@fathom/*`, framework URNs `urn:fathom:`, session cookie
   `fathom_session` (`__Host-fathom_session` over HTTPS). Existing pre-release installations need to sign in again.

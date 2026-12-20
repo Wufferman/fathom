@@ -212,6 +212,12 @@ export const da: Messages = {
     sbom: "Importér en SBOM", sbomHelp: "Upload en CycloneDX- eller SPDX-JSON-fil for at føje komponenterne til overvågningen.",
     sbomResult: "{{found}} komponenter fundet, {{created}} tilføjet, {{skipped}} overvåges allerede.",
     panel: "{{open}} åbne ({{kev}} kendt udnyttet, {{overdue}} over rettefrist) på tværs af {{components}} overvågede komponenter.",
+    synced: "{{created}} nye og {{updated}} ændrede komponenter fra {{source}}",
+    sourceLine: "Komponenterne holdes opdateret fra {{source}} ({{count}} overvåges).",
+    noSource: "Komponenter tilføjes manuelt eller via SBOM-upload. Forbind archlens for at finde dem automatisk (se dokumentationen).",
+    notifyOn: "Nye sårbarheder sendes til: {{channels}}.", notifyOff: "Notifikationer er slået fra i denne installation.",
+    uncheckable: "{{count}} overvågede komponenter kan ikke tjekkes automatisk (ingen pakke-URL, præcis version eller CPE).",
+    notified: "{{count}} underrettet",
   },
   mapping: {
     title: "Dækning", subtitle: "Hvordan implementering af ét rammeværk dækker et andet.", summary: "{{covered}} af {{total}} dækket ({{direct}} direkte)",

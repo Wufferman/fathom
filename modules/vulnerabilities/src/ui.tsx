@@ -5,22 +5,33 @@ import type { ModuleUi } from "@fathom/module-sdk";
 import { Badge, Button, Card, ErrorBox, PageHeader, Select, Spinner, Stat, StatusBadge, formatDate, isOverdue, useCan, useEnabled, useMutateOp, useOp } from "@fathom/ui";
 
 interface Summary {
-  feed: string | null; components: number; watched: number; open: number; kev: number; overdue: number; lastChecked: string | null;
+  feed: string | null; source: { name: string; url: string | null; components: number } | null; notify: string[]; uncheckable: number; components: number; watched: number; open: number; kev: number; overdue: number; lastChecked: string | null;
   bySeverity: Record<string, number>;
   top: { id: string; title: string; severity: string; kev: boolean; due_at: string | null; status: string }[];
 }
-interface CheckResult { checked: number; created: number; updated: number; resolved: number }
+interface CheckResult { checked: number; created: number; updated: number; resolved: number; notified?: number }
+interface SyncResult { created: number; updated: number; unwatched: number; errors: string[] }
 
-function CheckButton({ componentId }: { componentId?: string }) {
+/** "Check now": refresh components from the architecture source first (when there is one), then check. */
+function CheckButton({ componentId, source }: { componentId?: string; source?: string | null }) {
   const { t } = useTranslation();
   const can = useCan();
+  const sync = useMutateOp<SyncResult>("vulns.sync");
   const run = useMutateOp<CheckResult>("vulns.check");
   if (!can("vulnerabilities.write")) return null;
+  const busy = sync.isPending || run.isPending;
+  const go = async () => {
+    sync.reset();
+    if (source && !componentId) await sync.mutateAsync({}).catch(() => null);
+    run.mutate(componentId ? { componentId } : {});
+  };
+  const error = (run.error ?? sync.error) as Error | null;
   return (
-    <span className="inline-flex items-center gap-2">
-      <Button variant="primary" size="sm" disabled={run.isPending} onClick={() => run.mutate(componentId ? { componentId } : {})}>{run.isPending ? t("vulns.checking") : t("vulns.checkNow")}</Button>
-      {run.data && <span role="status" className="text-xs text-ink-muted">{t("vulns.result", { ...run.data })}</span>}
-      {run.error ? <span className="text-xs text-red-700">{(run.error as Error).message}</span> : null}
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Button variant="primary" size="sm" disabled={busy} onClick={() => void go()}>{busy ? t("vulns.checking") : t("vulns.checkNow")}</Button>
+      {sync.data && <span className="text-xs text-ink-muted">{t("vulns.synced", { ...sync.data, source })}{sync.data.errors.length ? ` (${sync.data.errors.join("; ")})` : ""} ·</span>}
+      {run.data && <span role="status" className="text-xs text-ink-muted">{t("vulns.result", { ...run.data })}{run.data.notified ? ` · ${t("vulns.notified", { count: run.data.notified })}` : ""}</span>}
+      {error ? <span className="text-xs text-red-700">{error.message}</span> : null}
     </span>
   );
 }
@@ -77,10 +88,16 @@ function WatchPage() {
   const d = s.data;
   return (
     <div className="space-y-4">
-      <PageHeader title={t("nav.cveWatch")} subtitle={t("vulns.subtitle")} actions={<CheckButton />} />
-      <p className="text-xs text-ink-muted">
-        {d.feed ? t("vulns.feed", { feed: d.feed }) : t("vulns.noFeed")} · {t("vulns.lastChecked")}: {d.lastChecked ? formatDate(d.lastChecked, i18n.language) : "—"}
-      </p>
+      <PageHeader title={t("nav.cveWatch")} subtitle={t("vulns.subtitle")} actions={<CheckButton source={d.source?.name} />} />
+      <div className="space-y-0.5 text-xs text-ink-muted">
+        <p>{d.feed ? t("vulns.feed", { feed: d.feed }) : t("vulns.noFeed")} · {t("vulns.lastChecked")}: {d.lastChecked ? formatDate(d.lastChecked, i18n.language) : "—"}</p>
+        <p>
+          {d.source ? t("vulns.sourceLine", { source: d.source.name, count: d.source.components }) : t("vulns.noSource")}{" "}
+          {d.source?.url && <a href={d.source.url} target="_blank" rel="noreferrer noopener" className="text-accent-700 hover:underline dark:text-accent-300">↗</a>}
+        </p>
+        <p>{d.notify.length ? t("vulns.notifyOn", { channels: d.notify.join(", ") }) : t("vulns.notifyOff")}</p>
+        {d.uncheckable > 0 && <p><Link href="/vulnerabilities/components" className="hover:underline">{t("vulns.uncheckable", { count: d.uncheckable })}</Link></p>}
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label={t("vulns.open")} value={d.open} tone={d.open ? "warn" : "ok"} href="/vulnerabilities" />
         <Stat label={t("vulns.kev")} value={d.kev} tone={d.kev ? "bad" : "ok"} />

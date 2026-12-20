@@ -6,6 +6,7 @@ export * from "./rbac.js";
 export * from "./audit.js";
 export * from "./kernel.js";
 export * from "./entity.js";
+export * from "./notify.js";
 export * from "./depth.js";
 export * from "./packs.js";
 export * from "./connectors.js";

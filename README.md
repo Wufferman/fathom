@@ -18,6 +18,10 @@ IEC 81001-5-1 and ISO 13485 crosswalks.
 - **The QMS stays the system of record.** Controlled documents are referenced by stable ID and version (pinned, or
   "follow latest"), previewed inline (PDF, DOCX, XLSX, images; Office formats via Gotenberg) and flagged when a newer
   version appears. A standalone gateway ships a SeedDMS adapter.
+- **A CVE watch that maintains itself.** Connect [archlens](https://github.com/Wufferman/archlens) and a chat
+  webhook: the services' components are read from their GitHub/Gitea code, checked daily against OSV.dev, the NVD
+  and CISA KEV, and new or exploited vulnerabilities are sent to the right people, with fix-by dates and NIS2/CRA
+  reporting deadlines. See [docs/VULNERABILITIES.md](docs/VULNERABILITIES.md).
 - **Secure sign-in.** Optional two-step verification (TOTP) and OpenID Connect single sign-on; signed release images.
 - **Your brand.** Name, accent colour and logo can be changed from Admin → Branding or set per installation.
 - **Runs anywhere.** PostgreSQL, MySQL 8 or SQLite on a server, or entirely in the browser (SQLite WASM + IndexedDB)
@@ -78,6 +82,7 @@ The documentation is also published as a site next to the demo (GitHub Pages, `/
 | QMS connectors, gateway and SeedDMS      | [docs/CONNECTORS.md](docs/CONNECTORS.md)           |
 | Deployment and configuration             | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)           |
 | Two-step verification and single sign-on | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md)   |
+| CVE watch, archlens and notifications    | [docs/VULNERABILITIES.md](docs/VULNERABILITIES.md) |
 | Name, colours and logo (white-labelling) | [docs/WHITE-LABELLING.md](docs/WHITE-LABELLING.md) |
 | Decisions                                | [docs/adr](docs/adr)                               |
 | Milestone plans and status               | [docs/plans](docs/plans)                           |

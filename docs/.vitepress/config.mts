@@ -60,6 +60,7 @@ export default defineConfig({
         items: [
           { text: "Deployment", link: "/DEPLOYMENT" },
           { text: "Authentication", link: "/AUTHENTICATION" },
+          { text: "CVE watch", link: "/VULNERABILITIES" },
           { text: "White-labelling", link: "/WHITE-LABELLING" },
           { text: "Security headers", link: "/SECURITY-HEADERS" },
         ],

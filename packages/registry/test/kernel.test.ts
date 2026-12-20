@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { SchemaRegistry, StaticConnectorHub, verifyAuditChain, coreMigrations, type Kernel } from "@fathom/core";
+import { SchemaRegistry, StaticConnectorHub, defineEntityModule, verifyAuditChain, coreMigrations, type Kernel, type Notification } from "@fathom/core";
 import { openBrowserStorage } from "@fathom/storage-browser";
 import { DemoConnector } from "@fathom/connector-sdk";
 import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
+import { DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
+import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
 import { ALL_MODULES, createIsmsKernel, demoActor, seedDemo } from "../src/index.js";
 
-async function freshKernel(): Promise<Kernel> {
+async function freshKernel(services: Record<string, unknown> = { vulnFeed: new DemoVulnFeed() }): Promise<Kernel> {
   const schema = new SchemaRegistry();
   schema.addMigrations(coreMigrations);
   for (const m of ALL_MODULES) schema.addMigrations(m.migrations);
@@ -15,7 +17,7 @@ async function freshKernel(): Promise<Kernel> {
     migrator: s.migrator,
     runtime: "local",
     connectors: new StaticConnectorHub([new DemoConnector("demo-qms", async (f) => new Blob([`file ${f}`]))]),
-    services: { vulnFeed: new DemoVulnFeed() },
+    services,
   });
 }
 
@@ -158,5 +160,90 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
     const k2 = await freshKernel();
     expect(k2.isEnabled("vulnerabilities")).toBe(false);
     await expect(k2.invoke("vulns.summary", {}, demoActor)).rejects.toMatchObject({ code: "module_disabled" });
+  });
+});
+
+describe("CVE watch with an architecture source (archlens)", () => {
+  it("keeps components and assets in step with archlens, checks them and notifies", async () => {
+    const sent: Notification[] = [];
+    const demo = await new DemoSbomSource().fetch();
+    const sbom = demo.sboms[0]!.sbom as { components: { name: string; version?: string; purl?: string; cpe?: string }[] };
+    const source = { id: "archlens", name: "archlens (test)", url: "https://arch.example", fetch: async () => ({ sboms: [{ ...demo.sboms[0]!, sbom: structuredClone(sbom) }], errors: [] as string[] }) };
+    const k = await freshKernel({ vulnFeed: new DemoVulnFeed(), sbomSource: source, notifier: { channels: ["webhook"], notify: async (n: Notification) => void sent.push(n) } });
+    await seedDemo(k);
+    const call = <T = any>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, demoActor);
+    const assetsBefore = await k.store.table("asset").count();
+
+    const first = await runVulnerabilityWatch(k);
+    expect(first.sync).toMatchObject({ landscapes: 1, created: 4, updated: 0, unwatched: 0, assetsCreated: 2, errors: [] });
+    expect(await k.store.table("asset").count()).toBe(assetsBefore + 2);
+    const db = (await call<any[]>("asset.list")).find((a) => a.name === "Patient records DB");
+    expect(db).toMatchObject({ asset_type: "information", owner_id: null, external_ref: "archlens:demo-db" });
+    const pg = (await call<any[]>("component.list")).find((c) => c.origin === "archlens" && c.name === "postgres");
+    expect(pg).toMatchObject({ version: "16.2", asset_id: db.id, cpe: expect.stringContaining("postgresql") });
+    const found = (await call<any[]>("vulnerability.list")).filter((f) => f.component_id === pg.id);
+    expect(found.map((f) => f.cve_id)).toEqual(["CVE-2024-10979"]);
+    expect(first.check.notified).toBeGreaterThanOrEqual(2);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.lines.join("\n")).toContain("CVE-2024-10979");
+
+    // Nothing changed: nothing new, nobody notified again.
+    const again = await runVulnerabilityWatch(k);
+    expect(again.sync).toMatchObject({ created: 0, updated: 0, unwatched: 0, assetsCreated: 0 });
+    expect(again.check).toMatchObject({ created: 0, notified: 0 });
+    expect(sent).toHaveLength(1);
+
+    // PostgreSQL upgraded and lodash removed in the code.
+    const pgc = sbom.components.find((c) => c.name === "postgres")!;
+    Object.assign(pgc, { version: "16.6", purl: "pkg:docker/library/postgres@16.6", cpe: "cpe:2.3:a:postgresql:postgresql:16.6:*:*:*:*:*:*:*" });
+    sbom.components = sbom.components.filter((c) => c.name !== "lodash");
+    const third = await runVulnerabilityWatch(k);
+    expect(third.sync).toMatchObject({ created: 0, updated: 1, unwatched: 1 });
+    expect((await call<any[]>("component.list")).find((c) => c.id === pg.id).version).toBe("16.6");
+    expect((await call<any[]>("vulnerability.list")).find((f) => f.component_id === pg.id).status).toBe("fixed");
+    const summary = await call<any>("vulns.summary");
+    expect(summary.source).toMatchObject({ name: "archlens (test)", components: 3 });
+    expect(summary.notify).toEqual(["webhook"]);
+  }, 60000);
+
+  it("tracks CRA reporting deadlines for an exploited vulnerability in our product", async () => {
+    const k = await freshKernel();
+    await seedDemo(k);
+    const call = <T = any>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, demoActor);
+    const f = (await call<any[]>("vulnerability.list"))[0];
+    await expect(call("vulnerability.update", { id: f.id, cra_reportable: true })).rejects.toMatchObject({ code: "validation" });
+    await call("vulnerability.update", { id: f.id, cra_reportable: true, cra_aware_at: new Date().toISOString() });
+    let actions = (await call<any>("dashboard.get")).actions;
+    expect(actions.find((a: any) => a.id === `vuln:${f.id}:cra-ew`)).toMatchObject({ priority: 99 });
+    await call("vulnerability.update", { id: f.id, cra_early_warning_at: new Date().toISOString() });
+    actions = (await call<any>("dashboard.get")).actions;
+    expect(actions.some((a: any) => a.id === `vuln:${f.id}:cra-n`)).toBe(true);
+  }, 60000);
+});
+
+describe("entity fields added in a later migration", () => {
+  const widget = { type: "widget", table: "widget", label: "W", labelPlural: "Ws", titleField: "name", area: "widgets", route: "/w", fields: [{ name: "name", type: "text" as const, label: "Name" }] };
+  const base = { id: "widgets", version: "1", displayName: "Widgets", description: "", category: "operations" as const, area: "widgets" };
+  const v1 = defineEntityModule({ ...base, entities: [widget] });
+  const v2 = defineEntityModule({ ...base, entities: [{ ...widget, fields: [...widget.fields, { name: "colour", type: "text" as const, label: "Colour", addedIn: "0002_colour" }] }] });
+
+  it("adds the column to an existing table and creates it whole on a fresh install", async () => {
+    expect(v2.migrations.map((m) => m.name)).toEqual(["0001_widgets", "0002_colour"]);
+    const schema = new SchemaRegistry();
+    schema.addMigrations(v1.migrations);
+    const s = await openBrowserStorage({ name: "w", schema, memoryOnly: true });
+    await s.migrator.apply("widgets", v1.migrations);
+    const row = await s.store.table("widget").insert({ id: "w1", name: "old" });
+    schema.addMigrations(v2.migrations);
+    await s.migrator.apply("widgets", v2.migrations);
+    await s.store.table("widget").update(row.id, { colour: "teal" });
+    expect(await s.store.table("widget").get("w1")).toMatchObject({ name: "old", colour: "teal" });
+
+    const schema2 = new SchemaRegistry();
+    schema2.addMigrations(v2.migrations);
+    const fresh = await openBrowserStorage({ name: "w2", schema: schema2, memoryOnly: true });
+    await fresh.migrator.apply("widgets", v2.migrations);
+    await fresh.store.table("widget").insert({ id: "w2", name: "new", colour: "red" });
+    expect(await fresh.store.table("widget").get("w2")).toMatchObject({ colour: "red" });
   });
 });

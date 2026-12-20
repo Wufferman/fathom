@@ -88,3 +88,7 @@ Most record types use `defineEntityModule` (from `@fathom/core`) (fields, list c
 CRUD operations `<type>.list/get/create/update/delete`, list and detail pages, and history. Register the module in
 `packages/registry/src/modules.ts` and its UI in `apps/web/src/modules.ts`, add English and Danish strings, and
 add tests.
+
+To add a field to an entity that has already shipped, give it `addedIn: "0002_<what>"`. The first table then stays
+as it was and the kit generates an `addColumn` migration with that name, so existing installations and fresh ones
+end with the same columns. Fields with the same `addedIn` share one migration.

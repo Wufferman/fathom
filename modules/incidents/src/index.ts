@@ -23,6 +23,7 @@ export const incidentEntity: EntityDef = {
     { name: "reportable", type: "bool", label: "Significant incident (NIS2 reporting)", minExperience: "expert" },
     { name: "early_warning_at", type: "date", label: "Early warning sent (24 h)", minExperience: "expert" },
     { name: "notified_at", type: "date", label: "Notification sent (72 h)", minExperience: "expert" },
+    { name: "final_report_at", type: "date", label: "Final report sent (1 month)", help: "NIS2 Art. 23(4)(d): no later than one month after the notification (a progress report if the incident is still ongoing).", minExperience: "expert", addedIn: "0002_final_report" },
   ],
 };
 
@@ -36,6 +37,10 @@ export const incidentsModule = defineEntityModule({
   entities: [incidentEntity],
   async nextActions(ctx) {
     const out = [];
+    // The final report is due whether or not the incident is closed.
+    for (const i of await ctx.store.table("incident").list({ reportable: true }))
+      if (i.notified_at && !i.final_report_at)
+        out.push({ id: `inc:${i.id}:final`, title: `NIS2 final report due for “${String(i.title)}”`, detail: `Deadline ${new Date(Date.parse(String(i.notified_at)) + 30 * 864e5).toISOString().slice(0, 10)}`, priority: Date.parse(String(i.notified_at)) + 30 * 864e5 - Date.now() < 7 * 864e5 ? 92 : 70, href: `/incidents/${i.id}`, module: "incidents" });
     for (const i of await ctx.store.table("incident").list({ status: { in: ["new", "investigating", "contained"] } })) {
       const detected = Date.parse(String(i.detected_at));
       if (i.reportable && !i.early_warning_at)

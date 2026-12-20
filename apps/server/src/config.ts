@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { brandingInputSchema, logoSchema, parseRoleMap, ROLES, type BrandingDefaults, type Role } from "@fathom/core";
+import { webhookFormatFor, type NotifyConfig } from "./notify.js";
 export interface ServerConfig {
   dbUrl: string;
   port: number;
@@ -19,6 +20,13 @@ export interface ServerConfig {
   /** "osv" (OSV.dev + CISA KEV), "demo" (offline sample) or "off". */
   vulnFeed: "osv" | "demo" | "off";
   vulnCheckIntervalSec: number;
+  /** Also check server products identified by CPE against the NVD (VULN_NVD, default on with "osv"). */
+  vulnNvd: boolean;
+  nvdApiKey: string | null;
+  /** An archlens server to take the software inventory from (ARCHLENS_*); null when not used. */
+  archlens: { url: string; token: string | null; landscapes: string[] } | null;
+  /** Where notifications go (NOTIFY_*, SMTP_URL). */
+  notify: NotifyConfig;
   /** External URL of this installation, e.g. https://isms.example.com (needed for OIDC redirects). */
   publicUrl: string | null;
   oidc: OidcConfig | null;
@@ -119,8 +127,37 @@ export function readConfig(env = process.env): ServerConfig {
     trustProxy: bool(env.TRUST_PROXY, false),
     vulnFeed: (["osv", "demo", "off"] as const).find((v) => v === (env.VULN_FEED ?? "osv")) ?? "off",
     vulnCheckIntervalSec: Math.max(3600, Number(env.VULN_CHECK_INTERVAL_SEC ?? 86400)),
+    vulnNvd: bool(env.VULN_NVD, true),
+    nvdApiKey: env.NVD_API_KEY || null,
+    archlens: readArchlens(env, bool),
+    notify: readNotify(env),
     publicUrl,
     oidc: readOidc(env, publicUrl, bool),
     branding: readBranding(env, bool),
   };
+}
+
+const list = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+function readArchlens(env: NodeJS.ProcessEnv, bool: (v: string | undefined, d: boolean) => boolean): ServerConfig["archlens"] {
+  if (!env.ARCHLENS_URL) return null;
+  let u: URL;
+  try {
+    u = new URL(env.ARCHLENS_URL);
+  } catch {
+    throw new Error("ARCHLENS_URL must be a URL, e.g. https://archlens.example.com");
+  }
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && bool(env.ARCHLENS_ALLOW_HTTP, false)))
+    throw new Error("ARCHLENS_URL must use https (set ARCHLENS_ALLOW_HTTP=true for a private network, e.g. a compose service)");
+  return { url: env.ARCHLENS_URL.replace(/\/+$/, ""), token: env.ARCHLENS_TOKEN || null, landscapes: list(env.ARCHLENS_LANDSCAPES) };
+}
+
+function readNotify(env: NodeJS.ProcessEnv): NotifyConfig {
+  const webhookUrl = env.NOTIFY_WEBHOOK_URL || null;
+  if (webhookUrl && !/^https:\/\//.test(webhookUrl)) throw new Error("NOTIFY_WEBHOOK_URL must use https");
+  const smtpUrl = env.SMTP_URL || null;
+  if (smtpUrl && !/^smtps?:\/\//.test(smtpUrl)) throw new Error("SMTP_URL must look like smtp://user:password@host:587 or smtps://…:465");
+  const emailFrom = env.NOTIFY_EMAIL_FROM || null;
+  if (smtpUrl && !emailFrom) throw new Error("SMTP_URL needs NOTIFY_EMAIL_FROM (the sender address)");
+  return { webhookUrl, webhookFormat: webhookUrl ? webhookFormatFor(webhookUrl, env.NOTIFY_WEBHOOK_FORMAT) : "generic", smtpUrl, emailFrom, emailTo: list(env.NOTIFY_EMAIL_TO) };
 }
