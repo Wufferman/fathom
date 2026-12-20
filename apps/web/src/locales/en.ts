@@ -210,6 +210,12 @@ export const en = {
     sbom: "Import an SBOM", sbomHelp: "Upload a CycloneDX or SPDX JSON file to add its components to the watch list.",
     sbomResult: "{{found}} components found, {{created}} added, {{skipped}} already watched.",
     panel: "{{open}} open ({{kev}} known exploited, {{overdue}} past fix-by) across {{components}} watched components.",
+    synced: "{{created}} new and {{updated}} changed components from {{source}}",
+    sourceLine: "Components are kept up to date from {{source}} ({{count}} watched).",
+    noSource: "Components are added by hand or by SBOM upload. Connect archlens to find them automatically (see the documentation).",
+    notifyOn: "New vulnerabilities are sent to: {{channels}}.", notifyOff: "Notifications are off for this installation.",
+    uncheckable: "{{count}} watched components cannot be checked automatically (no package URL, exact version or CPE).",
+    notified: "{{count}} notified",
   },
   mapping: {
     title: "Coverage", subtitle: "How implementing one framework covers another.", summary: "{{covered}} of {{total}} covered ({{direct}} directly)",

@@ -2,12 +2,15 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 import { hash, verify } from "@node-rs/argon2";
-import { SYSTEM_ACTOR, SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@fathom/core";
+import { SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@fathom/core";
 import { KyselyMigrationRunner, KyselyStore } from "@fathom/db";
 import { createNodeDb } from "@fathom/db/node";
 import { DemoConnector, connectGateway } from "@fathom/connector-sdk";
 import { ALL_MODULES, createIsmsKernel, seedDemo } from "@fathom/registry";
-import { DemoVulnFeed, OsvFeed } from "@fathom/module-vulnerabilities/feeds";
+import { CombinedFeed, DemoVulnFeed, NvdFeed, OsvFeed } from "@fathom/module-vulnerabilities/feeds";
+import { ArchlensSource, DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
+import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
+import { ServerNotifier } from "./notify.js";
 import type { ServerConfig } from "./config.js";
 
 export const argon2Hasher: PasswordHasher = {
@@ -37,7 +40,13 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     const applied = await migrator.applied("core");
     if (!applied.length) throw new Error("Database not migrated and AUTO_MIGRATE=false");
   }
-  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services: { ...vulnServices(cfg), brandingDefaults: cfg.branding } });
+  const services: Record<string, unknown> = { ...vulnServices(cfg), brandingDefaults: cfg.branding };
+  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services });
+  const notifier = new ServerNotifier(cfg.notify, {
+    publicUrl: cfg.publicUrl,
+    productName: async () => (await kernel.invoke<{ name?: string }>("branding.get", {}, null).catch(() => null))?.name ?? "Fathom",
+  });
+  if (notifier.channels.length) services.notifier = notifier;
   if (cfg.seedDemo && (await store.table("app_user").count()) === 0) {
     log("Seeding demo data (Demo Audiometrics ApS)…");
     await seedDemo(kernel, { passwordHasher: argon2Hasher });
@@ -55,17 +64,21 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     };
     await attach();
   }
-  // CVE watch: periodic check when the module is enabled and a feed is configured
+  // CVE watch: periodic round (refresh components from archlens, check, notify) when the module
+  // is enabled and a feed is configured. The first round runs shortly after start.
   let vulnTimer: NodeJS.Timeout | null = null;
   if (cfg.vulnFeed !== "off") {
-    vulnTimer = setInterval(() => {
+    const round = () => {
       if (!kernel.isEnabled("vulnerabilities")) return;
-      kernel
-        .invoke<{ checked: number; created: number; resolved: number }>("vulns.check", {}, SYSTEM_ACTOR)
-        .then((r) => log(`CVE watch: checked ${r.checked} components, ${r.created} new, ${r.resolved} resolved`))
-        .catch((e: Error) => log(`CVE watch check failed: ${e.message}`));
-    }, cfg.vulnCheckIntervalSec * 1000);
+      runVulnerabilityWatch(kernel)
+        .then(({ sync, check: r }) =>
+          log(`CVE watch: ${sync ? `${sync.created} new and ${sync.updated} changed components from archlens${sync.errors.length ? ` (${sync.errors.join("; ")})` : ""}; ` : ""}checked ${r.checked}, ${r.created} new, ${r.resolved} resolved, ${r.notified} notified${"notifyError" in r ? ` (notification failed: ${String(r.notifyError)})` : ""}`),
+        )
+        .catch((e: Error) => log(`CVE watch failed: ${e.message}`));
+    };
+    vulnTimer = setInterval(round, cfg.vulnCheckIntervalSec * 1000);
     vulnTimer.unref();
+    if (cfg.archlens) setTimeout(round, 60_000).unref();
   }
   return {
     kernel,
@@ -78,7 +91,10 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
 }
 
 function vulnServices(cfg: ServerConfig): Record<string, unknown> {
-  if (cfg.vulnFeed === "osv") return { vulnFeed: new OsvFeed() };
-  if (cfg.vulnFeed === "demo") return { vulnFeed: new DemoVulnFeed() };
-  return {};
+  const out: Record<string, unknown> = {};
+  if (cfg.vulnFeed === "osv") out.vulnFeed = cfg.vulnNvd ? new CombinedFeed([new OsvFeed(), new NvdFeed({ apiKey: cfg.nvdApiKey })]) : new OsvFeed();
+  if (cfg.vulnFeed === "demo") out.vulnFeed = new DemoVulnFeed();
+  if (cfg.archlens) out.sbomSource = new ArchlensSource(cfg.archlens);
+  else if (cfg.vulnFeed === "demo" && cfg.seedDemo) out.sbomSource = new DemoSbomSource();
+  return out;
 }

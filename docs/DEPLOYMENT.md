@@ -53,8 +53,11 @@ Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminatin
 | `REFRESH_INTERVAL_SEC`                                | `900`                      | Reference refresh interval                        |
 | `VULN_FEED`                                           | `osv`                      | CVE watch feed: `osv`, `demo`, `off`              |
 | `VULN_CHECK_INTERVAL_SEC`                             | `86400`                    | CVE check interval (minimum 3600)                 |
+| `ARCHLENS_URL`, `ARCHLENS_TOKEN`                      | —                          | Take the component inventory from archlens        |
+| `NOTIFY_WEBHOOK_URL`, `SMTP_URL`                      | —                          | Where notifications about new findings go         |
 | `PUBLIC_URL`                                          | —                          | External URL users open; required for SSO         |
 
+The CVE watch variables (archlens, NVD, webhook and e-mail) are described in [CVE watch](VULNERABILITIES.md).
 Single sign-on (`OIDC_*`) and branding (`BRAND_*`) variables are listed in [Authentication](AUTHENTICATION.md) and
 [White-labelling](WHITE-LABELLING.md).
 

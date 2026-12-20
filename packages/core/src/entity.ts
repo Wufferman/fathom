@@ -28,6 +28,12 @@ export interface FieldDef {
   default?: unknown;
   min?: number;
   max?: number;
+  /**
+   * Name of the migration that added this field to an existing module (e.g. "0002_cra"). Fields
+   * without it are part of the module's first table; fields with it are added by `addColumn`, so
+   * installations that already have the table get the column too.
+   */
+  addedIn?: string;
 }
 
 export interface EntityDef {
@@ -48,7 +54,7 @@ export interface EntityDef {
   /** Extra validation; throw AppError to reject. */
   validate?(row: Record<string, unknown>, ctx: OpContext): Promise<void> | void;
   /** Extra columns computed but not user-editable. */
-  computedColumns?: { name: string; type: ColumnType; label: string; list?: boolean }[];
+  computedColumns?: { name: string; type: ColumnType; label: string; list?: boolean; addedIn?: string }[];
 }
 
 const columnTypeFor = (f: FieldDef): ColumnType => {
@@ -71,18 +77,31 @@ const columnTypeFor = (f: FieldDef): ColumnType => {
   }
 };
 
+const entityColumns = (def: EntityDef) => [
+  ...def.fields.map((f) => ({ name: f.name, type: columnTypeFor(f), nullable: true, addedIn: f.addedIn })),
+  ...(def.computedColumns ?? []).map((c) => ({ name: c.name, type: c.type, nullable: true, addedIn: c.addedIn })),
+];
+
+/** The entity's first table: every column not marked `addedIn`. */
 export function entityTable(def: EntityDef): TableSpec {
-  return {
-    name: def.table,
-    columns: [
-      ...def.fields.map((f) => ({ name: f.name, type: columnTypeFor(f), nullable: true })),
-      ...(def.computedColumns ?? []).map((c) => ({ name: c.name, type: c.type, nullable: true })),
-    ],
-  };
+  return { name: def.table, columns: entityColumns(def).filter((c) => !c.addedIn).map(({ addedIn: _a, ...c }) => c) };
 }
 
 export function entityMigration(name: string, defs: EntityDef[]): Migration {
   return { name, ops: defs.map((d) => ({ op: "createTable" as const, table: entityTable(d) })) };
+}
+
+/** `addColumn` migrations for fields marked `addedIn`, one per migration name, in name order. */
+export function entityColumnMigrations(defs: EntityDef[]): Migration[] {
+  const byName = new Map<string, Migration>();
+  for (const d of defs)
+    for (const { addedIn, ...column } of entityColumns(d)) {
+      if (!addedIn) continue;
+      const m = byName.get(addedIn) ?? { name: addedIn, ops: [] };
+      m.ops.push({ op: "addColumn", table: d.table, column });
+      byName.set(addedIn, m);
+    }
+  return [...byName.values()];
 }
 
 export function fieldSchema(f: FieldDef): z.ZodType {
@@ -224,7 +243,10 @@ export function defineEntityModule(o: EntityModuleOptions): ModuleManifest & { e
   return {
     ...rest,
     entities,
-    migrations: [entityMigration(`0001_${o.id.replace(/-/g, "_")}`, entities), ...(extraMigrations ?? [])],
+    migrations: [
+      entityMigration(`0001_${o.id.replace(/-/g, "_")}`, entities),
+      ...[...entityColumnMigrations(entities), ...(extraMigrations ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    ],
     permissions: [
       { id: `${area}.read`, description: `View ${o.displayName}` },
       { id: `${area}.write`, description: `Edit ${o.displayName}` },

@@ -116,8 +116,12 @@ test("CVE watch shows known-exploited findings and re-checks against the demo fe
   await expect(page.getByRole("heading", { name: "CVE watch" })).toBeVisible();
   await expect(page.getByText("CVE-2021-44228 in org.apache.logging.log4j:log4j-core").first()).toBeVisible();
   await expect(page.getByText("KEV").first()).toBeVisible();
+  await expect(page.getByText("Components are kept up to date from archlens (demo landscape)")).toBeVisible();
   await page.getByRole("button", { name: "Check now" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "6 checked" })).toBeVisible();
+  // The demo architecture source adds the services' components first, then everything is checked.
+  await expect(page.getByText("4 new and 0 changed components from archlens (demo landscape)")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "10 checked" })).toBeVisible();
+  await expect(page.getByText("CVE-2024-10979 in postgres 16.2").first()).toBeVisible();
   await page.getByText("CVE-2021-44228 in org.apache.logging.log4j:log4j-core").first().click();
   await expect(page.getByText("Actively exploited (CISA KEV)")).toBeVisible();
   await expect(page.getByText("Fixed in 2.17.1")).toBeVisible();

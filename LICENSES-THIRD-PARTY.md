@@ -11,7 +11,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | License | Packages |
 | --- | --- |
 | MIT | 368 |
-| MIT-0 | 2 |
+| MIT-0 | 3 |
 | Unlicense | 2 |
 | Unknown | 1 |
 | MIT/X11 | 1 |
@@ -306,6 +306,7 @@ No copyleft (GPL/AGPL) package is used under a copyleft-only license. MPL-2.0 co
 | nanoid | 3.3.20 | MIT |  |
 | napi-build-utils | 2.0.0 | MIT |  |
 | node-abi | 3.104.0 | MIT |  |
+| nodemailer | 7.0.13 | MIT-0 |  |
 | normalize-path | 3.0.0 | MIT |  |
 | oauth4webapi | 3.8.9 | MIT |  |
 | object-inspect | 1.14.0 | MIT |  |

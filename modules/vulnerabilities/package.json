@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./feeds": "./src/feeds.ts",
+    "./sources": "./src/sources.ts",
     "./ui": "./src/ui.tsx"
   },
   "scripts": {

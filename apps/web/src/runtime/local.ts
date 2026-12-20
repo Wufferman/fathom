@@ -3,6 +3,7 @@ import { ApiError, AppError, SchemaRegistry, StaticConnectorHub, actorFromUser, 
 import { DemoConnector } from "@fathom/connector-sdk";
 import { openBrowserStorage, type BrowserStorage } from "@fathom/storage-browser";
 import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
+import { DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
 import { ALL_MODULES, DEMO_ADMIN_ID, createIsmsKernel, seedDemo } from "@fathom/registry";
 
 const DB_NAME = "fathom-demo";
@@ -32,7 +33,7 @@ export class LocalApiClient implements ApiClient {
       if (!r.ok) throw new Error(`Sample file ${file} not found`);
       return r.blob();
     });
-    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]), services: { vulnFeed: new DemoVulnFeed(), brandingDefaults: buildBranding() } });
+    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]), services: { vulnFeed: new DemoVulnFeed(), sbomSource: new DemoSbomSource(), brandingDefaults: buildBranding() } });
     if (!storage.restored) {
       onProgress("Creating demo data for “Demo Audiometrics ApS”…");
       await seedDemo(kernel);

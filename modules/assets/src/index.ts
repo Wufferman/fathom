@@ -17,6 +17,7 @@ export const assetEntity: EntityDef = {
     { name: "location", type: "text", label: "Location / system", minExperience: "standard" },
     { name: "description", type: "longtext", label: "Description" },
     { name: "next_review_at", type: "date", label: "Next review", minExperience: "expert" },
+    { name: "external_ref", type: "text", label: "Source reference", help: "Set by an integration (e.g. archlens); leave as is.", minExperience: "expert", addedIn: "0002_external_ref" },
   ],
 };
 
