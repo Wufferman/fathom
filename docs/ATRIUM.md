@@ -4,6 +4,12 @@
 together: one sign-in, one navigation, one notification centre and one MCP endpoint for AI clients. Fathom can be
 one of them. Everything below stays off unless `ATRIUM_URL` is set; without it Fathom behaves as before.
 
+## Trying it with Docker Compose
+
+[`examples/atrium-stack`](../examples/atrium-stack/README.md) runs Atrium, Fathom and archlens together:
+`./setup.sh`, then `docker compose up -d`, and open http://atrium.localhost:8080. Fathom and archlens join by
+themselves; approve them in Atrium and give yourself roles. It also shows sign-in through your own identity provider.
+
 ## Connecting
 
 1. In Atrium, an administrator creates a connect token for the system id `fathom` (Systems → Connect tokens).
