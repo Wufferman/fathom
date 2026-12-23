@@ -8,11 +8,11 @@
   "dependencies": {
     "@fathom/core": "workspace:*",
     "@fathom/module-sdk": "workspace:*",
-    "@tanstack/react-query": "^5.90.0",
+    "@tanstack/react-query": "^5.108.9",
     "react-i18next": "^16.0.0",
     "i18next": "^25.0.0",
     "wouter": "^3.7.0"
   },
   "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
-  "devDependencies": { "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "react": "^19.0.0", "react-dom": "^19.0.0" }
+  "devDependencies": { "@types/react": "^19.3.4", "@types/react-dom": "^19.0.0", "react": "^19.0.0", "react-dom": "^19.0.0" }
 }
