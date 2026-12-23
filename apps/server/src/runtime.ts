@@ -11,6 +11,7 @@ import { CombinedFeed, DemoVulnFeed, NvdFeed, OsvFeed } from "@fathom/module-vul
 import { ArchlensSource, DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
 import { ServerNotifier } from "./notify.js";
+import { FanOutNotifier, atriumServices } from "./atrium.js";
 import type { ServerConfig } from "./config.js";
 
 export const argon2Hasher: PasswordHasher = {
@@ -40,13 +41,17 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     const applied = await migrator.applied("core");
     if (!applied.length) throw new Error("Database not migrated and AUTO_MIGRATE=false");
   }
+  const fromAtrium = atriumServices(cfg);
   const services: Record<string, unknown> = { ...vulnServices(cfg), brandingDefaults: cfg.branding };
+  if (fromAtrium.events) services.events = fromAtrium.events;
+  if (fromAtrium.sbomSource && !services.sbomSource) services.sbomSource = fromAtrium.sbomSource;
   const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services });
   const notifier = new ServerNotifier(cfg.notify, {
     publicUrl: cfg.publicUrl,
     productName: async () => (await kernel.invoke<{ name?: string }>("branding.get", {}, null).catch(() => null))?.name ?? "Fathom",
   });
-  if (notifier.channels.length) services.notifier = notifier;
+  const notifiers = [...(notifier.channels.length ? [notifier] : []), ...(fromAtrium.notifier ? [fromAtrium.notifier] : [])];
+  if (notifiers.length) services.notifier = notifiers.length === 1 ? notifiers[0] : new FanOutNotifier(notifiers);
   if (cfg.seedDemo && (await store.table("app_user").count()) === 0) {
     log("Seeding demo data (Demo Audiometrics ApS)…");
     await seedDemo(kernel, { passwordHasher: argon2Hasher });
@@ -78,7 +83,7 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
     };
     vulnTimer = setInterval(round, cfg.vulnCheckIntervalSec * 1000);
     vulnTimer.unref();
-    if (cfg.archlens) setTimeout(round, 60_000).unref();
+    if (services.sbomSource && !(services.sbomSource instanceof DemoSbomSource)) setTimeout(round, 60_000).unref();
   }
   return {
     kernel,

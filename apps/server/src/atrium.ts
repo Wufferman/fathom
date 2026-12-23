@@ -1,0 +1,261 @@
+/**
+ * Fathom as part of Atrium, the parent application (https://github.com/wufferman/atrium). Everything here is off unless
+ * ATRIUM_URL is set; see docs/ATRIUM.md.
+ *
+ * - /.well-known/atrium.json describes Fathom; /.well-known/atrium-confirm proves it consents to that one Atrium.
+ * - Sign-in, inventory (inventory.sbom@1), notifications (notify@1) and events use ATRIUM_CLIENT_SECRET.
+ * - /mcp offers Fathom's read operations to AI clients through Atrium's MCP gateway, as the person asking.
+ */
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import {
+  AtriumTokenError,
+  atriumClient,
+  confirmPath,
+  confirmResponse,
+  defineManifest,
+  manifestPath,
+  manifestResponse,
+  mcpServer,
+  registerWithAtrium,
+  verifyAtriumEvent,
+  verifyAtriumToken,
+  type Manifest,
+  type McpTool,
+} from "@atrium/sdk";
+import { ROLES, actorFromUser, can, type Actor, type EventSink, type Kernel, type Notification, type Notifier, type OpDef, type Role, type UserRow } from "@fathom/core";
+import type { SbomSource, SourcedSbom } from "@fathom/module-vulnerabilities/sources";
+import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
+import type { ServerConfig } from "./config.js";
+
+export const SYSTEM_ID = "fathom";
+
+/** Atrium role ids use "-" where Fathom's use "_" (isms_manager is "isms-manager" in Atrium). */
+export const atriumRole = (r: Role) => r.replace(/_/g, "-");
+export const fathomRole = (r: string): Role | undefined => ROLES.find((x) => atriumRole(x) === r);
+const VERSION = process.env.APP_VERSION ?? "0.1.0";
+
+const ROLE_LABELS: Record<Role, { en: string; da: string }> = {
+  admin: { en: "Administrator", da: "Administrator" },
+  isms_manager: { en: "ISMS manager", da: "ISMS-ansvarlig" },
+  contributor: { en: "Contributor", da: "Bidragyder" },
+  auditor: { en: "Auditor", da: "Auditor" },
+  viewer: { en: "Viewer", da: "Læser" },
+};
+
+/** What Fathom tells Atrium about itself. */
+export function fathomManifest(cfg: ServerConfig): Manifest {
+  if (!cfg.publicUrl) throw new Error("ATRIUM_URL needs PUBLIC_URL as well: the URL people reach Fathom at, e.g. https://fathom.example.com");
+  return defineManifest({
+    atrium: 1,
+    id: SYSTEM_ID,
+    name: "Fathom",
+    version: VERSION,
+    description: "Information security management (ISO 27001, NIS2): risks, controls, documents, audits and a watch for vulnerable software.",
+    baseUrl: cfg.publicUrl,
+    icon: "/favicon.svg",
+    docs: "https://github.com/wufferman/fathom",
+    roles: ROLES.map((id) => ({ id: atriumRole(id), label: ROLE_LABELS[id] })),
+    ui: {
+      embed: "iframe",
+      nav: [
+        { label: { en: "Overview", da: "Overblik" }, path: "/", icon: "gauge" },
+        { label: { en: "Risks", da: "Risici" }, path: "/risks", icon: "alert-triangle" },
+        { label: { en: "Vulnerabilities", da: "Sårbarheder" }, path: "/vulnerabilities", icon: "shield" },
+        { label: { en: "Documents", da: "Dokumenter" }, path: "/documents", icon: "file-text" },
+        { label: { en: "Tasks", da: "Opgaver" }, path: "/tasks", icon: "check-square" },
+      ],
+      settingsPath: "/admin/modules",
+    },
+    auth: { oidc: { redirectUris: ["/api/auth/oidc/callback"], roleClaim: "roles" } },
+    requires: [
+      { capability: "inventory.sbom@1", optional: true, description: "The software in use, for the vulnerability watch (when ARCHLENS_URL is not set)." },
+      { capability: "notify@1", optional: true, description: "Tells people about new and known-exploited vulnerabilities." },
+    ],
+    events: {
+      emits: ["fathom.cve.matched@1"],
+      subscribes: ["archlens.landscape.changed@1"],
+      endpoint: "/api/atrium/events",
+    },
+    mcp: { url: "/mcp", description: "Read Fathom's ISMS: risks, controls, documents, tasks, audits and vulnerabilities." },
+    health: "/healthz",
+  });
+}
+
+// ------------------------------------------------------------------------------------------------- services
+
+/** Inventory from every system that provides inventory.sbom@1, one SBOM per provider. */
+class AtriumSbomSource implements SbomSource {
+  readonly id = "atrium";
+  readonly name = "Atrium (inventory.sbom@1)";
+  readonly url = null;
+  constructor(private readonly client: ReturnType<typeof atriumClient>) {}
+  async fetch(): Promise<{ sboms: SourcedSbom[]; errors: string[] }> {
+    const sboms: SourcedSbom[] = [];
+    const errors: string[] = [];
+    for (const p of await this.client.providers("inventory.sbom@1")) {
+      try {
+        const res = await this.client.call("inventory.sbom@1", { provider: p.id, init: { signal: AbortSignal.timeout(120_000) } });
+        if (!res.ok) throw new Error(`answered ${res.status}`);
+        sboms.push({ id: p.id, name: p.name, sbom: await res.json() });
+      } catch (e) {
+        errors.push(`${p.name}: ${(e as Error).message}`);
+      }
+    }
+    return { sboms, errors };
+  }
+}
+
+const SEVERITY = { info: "info", warning: "high", critical: "critical" } as const;
+
+/** Sends Fathom's notifications to Atrium (notify@1), which delivers them to its notification centre and channels. */
+class AtriumNotifier implements Notifier {
+  readonly channels = ["atrium"];
+  constructor(private readonly client: ReturnType<typeof atriumClient>) {}
+  async notify(n: Notification): Promise<void> {
+    await this.client.notify({
+      title: n.title.slice(0, 200),
+      body: n.lines.join("\n").slice(0, 4000) || undefined,
+      severity: SEVERITY[n.severity],
+      link: n.href,
+      dedupeKey: `${n.title}|${n.lines.join("|")}`.slice(0, 200),
+    });
+  }
+}
+
+/** Sends to every notifier; fails only when all of them fail. */
+export class FanOutNotifier implements Notifier {
+  readonly channels: string[];
+  constructor(private readonly all: Notifier[]) {
+    this.channels = all.flatMap((n) => n.channels);
+  }
+  async notify(n: Notification): Promise<void> {
+    const r = await Promise.allSettled(this.all.map((x) => x.notify(n)));
+    const failed = r.filter((x): x is PromiseRejectedResult => x.status === "rejected");
+    if (failed.length === r.length && failed.length) throw failed[0]!.reason;
+  }
+}
+
+/**
+ * Kernel services that come from Atrium: events, notifications and (without ARCHLENS_URL) the inventory. Empty unless
+ * ATRIUM_URL and ATRIUM_CLIENT_SECRET are set.
+ */
+export function atriumServices(cfg: ServerConfig, options: { fetch?: typeof fetch } = {}): { events?: EventSink; notifier?: Notifier; sbomSource?: SbomSource } {
+  if (!cfg.atrium.enabled || !cfg.atrium.clientSecret) return {};
+  const client = atriumClient(cfg.atrium, SYSTEM_ID, options);
+  return {
+    events: { emit: async (type, data, o) => void (await client.emit(`${SYSTEM_ID}.${type}@1`, data, o)) },
+    notifier: new AtriumNotifier(client),
+    ...(cfg.archlens ? {} : { sbomSource: new AtriumSbomSource(client) }),
+  };
+}
+
+// ------------------------------------------------------------------------------------------------- MCP
+
+/** Read operations that are not for AI clients: secrets, whole-database exports, session plumbing. */
+const NOT_TOOLS = new Set(["auth.me", "backup.export", "ops.list", "branding.get", "auditLog.verify"]);
+
+/** Fathom's read operations as MCP tools (`risk.list` → `risk_list`), limited to what the person may read. */
+export function mcpTools(kernel: Kernel, actor: Actor): McpTool<Actor>[] {
+  const tools: McpTool<Actor>[] = [];
+  for (const op of kernel.ops.values() as Iterable<OpDef>) {
+    if (op.method !== "GET" || op.mutates || NOT_TOOLS.has(op.name) || op.permission === null) continue;
+    if (op.module && !kernel.isEnabled(op.module)) continue;
+    if (op.permission && !can(actor, op.permission)) continue;
+    let schema: Record<string, unknown> = { type: "object" };
+    try {
+      schema = z.toJSONSchema(op.input as z.ZodType, { unrepresentable: "any" }) as Record<string, unknown>;
+    } catch {
+      /* keep the open schema */
+    }
+    const { $schema: _drop, ...inputSchema } = schema;
+    tools.push({
+      name: op.name.replace(/\./g, "_"),
+      description: `${op.summary ?? op.name} (Fathom operation ${op.name}, GET /api${op.path}).`,
+      inputSchema: { ...(inputSchema as object), type: "object" } as McpTool<Actor>["inputSchema"],
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      call: async (args, who) => JSON.stringify(await kernel.invoke(op.name, args, who)),
+    });
+  }
+  return tools;
+}
+
+// ------------------------------------------------------------------------------------------------- routes
+
+export async function registerAtrium(app: FastifyInstance, kernel: Kernel, cfg: ServerConfig, options: { jwks?: Parameters<typeof verifyAtriumToken>[2]["jwks"] } = {}) {
+  const manifest = fathomManifest(cfg);
+
+  app.get(manifestPath, async (_req, reply) => {
+    const r = manifestResponse(manifest);
+    return reply.code(r.status).headers(r.headers).send(r.body);
+  });
+  app.post(confirmPath, { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const r = await confirmResponse(cfg.atrium, manifest, req.body);
+    return reply.code(r.status).headers(r.headers).send(r.body);
+  });
+
+  // MCP, called by Atrium's gateway on behalf of a person: their Fathom account (by e-mail), with the roles Atrium
+  // gives them in Fathom. People without a Fathom account sign in once through Atrium first.
+  const mcp = mcpServer<Actor>({
+    name: "fathom",
+    version: VERSION,
+    instructions: "Fathom is an ISMS. Tools read risks, controls, documents, tasks, audits and vulnerabilities; they never change anything.",
+    tools: (actor) => mcpTools(kernel, actor),
+  });
+  app.get("/mcp", async (_req, reply) => reply.code(405).header("allow", "POST").send({ error: { code: "method_not_allowed", message: "Use POST (Streamable HTTP, JSON responses)" } }));
+  app.post("/mcp", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const unauthorized = (message: string) => reply.code(401).header("www-authenticate", 'Bearer error="invalid_token"').send({ error: { code: "unauthenticated", message } });
+    const bearer = /^Bearer (.+)$/i.exec(String(req.headers.authorization ?? ""))?.[1];
+    if (!bearer) return unauthorized("A bearer token from Atrium is required");
+    let person: { email?: string; roles: string[] } | undefined;
+    try {
+      person = (await verifyAtriumToken(cfg.atrium, bearer, { systemId: SYSTEM_ID, scope: "mcp", jwks: options.jwks })).person;
+    } catch (e) {
+      if (e instanceof AtriumTokenError) return unauthorized(e.message);
+      throw e;
+    }
+    if (!person?.email) return reply.code(403).send({ error: { code: "no_person", message: "Fathom's tools run as a person; this token is not on anyone's behalf" } });
+    const u = await kernel.store.table<UserRow>("app_user").find({ email: person.email.toLowerCase() });
+    if (!u || !u.active) return reply.code(403).send({ error: { code: "no_account", message: "No active Fathom account for this person. Open Fathom in Atrium once to create it." } });
+    const roles = person.roles.map(fathomRole).filter((r): r is Role => !!r);
+    if (!roles.length) return reply.code(403).send({ error: { code: "no_role", message: "This person has no role in Fathom" } });
+    const r = await mcp.handle(req.body, { ...actorFromUser(u), roles });
+    return reply.code(r.status).headers(r.headers).send(r.body);
+  });
+
+  // Events from Atrium. A changed architecture landscape refreshes the inventory and checks it (at most every 5 minutes).
+  let pending: NodeJS.Timeout | null = null;
+  let lastRound = 0;
+  const watchSoon = () => {
+    if (pending || !kernel.service("sbomSource") || !kernel.service("vulnFeed") || !kernel.isEnabled("vulnerabilities")) return;
+    const wait = Math.max(30_000, lastRound + 5 * 60_000 - Date.now());
+    pending = setTimeout(() => {
+      pending = null;
+      lastRound = Date.now();
+      runVulnerabilityWatch(kernel).catch((e: Error) => app.log.warn(`CVE watch after an architecture change failed: ${e.message}`));
+    }, wait);
+    pending.unref();
+  };
+  app.addHook("onClose", async () => {
+    if (pending) clearTimeout(pending);
+  });
+  await app.register(async (scope) => {
+    scope.addContentTypeParser("application/json", { parseAs: "string" }, (_req, body, done) => done(null, body));
+    scope.addContentTypeParser("application/cloudevents+json", { parseAs: "string" }, (_req, body, done) => done(null, body));
+    scope.post("/api/atrium/events", async (req, reply) => {
+      let event: { id: string; type: string };
+      try {
+        event = await verifyAtriumEvent(cfg.atrium, { authorization: req.headers.authorization, body: String(req.body ?? "") }, { systemId: SYSTEM_ID, jwks: options.jwks });
+      } catch (e) {
+        if (e instanceof AtriumTokenError) return reply.code(401).send({ error: { code: "unauthenticated", message: e.message } });
+        throw e;
+      }
+      if (event.type === "archlens.landscape.changed@1") watchSoon();
+      return { ok: true };
+    });
+  });
+
+  app.addHook("onListen", async () => {
+    if (cfg.atrium.connectToken) void registerWithAtrium(cfg.atrium, manifest, { log: (m) => app.log.info(`[atrium] ${m}`) });
+  });
+}

@@ -20,3 +20,12 @@ export interface Notifier {
   readonly channels: string[];
   notify(n: Notification): Promise<void>;
 }
+
+/**
+ * Where modules report things that happened, for other systems to react to (kernel service "events"). The runtime
+ * provides it when the installation is connected to a parent application such as Atrium; modules must tolerate its
+ * absence. `type` is the module's own short name for the event, such as "cve.matched".
+ */
+export interface EventSink {
+  emit(type: string, data: Record<string, unknown>, options?: { subject?: string; id?: string }): Promise<void>;
+}

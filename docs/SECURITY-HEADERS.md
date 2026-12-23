@@ -40,3 +40,6 @@ Accepted:
 
 The in-browser demo on GitHub Pages cannot set response headers; it is a static, data-in-your-browser demo with no
 server-side secrets.
+
+With `ATRIUM_URL` set ([ATRIUM.md](ATRIUM.md)), `frame-ancestors` is `'self' <Atrium's origin>` and `X-Frame-Options`
+is not sent, because it cannot allow another origin and browsers ignore it when `frame-ancestors` is present.

@@ -1,0 +1,173 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
+import { createHash } from "node:crypto";
+import { confirmProof, connectTokenHash } from "@atrium/sdk";
+import { buildApp } from "../src/app.js";
+import { createRuntime } from "../src/runtime.js";
+import { readConfig } from "../src/config.js";
+import { FanOutNotifier, atriumServices } from "../src/atrium.js";
+
+const ATRIUM = "https://atrium.example.com";
+const CONNECT = "atr_con_test-token-for-fathom";
+const env = {
+  DB_URL: "sqlite::memory:",
+  PUBLIC_URL: "https://fathom.example.com",
+  VULN_FEED: "off",
+  ATRIUM_URL: ATRIUM,
+  ATRIUM_CONNECT_TOKEN: CONNECT,
+  ATRIUM_CLIENT_SECRET: "client-secret",
+};
+
+describe("without ATRIUM_URL", () => {
+  it("serves nothing for Atrium and keeps refusing to be framed", async () => {
+    const cfg = readConfig({ DB_URL: "sqlite::memory:", VULN_FEED: "off" });
+    expect(cfg.atrium.enabled).toBe(false);
+    expect(cfg.oidc).toBeNull();
+    expect(atriumServices(cfg)).toEqual({});
+    const rt = await createRuntime(cfg, () => undefined);
+    const app = await buildApp(rt.kernel, cfg);
+    const health = await app.inject({ url: "/healthz" });
+    expect(health.headers["x-frame-options"]).toBe("DENY");
+    expect(health.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect((await app.inject({ url: "/.well-known/atrium.json" })).statusCode).toBe(404);
+    expect((await app.inject({ method: "POST", url: "/mcp", payload: {} })).statusCode).toBe(404);
+    await app.close();
+    await rt.close();
+  });
+});
+
+describe("with ATRIUM_URL", () => {
+  let app: FastifyInstance;
+  let close: () => Promise<void>;
+  let key: CryptoKey;
+  const kid = "k1";
+
+  const token = async (claims: Record<string, unknown>, typ = "at+jwt") =>
+    new SignJWT(claims)
+      .setProtectedHeader({ alg: "RS256", typ, kid })
+      .setIssuer(`${ATRIUM}/oidc`)
+      .setAudience("fathom")
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(key);
+  const mcp = async (bearer: string | null, body: unknown) =>
+    app.inject({ method: "POST", url: "/mcp", headers: bearer ? { authorization: `Bearer ${bearer}` } : {}, payload: body as object });
+  const personToken = (email: string, roles: string[]) =>
+    token({ sub: "u-1", client_id: "atrium-mcp", act: { sub: "atrium-mcp" }, scope: "mcp", cap: "mcp", email, roles });
+
+  beforeAll(async () => {
+    const pair = await generateKeyPair("RS256");
+    key = pair.privateKey as CryptoKey;
+    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid, alg: "RS256", use: "sig" }] });
+    const cfg = readConfig(env);
+    const rt = await createRuntime(cfg, () => undefined);
+    close = rt.close;
+    app = await buildApp(rt.kernel, cfg, { atrium: { jwks } });
+    await app.inject({ method: "POST", url: "/api/setup/bootstrap", payload: { email: "admin@example.com", displayName: "Admin", password: "correct horse battery", orgName: "ACME" } });
+  }, 60000);
+  afterAll(async () => {
+    await app.close();
+    await close();
+  });
+
+  it("serves a valid manifest", async () => {
+    const r = await app.inject({ url: "/.well-known/atrium.json" });
+    expect(r.statusCode).toBe(200);
+    const m = r.json();
+    expect(m).toMatchObject({ atrium: 1, id: "fathom", baseUrl: "https://fathom.example.com", health: "/healthz", mcp: { url: "/mcp" } });
+    expect(m.roles.map((x: { id: string }) => x.id)).toEqual(["admin", "isms-manager", "contributor", "auditor", "viewer"]);
+    expect(m.events.emits).toEqual(["fathom.cve.matched@1"]);
+  });
+
+  it("lets only Atrium frame its pages", async () => {
+    const r = await app.inject({ url: "/healthz" });
+    expect(r.headers["x-frame-options"]).toBeUndefined();
+    expect(r.headers["content-security-policy"]).toContain(`frame-ancestors 'self' ${ATRIUM}`);
+  });
+
+  it("signs in through Atrium unless another issuer is set", () => {
+    const cfg = readConfig(env);
+    expect(cfg.oidc).toMatchObject({ issuer: `${ATRIUM}/oidc`, clientId: "fathom", roleClaim: "roles", tokenAuth: "client_secret_basic", autoProvision: true });
+    expect(cfg.oidc!.roleMap["isms-manager"]).toEqual(["isms_manager"]);
+    expect(() => readConfig({ ...env, PUBLIC_URL: undefined })).toThrow(/PUBLIC_URL/);
+  });
+
+  it("answers the connect challenge for its own Atrium only", async () => {
+    const challenge = { atrium: ATRIUM, system: "fathom", nonce: "0123456789abcdef0123" };
+    const ok = await app.inject({ method: "POST", url: "/.well-known/atrium-confirm", payload: challenge });
+    expect(ok.json().proof).toBe(await confirmProof(await connectTokenHash(CONNECT), challenge));
+    const other = await app.inject({ method: "POST", url: "/.well-known/atrium-confirm", payload: { ...challenge, atrium: "https://evil.example.com" } });
+    expect(other.statusCode).toBe(403);
+  });
+
+  it("offers read-only MCP tools as the person, limited by their Fathom roles", async () => {
+    expect((await mcp(null, { jsonrpc: "2.0", id: 1, method: "tools/list" })).statusCode).toBe(401);
+    expect((await mcp(await token({ sub: "x", client_id: "x", scope: "search", cap: "search@1" }), { jsonrpc: "2.0", id: 1, method: "tools/list" })).statusCode).toBe(401);
+    expect((await mcp(await personToken("nobody@example.com", ["viewer"]), { jsonrpc: "2.0", id: 1, method: "tools/list" })).statusCode).toBe(403);
+
+    const list = await mcp(await personToken("admin@example.com", ["viewer"]), { jsonrpc: "2.0", id: 1, method: "tools/list" });
+    const tools = list.json().result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+    const names = tools.map((t) => t.name);
+    expect(names).toContain("risk_list");
+    expect(names).not.toContain("backup_export");
+    expect(names).not.toContain("auditLog_list"); // admin.audit: not for a viewer
+    expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+
+    const call = await mcp(await personToken("admin@example.com", ["viewer"]), { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "risk_list", arguments: {} } });
+    const result = call.json().result;
+    expect(result.isError).toBeUndefined();
+    expect(Array.isArray(JSON.parse(result.content[0].text).items ?? JSON.parse(result.content[0].text))).toBe(true);
+  });
+
+  it("accepts only events Atrium signed", async () => {
+    const event = JSON.stringify({ specversion: "1.0", id: "e1", type: "archlens.landscape.changed@1", source: "archlens", data: { landscape: "l1" } });
+    const sig = await token(
+      { sub: "archlens", event_id: "e1", event_type: "archlens.landscape.changed@1", body_sha256: createHash("sha256").update(event).digest("base64url") },
+      "atrium-event+jwt",
+    );
+    const ok = await app.inject({ method: "POST", url: "/api/atrium/events", headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" }, payload: event });
+    expect(ok.statusCode).toBe(200);
+    const tampered = await app.inject({ method: "POST", url: "/api/atrium/events", headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" }, payload: event.replace("l1", "l2") });
+    expect(tampered.statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: "/api/atrium/events", payload: event, headers: { "content-type": "application/json" } })).statusCode).toBe(401);
+  });
+});
+
+describe("services from Atrium", () => {
+  it("takes the inventory from every provider, and sends notifications and events to Atrium", async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    const fake = (async (input: URL | string, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/api/broker/providers")) return json({ providers: [{ id: "archlens", name: "archlens", baseUrl: "https://arch.example.com", href: "/api/atrium/sbom", scope: "inventory:read" }] });
+      if (url.endsWith("/api/broker/token")) return json({ access_token: "t", expires_in: 300, provider: { id: "archlens", name: "archlens", baseUrl: "https://arch.example.com", href: "/api/atrium/sbom", scope: "inventory:read" } });
+      if (url === "https://arch.example.com/api/atrium/sbom") return json({ bomFormat: "CycloneDX", specVersion: "1.6", components: [{ type: "library", name: "openssl", version: "3.0.1" }] });
+      if (url.endsWith("/api/capabilities/notify")) return json({ accepted: true, id: "n1" });
+      if (url.endsWith("/api/events")) return json({ id: "ev1" });
+      return new Response("{}", { status: 404 });
+    }) as unknown as typeof fetch;
+    const s = atriumServices(readConfig(env), { fetch: fake });
+    const inv = await s.sbomSource!.fetch();
+    expect(inv.errors).toEqual([]);
+    expect(inv.sboms).toEqual([{ id: "archlens", name: "archlens", sbom: expect.objectContaining({ bomFormat: "CycloneDX" }) }]);
+
+    await s.notifier!.notify({ title: "1 known exploited vulnerability needs action", lines: ["CVE-1 in openssl"], severity: "critical", href: "/vulnerabilities/1" });
+    expect(calls.find((c) => c.url.endsWith("/api/capabilities/notify"))!.body).toMatchObject({ severity: "critical", link: "/vulnerabilities/1", body: "CVE-1 in openssl" });
+
+    await s.events!.emit("cve.matched", { cve: "CVE-1" }, { id: "f1:new", subject: "CVE-1" });
+    expect(calls.find((c) => c.url.endsWith("/api/events"))!.body).toEqual({ type: "fathom.cve.matched@1", data: { cve: "CVE-1" }, id: "f1:new", subject: "CVE-1" });
+
+    expect(atriumServices(readConfig({ ...env, ARCHLENS_URL: "https://arch.example.com" })).sbomSource).toBeUndefined();
+  });
+
+  it("fans out to every notifier and fails only when all fail", async () => {
+    const ok = { channels: ["a"], notify: async () => undefined };
+    const bad = { channels: ["b"], notify: async () => Promise.reject(new Error("down")) };
+    const n = { title: "t", lines: [], severity: "info" as const };
+    await expect(new FanOutNotifier([ok, bad]).notify(n)).resolves.toBeUndefined();
+    await expect(new FanOutNotifier([bad, bad]).notify(n)).rejects.toThrow("down");
+    expect(new FanOutNotifier([ok, bad]).channels).toEqual(["a", "b"]);
+  });
+});

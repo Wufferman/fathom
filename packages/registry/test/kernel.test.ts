@@ -169,7 +169,13 @@ describe("CVE watch with an architecture source (archlens)", () => {
     const demo = await new DemoSbomSource().fetch();
     const sbom = demo.sboms[0]!.sbom as { components: { name: string; version?: string; purl?: string; cpe?: string }[] };
     const source = { id: "archlens", name: "archlens (test)", url: "https://arch.example", fetch: async () => ({ sboms: [{ ...demo.sboms[0]!, sbom: structuredClone(sbom) }], errors: [] as string[] }) };
-    const k = await freshKernel({ vulnFeed: new DemoVulnFeed(), sbomSource: source, notifier: { channels: ["webhook"], notify: async (n: Notification) => void sent.push(n) } });
+    const events: { type: string; data: Record<string, unknown>; options?: { subject?: string; id?: string } }[] = [];
+    const k = await freshKernel({
+      vulnFeed: new DemoVulnFeed(),
+      sbomSource: source,
+      notifier: { channels: ["webhook"], notify: async (n: Notification) => void sent.push(n) },
+      events: { emit: async (type: string, data: Record<string, unknown>, options?: { subject?: string; id?: string }) => void events.push({ type, data, options }) },
+    });
     await seedDemo(k);
     const call = <T = any>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, demoActor);
     const assetsBefore = await k.store.table("asset").count();
@@ -186,11 +192,16 @@ describe("CVE watch with an architecture source (archlens)", () => {
     expect(first.check.notified).toBeGreaterThanOrEqual(2);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.lines.join("\n")).toContain("CVE-2024-10979");
+    // Each match is also reported as an event (for Atrium), once per finding and reason.
+    const pgEvent = events.find((e) => e.data.cve === "CVE-2024-10979")!;
+    expect(pgEvent).toMatchObject({ type: "cve.matched", data: { component: "postgres", version: "16.2", reason: "new" }, options: { subject: "CVE-2024-10979" } });
+    expect(new Set(events.map((e) => e.options?.id)).size).toBe(events.length);
 
     // Nothing changed: nothing new, nobody notified again.
     const again = await runVulnerabilityWatch(k);
     expect(again.sync).toMatchObject({ created: 0, updated: 0, unwatched: 0, assetsCreated: 0 });
     expect(again.check).toMatchObject({ created: 0, notified: 0 });
+    expect(events.filter((e) => e.data.cve === "CVE-2024-10979")).toHaveLength(1);
     expect(sent).toHaveLength(1);
 
     // PostgreSQL upgraded and lodash removed in the code.
