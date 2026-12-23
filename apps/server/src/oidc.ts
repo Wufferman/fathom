@@ -34,7 +34,7 @@ export function registerOidc(app: FastifyInstance, kernel: Kernel, cfg: ServerCo
   let configuration: Promise<oidc.Configuration> | null = null;
   const getConfiguration = () => {
     configuration ??= oidc
-      .discovery(new URL(o.issuer), o.clientId, o.clientSecret ?? undefined, o.clientSecret ? undefined : oidc.None(), o.allowInsecureHttp ? { execute: [oidc.allowInsecureRequests] } : undefined)
+      .discovery(new URL(o.issuer), o.clientId, o.clientSecret ?? undefined, !o.clientSecret ? oidc.None() : o.tokenAuth === "client_secret_basic" ? oidc.ClientSecretBasic(o.clientSecret) : undefined, o.allowInsecureHttp ? { execute: [oidc.allowInsecureRequests] } : undefined)
       .catch((e: unknown) => {
         configuration = null; // retry discovery on the next attempt
         throw e;

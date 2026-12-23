@@ -56,6 +56,7 @@ Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminatin
 | `ARCHLENS_URL`, `ARCHLENS_TOKEN`                      | —                          | Take the component inventory from archlens        |
 | `NOTIFY_WEBHOOK_URL`, `SMTP_URL`                      | —                          | Where notifications about new findings go         |
 | `PUBLIC_URL`                                          | —                          | External URL users open; required for SSO         |
+| `ATRIUM_URL`, `ATRIUM_CONNECT_TOKEN`, `ATRIUM_CLIENT_SECRET` | —            | Join an Atrium ([ATRIUM.md](ATRIUM.md))           |
 
 The CVE watch variables (archlens, NVD, webhook and e-mail) are described in [CVE watch](VULNERABILITIES.md).
 Single sign-on (`OIDC_*`) and branding (`BRAND_*`) variables are listed in [Authentication](AUTHENTICATION.md) and

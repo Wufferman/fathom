@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { brandingInputSchema, logoSchema, parseRoleMap, ROLES, type BrandingDefaults, type Role } from "@fathom/core";
+import { atriumSettings, oidcIssuer, type AtriumSettings } from "@atrium/sdk";
 import { webhookFormatFor, type NotifyConfig } from "./notify.js";
 export interface ServerConfig {
   dbUrl: string;
@@ -32,6 +33,8 @@ export interface ServerConfig {
   oidc: OidcConfig | null;
   /** Installation-wide branding defaults (BRAND_*); administrators can override them unless BRAND_LOCKED=true. */
   branding: BrandingDefaults;
+  /** The parent application Fathom is part of (ATRIUM_URL, ATRIUM_CONNECT_TOKEN, ATRIUM_CLIENT_SECRET); off when unset. */
+  atrium: AtriumSettings;
 }
 
 const LOGO_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
@@ -74,10 +77,12 @@ export interface OidcConfig {
   allowedDomains: string[];
   /** Plain-HTTP issuer, accepted only for localhost (development and tests). */
   allowInsecureHttp: boolean;
+  /** How the client authenticates at the token endpoint (OIDC_TOKEN_AUTH): client_secret_post (default) or client_secret_basic. */
+  tokenAuth: "client_secret_post" | "client_secret_basic";
 }
 
-function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: string | undefined, d: boolean) => boolean): OidcConfig | null {
-  if (!env.OIDC_ISSUER) return null;
+function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: string | undefined, d: boolean) => boolean, atrium: AtriumSettings): OidcConfig | null {
+  if (!env.OIDC_ISSUER) return atrium.enabled && atrium.clientSecret ? atriumOidc(env, publicUrl, bool, atrium) : null;
   if (!env.OIDC_CLIENT_ID) throw new Error("OIDC_ISSUER is set but OIDC_CLIENT_ID is missing");
   if (!publicUrl) throw new Error("OIDC needs PUBLIC_URL (the external URL users open, e.g. https://isms.example.com)");
   const issuer = new URL(env.OIDC_ISSUER);
@@ -98,6 +103,34 @@ function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: st
     roleMap: parseRoleMap(env.OIDC_ROLE_MAP),
     allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
     allowInsecureHttp,
+    tokenAuth: env.OIDC_TOKEN_AUTH === "client_secret_basic" ? "client_secret_basic" : "client_secret_post",
+  };
+}
+
+/**
+ * Sign-in through Atrium, when Fathom is connected to one and no other OIDC_ISSUER is set: the client id is "fathom",
+ * the secret is ATRIUM_CLIENT_SECRET, and Atrium sends the person's Fathom roles in "roles".
+ * OIDC_AUTO_PROVISION (default true here), OIDC_DEFAULT_ROLE and OIDC_ALLOWED_DOMAINS still apply.
+ */
+function atriumOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: string | undefined, d: boolean) => boolean, atrium: AtriumSettings): OidcConfig {
+  if (!publicUrl) throw new Error("Sign-in through Atrium needs PUBLIC_URL (the URL Fathom is reached at, which Atrium redirects back to)");
+  const defaultRole = (env.OIDC_DEFAULT_ROLE ?? "viewer") as Role;
+  if (!ROLES.includes(defaultRole)) throw new Error(`OIDC_DEFAULT_ROLE must be one of ${ROLES.join(", ")}`);
+  return {
+    issuer: oidcIssuer(atrium)!,
+    clientId: "fathom",
+    clientSecret: atrium.clientSecret!,
+    scopes: "openid email profile roles",
+    label: env.OIDC_LABEL ?? "Sign in with Atrium",
+    autoProvision: bool(env.OIDC_AUTO_PROVISION, true),
+    defaultRoles: [defaultRole],
+    roleClaim: "roles",
+    // Atrium role ids use "-" where Fathom's use "_" (see atriumRole in atrium.ts).
+    roleMap: Object.fromEntries(ROLES.map((r) => [r.replace(/_/g, "-"), [r]])),
+    allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
+    // atriumSettings accepts plain http only for localhost and *.localhost.
+    allowInsecureHttp: atrium.url!.protocol === "http:",
+    tokenAuth: "client_secret_basic",
   };
 }
 
@@ -109,6 +142,7 @@ export function readConfig(env = process.env): ServerConfig {
     if (!allowed.includes(new URL(gatewayUrl).hostname)) throw new Error("GATEWAY_URL host is not in GATEWAY_ALLOWED_HOSTS");
   }
   const publicUrl = env.PUBLIC_URL ? env.PUBLIC_URL.replace(/\/+$/, "") : null;
+  const atrium = atriumSettings(env);
   if (publicUrl && !/^https?:\/\//.test(publicUrl)) throw new Error("PUBLIC_URL must start with http:// or https://");
   return {
     dbUrl: env.DB_URL ?? "sqlite:./.data/fathom.db",
@@ -132,8 +166,9 @@ export function readConfig(env = process.env): ServerConfig {
     archlens: readArchlens(env, bool),
     notify: readNotify(env),
     publicUrl,
-    oidc: readOidc(env, publicUrl, bool),
+    oidc: readOidc(env, publicUrl, bool, atrium),
     branding: readBranding(env, bool),
+    atrium,
   };
 }
 

@@ -10,6 +10,7 @@ import { verifySignature } from "@fathom/connector-sdk";
 import { AppError, actorForSession, assertCan, mergeHttpInput, refreshExternalRefs, SESSION_TTL_MS, type Actor, type Kernel, type OpDef } from "@fathom/core";
 import type { ServerConfig } from "./config.js";
 import { registerOidc } from "./oidc.js";
+import { registerAtrium } from "./atrium.js";
 
 /** Session cookie name; with HTTPS the __Host- prefix pins it to this host, path "/" and Secure. */
 export const sessionCookieName = (secure: boolean) => (secure ? "__Host-fathom_session" : "fathom_session");
@@ -27,7 +28,7 @@ declare module "fastify" {
   }
 }
 
-export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger?: boolean; atrium?: Parameters<typeof registerAtrium>[3] } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: cfg.trustProxy, bodyLimit: 10 * 1024 * 1024 });
 
   const COOKIE = sessionCookieName(cfg.cookieSecure);
@@ -46,7 +47,8 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
         frameSrc: ["'self'", "blob:"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
-        frameAncestors: ["'none'"],
+        // Only Atrium (the parent application, when ATRIUM_URL is set) may show Fathom in a frame.
+        frameAncestors: cfg.atrium.origin ? ["'self'", cfg.atrium.origin] : ["'none'"],
         formAction: ["'self'"],
         scriptSrcAttr: ["'none'"],
         manifestSrc: ["'self'"],
@@ -57,7 +59,8 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
     },
     // COEP require-corp would block blob: previews in some browsers and buys nothing without SharedArrayBuffer use.
     crossOriginEmbedderPolicy: false,
-    frameguard: { action: "deny" },
+    // X-Frame-Options cannot name another origin; with Atrium, frame-ancestors alone decides.
+    frameguard: cfg.atrium.origin ? false : { action: "deny" },
     strictTransportSecurity: cfg.cookieSecure ? { maxAge: 63072000, includeSubDomains: true } : false,
   });
   app.addHook("onSend", async (req, reply) => {
@@ -156,7 +159,9 @@ export async function buildApp(kernel: Kernel, cfg: ServerConfig, opts: { logger
 
   app.get("/api/openapi.json", async () => openApi(kernel));
   app.get("/api/docs", async (_req, reply) => reply.type("text/html").send(docsHtml(kernel)));
-  app.get("/healthz", async () => ({ ok: true }));
+  // { ok } for existing monitors; status and version follow Atrium's health@1.
+  app.get("/healthz", async () => ({ ok: true, status: "ok", version: process.env.APP_VERSION ?? "0.1.0" }));
+  if (cfg.atrium.enabled) await registerAtrium(app, kernel, cfg, opts.atrium);
 
   if (cfg.staticDir && existsSync(cfg.staticDir)) {
     await app.register(fastifyStatic, {

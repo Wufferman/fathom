@@ -63,6 +63,7 @@ export default defineConfig({
           { text: "CVE watch", link: "/VULNERABILITIES" },
           { text: "White-labelling", link: "/WHITE-LABELLING" },
           { text: "Security headers", link: "/SECURITY-HEADERS" },
+          { text: "Atrium", link: "/ATRIUM" },
         ],
       },
       {

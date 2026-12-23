@@ -7,6 +7,8 @@ ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1
 RUN corepack enable
 WORKDIR /src
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
+# The packed @atrium/sdk and @atrium/contract (docs/ATRIUM.md).
+COPY vendor ./vendor
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY apps/connector-gateway/package.json apps/connector-gateway/

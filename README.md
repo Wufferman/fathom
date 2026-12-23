@@ -23,6 +23,9 @@ IEC 81001-5-1 and ISO 13485 crosswalks.
   and CISA KEV, and new or exploited vulnerabilities are sent to the right people, with fix-by dates and NIS2/CRA
   reporting deadlines. See [docs/VULNERABILITIES.md](docs/VULNERABILITIES.md).
 - **Secure sign-in.** Optional two-step verification (TOTP) and OpenID Connect single sign-on; signed release images.
+- **Part of a bigger whole, if you like.** Optionally joins [Atrium](https://github.com/Wufferman/atrium): one
+  sign-in and navigation with your other systems, Fathom's tools for AI clients, and the inventory from any system
+  that provides it. See [docs/ATRIUM.md](docs/ATRIUM.md).
 - **Your brand.** Name, accent colour and logo can be changed from Admin → Branding or set per installation.
 - **Runs anywhere.** PostgreSQL, MySQL 8 or SQLite on a server, or entirely in the browser (SQLite WASM + IndexedDB)
   as a static demo.
@@ -84,6 +87,7 @@ The documentation is also published as a site next to the demo (GitHub Pages, `/
 | Two-step verification and single sign-on | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md)   |
 | CVE watch, archlens and notifications    | [docs/VULNERABILITIES.md](docs/VULNERABILITIES.md) |
 | Name, colours and logo (white-labelling) | [docs/WHITE-LABELLING.md](docs/WHITE-LABELLING.md) |
+| Joining Atrium                           | [docs/ATRIUM.md](docs/ATRIUM.md)                   |
 | Decisions                                | [docs/adr](docs/adr)                               |
 | Milestone plans and status               | [docs/plans](docs/plans)                           |
 | Security policy                          | [SECURITY.md](SECURITY.md)                         |

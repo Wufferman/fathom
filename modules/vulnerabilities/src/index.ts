@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AppError, SYSTEM_ACTOR, can, defineEntityModule, defineOp, nowIso, type EntityDef, type NextAction, type Notifier, type OpContext, type Row } from "@fathom/core";
+import { AppError, SYSTEM_ACTOR, can, defineEntityModule, defineOp, nowIso, type EntityDef, type EventSink, type NextAction, type Notifier, type OpContext, type Row } from "@fathom/core";
 import { feedCanCheck, type Advisory, type FeedComponent, type KevEntry, type VulnFeed } from "./feeds.js";
 import type { SbomSource } from "./sources.js";
 
@@ -114,7 +114,7 @@ function feedComponent(r: Row): FeedComponent {
 }
 
 const SEVERITY_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0, off: 99 };
-interface Notable { id: string; title: string; severity: string; kev: boolean; ownerId: string | null; reason: "new" | "kev" | "reopened" }
+interface Notable { id: string; title: string; severity: string; kev: boolean; ownerId: string | null; reason: "new" | "kev" | "reopened"; cveId: string | null; component: string | null; version: string | null }
 
 /** Apply feed results in one transaction: create new findings, update known ones, close those no longer reported. */
 async function applyResults(ctx: OpContext, i: { feed: string; checked: string[]; results: Record<string, Advisory[]>; kev: Record<string, { dueDate: string | null }> }) {
@@ -143,14 +143,14 @@ async function applyResults(ctx: OpContext, i: { feed: string; checked: string[]
           owner_id: comp.owner_id ?? null,
           first_seen_at: now,
         });
-        notable.push({ id: made.id, title: String(made.title), severity: a.severity, kev: !!kev, ownerId: (comp.owner_id as string) ?? null, reason: "new" });
+        notable.push({ id: made.id, title: String(made.title), severity: a.severity, kev: !!kev, ownerId: (comp.owner_id as string) ?? null, reason: "new", cveId: a.cveId, component: String(comp.name), version: (comp.version as string) || null });
         created++;
       } else {
         const patch: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(data)) if ((prev[k] ?? null) !== v && !(k === "kev" && Boolean(prev[k]) === v)) patch[k] = v;
         if (prev.status === "fixed") Object.assign(patch, { status: "new", justification: `Reported again by ${i.feed} on ${now.slice(0, 10)}.` });
         if (prev.status === "fixed" || (kev && !prev.kev && OPEN_STATUSES.includes(String(prev.status))))
-          notable.push({ id: prev.id, title: String(prev.title), severity: a.severity, kev: !!kev, ownerId: (prev.owner_id as string) ?? null, reason: prev.status === "fixed" ? "reopened" : "kev" });
+          notable.push({ id: prev.id, title: String(prev.title), severity: a.severity, kev: !!kev, ownerId: (prev.owner_id as string) ?? null, reason: prev.status === "fixed" ? "reopened" : "kev", cveId: a.cveId, component: String(comp.name), version: (comp.version as string) || null });
         if (Object.keys(patch).length) {
           await ctx.call("vulnerability.update", { id: prev.id, ...patch });
           updated++;
@@ -169,11 +169,32 @@ async function applyResults(ctx: OpContext, i: { feed: string; checked: string[]
   for (const f of await findings.list({ kev: false }))
     if (f.cve_id && i.kev[String(f.cve_id)]) {
       await ctx.call("vulnerability.update", { id: f.id, kev: true, kev_due_at: i.kev[String(f.cve_id)]!.dueDate ? new Date(i.kev[String(f.cve_id)]!.dueDate!).toISOString() : null });
-      if (OPEN_STATUSES.includes(String(f.status))) notable.push({ id: f.id, title: String(f.title), severity: String(f.severity), kev: true, ownerId: (f.owner_id as string) ?? null, reason: "kev" });
+      if (OPEN_STATUSES.includes(String(f.status))) notable.push({ id: f.id, title: String(f.title), severity: String(f.severity), kev: true, ownerId: (f.owner_id as string) ?? null, reason: "kev", cveId: String(f.cve_id), component: null, version: null });
       updated++;
     }
   await ctx.audit("vulnerabilities.check", "component", null, { feed: i.feed, checked: i.checked.length, created, updated, resolved });
   return { checked: i.checked.length, created, updated, resolved, notable };
+}
+
+/**
+ * Report each new, newly exploited or reopened vulnerability to the "events" service, when the runtime provides one
+ * (outside any transaction). A failure is logged in the audit trail and never stops the check.
+ */
+async function reportFindings(ctx: OpContext, notable: Notable[]): Promise<void> {
+  const events = ctx.kernel.service<EventSink>("events");
+  if (!events) return;
+  for (const n of notable) {
+    try {
+      await events.emit(
+        "cve.matched",
+        { findingId: n.id, cve: n.cveId, component: n.component, version: n.version, severity: n.severity, knownExploited: n.kev, reason: n.reason, title: n.title, link: `/vulnerabilities/${n.id}` },
+        { subject: n.cveId ?? n.id, id: `${n.id}:${n.reason}` },
+      );
+    } catch (e) {
+      await ctx.audit("vulnerabilities.event_failed", "vulnerability", n.id, { error: (e as Error).message.slice(0, 200) });
+      return;
+    }
+  }
 }
 
 /** Tell people about new, newly exploited and reopened vulnerabilities (outside any transaction). */
@@ -344,6 +365,7 @@ async function check(ctx: OpContext, componentId?: string) {
   const checked = comps.filter((c) => results.has(c.id)).map((c) => c.id);
   const r = await ctx.kernel.invoke<Awaited<ReturnType<typeof applyResults>>>("vulns.applyResults", { feed: feed.name, checked, results: Object.fromEntries(results), kev: kevSubset }, ctx.actor);
   const { notable, ...counts } = r;
+  await reportFindings(ctx, notable);
   let notified = 0;
   try {
     notified = await notifyFindings(ctx, notable);
