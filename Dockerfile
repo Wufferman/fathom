@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Multi-stage build. Targets: `server` (API + SPA, default) and `gateway` (QMS connector gateway).
-ARG NODE_VERSION=22-bookworm-slim
+ARG NODE_VERSION=24-bookworm-slim
 
 FROM node:${NODE_VERSION} AS deps
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1

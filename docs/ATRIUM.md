@@ -22,11 +22,9 @@ themselves; approve them in Atrium and give yourself roles. It also shows sign-i
    ```
 
    Fathom registers itself when it starts. The administrator approves it in Atrium, and assigns Fathom roles to people.
-3. On Fathom's page in Atrium, the administrator creates a client secret. Set it and restart:
-
-   ```sh
-   ATRIUM_CLIENT_SECRET=…
-   ```
+   That is all: Fathom's client secret, for sign-in, inventory, notifications and events, follows from the connect
+   token. (If the administrator creates a separate client secret on Fathom's page in Atrium, set it as
+   `ATRIUM_CLIENT_SECRET`.)
 
 Run Fathom and Atrium on subdomains of the same domain (`atrium.example.com`, `fathom.example.com`), so Fathom's
 session cookie works inside Atrium's frame.
@@ -36,7 +34,7 @@ session cookie works inside Atrium's frame.
 | | |
 | --- | --- |
 | Pages | Overview, Risks, Vulnerabilities, Documents and Tasks appear in Atrium's navigation. Only Atrium's origin may frame Fathom (`frame-ancestors`); `X-Frame-Options` is then left out, as it cannot name another origin. |
-| Sign-in | With `ATRIUM_CLIENT_SECRET` and no `OIDC_ISSUER` of its own, Fathom signs people in through Atrium. Atrium sends each person's Fathom roles; accounts are created on first sign-in (`OIDC_AUTO_PROVISION=false` turns that off). Password sign-in stays available for administrators. |
+| Sign-in | With no `OIDC_ISSUER` of its own, Fathom signs people in through Atrium. Atrium sends each person's Fathom roles; accounts are created on first sign-in (`OIDC_AUTO_PROVISION=false` turns that off). Password sign-in stays available for administrators. |
 | Inventory | Without `ARCHLENS_URL`, the CVE watch takes its components from every system that provides `inventory.sbom@1` in Atrium, such as archlens. |
 | Notifications | Notifications about vulnerabilities also go to Atrium (`notify@1`), which delivers them to its notification centre and channels. `NOTIFY_*` and `SMTP_URL` keep working alongside. |
 | Events | Each new, newly exploited or reopened vulnerability is sent as `fathom.cve.matched@1`, for Atrium's automations and other systems. When archlens reports a changed landscape (`archlens.landscape.changed@1`), Fathom refreshes and checks the inventory within five minutes. |
@@ -44,19 +42,23 @@ session cookie works inside Atrium's frame.
 
 Role ids in Atrium use `-` where Fathom's use `_`: `isms_manager` is `isms-manager` in Atrium.
 
+Atrium signs the tokens and events it sends Fathom with ML-DSA-65, which is quantum safe, when Fathom runs on Node
+24.7 or later (the image does); on an older Node, Fathom asks for RS256. See Atrium's
+[QUANTUM-SAFETY.md](https://github.com/wufferman/atrium/blob/main/docs/QUANTUM-SAFETY.md).
+
 ## Settings
 
 | Variable | Meaning |
 | --- | --- |
 | `ATRIUM_URL` | Atrium's URL. Turns the integration on. https, or http for `localhost` and `*.localhost`. |
 | `ATRIUM_CONNECT_TOKEN` | The connect token from Atrium. Without it, Fathom does not register itself and does not answer Atrium's connect challenge. |
-| `ATRIUM_CLIENT_SECRET` | Fathom's client secret in Atrium: sign-in, inventory, notifications and events. |
+| `ATRIUM_CLIENT_SECRET` | Optional: a client secret created in Atrium. Without it, Fathom uses the one that follows from its connect token. |
 | `PUBLIC_URL` | Required with `ATRIUM_URL`. |
 
 ## Checking it
 
 ```sh
-npx @atrium/cli check https://fathom.example.com --atrium-origin https://atrium.example.com
+docker run --rm ghcr.io/wufferman/atrium atrium check https://fathom.example.com --atrium-origin https://atrium.example.com
 ```
 
 ## The SDK

@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Atrium SDK 0.2: joining Atrium needs only `ATRIUM_URL` and `ATRIUM_CONNECT_TOKEN` (the client secret follows from
+  the token; `ATRIUM_CLIENT_SECRET` is optional). Fathom asks Atrium for quantum-safe ML-DSA-65 token and event
+  signatures, falling back to RS256 on Node before 24.7. The image and CI run Node 24.
 - CVE watch takes its component inventory from archlens (`ARCHLENS_*`): packages and container images found in each
   service's GitHub/Gitea code, kept up to date daily, with an asset per app, store and system. "Check now" refreshes
   first.
