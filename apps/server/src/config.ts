@@ -109,7 +109,7 @@ function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: st
 
 /**
  * Sign-in through Atrium, when Fathom is connected to one and no other OIDC_ISSUER is set: the client id is "fathom",
- * the secret is ATRIUM_CLIENT_SECRET, and Atrium sends the person's Fathom roles in "roles".
+ * the secret follows from ATRIUM_CONNECT_TOKEN (or is ATRIUM_CLIENT_SECRET), and Atrium sends the person's Fathom roles in "roles".
  * OIDC_AUTO_PROVISION (default true here), OIDC_DEFAULT_ROLE and OIDC_ALLOWED_DOMAINS still apply.
  */
 function atriumOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: string | undefined, d: boolean) => boolean, atrium: AtriumSettings): OidcConfig {

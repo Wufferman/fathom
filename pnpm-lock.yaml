@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@atrium/contract': file:vendor/atrium/atrium-contract-0.1.0.tgz
+  '@atrium/contract': file:vendor/atrium/atrium-contract-0.2.0.tgz
 
 importers:
 
@@ -82,8 +82,8 @@ importers:
   apps/server:
     dependencies:
       '@atrium/sdk':
-        specifier: file:../../vendor/atrium/atrium-sdk-0.1.0.tgz
-        version: file:vendor/atrium/atrium-sdk-0.1.0.tgz
+        specifier: file:../../vendor/atrium/atrium-sdk-0.2.0.tgz
+        version: file:vendor/atrium/atrium-sdk-0.2.0.tgz
       '@fastify/cookie':
         specifier: ^11.0.0
         version: 11.1.5
@@ -1115,13 +1115,13 @@ packages:
   '@asamuzakjp/nwsapi@2.3.9':
     resolution: {integrity: sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==}
 
-  '@atrium/contract@file:vendor/atrium/atrium-contract-0.1.0.tgz':
-    resolution: {integrity: sha512-ZxzcXKrTuNXUkrSknWfEX8vspRwCAIIBdpIGGQbWCzlYRjYIX9jKFFRvjR/h88BUH39NyVdwGdTlQg6Dzigh5A==, tarball: file:vendor/atrium/atrium-contract-0.1.0.tgz}
-    version: 0.1.0
+  '@atrium/contract@file:vendor/atrium/atrium-contract-0.2.0.tgz':
+    resolution: {integrity: sha512-k7OHoFe39zvH6kP9eumfGaCligRZhhOSCPTdl6xM3tBCMoifTUNRenF8A0J1UWQakaKHr3KxKGE9Nx9PoQyHCg==, tarball: file:vendor/atrium/atrium-contract-0.2.0.tgz}
+    version: 0.2.0
 
-  '@atrium/sdk@file:vendor/atrium/atrium-sdk-0.1.0.tgz':
-    resolution: {integrity: sha512-H30C08VARqNFNGAXXdG4TVdRQeDuWypYffMIQGO9lKk0cdyPP9vddcrkyPk/loL8dlDstdWToICecBWqK22L+w==, tarball: file:vendor/atrium/atrium-sdk-0.1.0.tgz}
-    version: 0.1.0
+  '@atrium/sdk@file:vendor/atrium/atrium-sdk-0.2.0.tgz':
+    resolution: {integrity: sha512-tPf5dDcu0eUCpE9e4zFXC2u4/UncY4aHYVOQzR/RMZLkKReZs2NlWHIZ4AgyhPKZGHRK3X2dAunoFZrqG2JDAg==, tarball: file:vendor/atrium/atrium-sdk-0.2.0.tgz}
+    version: 0.2.0
 
   '@babel/code-frame@7.29.17':
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
@@ -5132,13 +5132,13 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@atrium/contract@file:vendor/atrium/atrium-contract-0.1.0.tgz':
+  '@atrium/contract@file:vendor/atrium/atrium-contract-0.2.0.tgz':
     dependencies:
       zod: 4.6.7
 
-  '@atrium/sdk@file:vendor/atrium/atrium-sdk-0.1.0.tgz':
+  '@atrium/sdk@file:vendor/atrium/atrium-sdk-0.2.0.tgz':
     dependencies:
-      '@atrium/contract': file:vendor/atrium/atrium-contract-0.1.0.tgz
+      '@atrium/contract': file:vendor/atrium/atrium-contract-0.2.0.tgz
       jose: 6.3.1
 
   '@babel/code-frame@7.29.17':

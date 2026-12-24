@@ -55,6 +55,8 @@ export function fathomManifest(cfg: ServerConfig): Manifest {
     baseUrl: cfg.publicUrl,
     icon: "/favicon.svg",
     docs: "https://github.com/wufferman/fathom",
+    // Quantum-safe tokens and event signatures from Atrium (ML-DSA-65) on Node 24.7 or later; RS256 before that.
+    tokenSigning: ["ML-DSA-65", "RS256"],
     roles: ROLES.map((id) => ({ id: atriumRole(id), label: ROLE_LABELS[id] })),
     ui: {
       embed: "iframe",
