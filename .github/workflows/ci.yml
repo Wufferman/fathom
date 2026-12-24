@@ -10,9 +10,9 @@ jobs:
     name: Lint, licensing lint, typecheck, unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Framework pack licensing lint (fails on long ISO/IEC titles or committed user text)
@@ -47,9 +47,9 @@ jobs:
       TEST_MYSQL_URL: ${{ matrix.db == 'mysql' && 'mysql://root:fathom@localhost:3306/fathom_test?allowPublicKeyRetrieval=true' || '' }}
       TEST_DB_URL: ${{ matrix.db == 'postgres' && 'postgres://fathom:fathom@localhost:5432/fathom_test' || 'mysql://root:fathom@localhost:3306/fathom_test?allowPublicKeyRetrieval=true' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @fathom/db run test
@@ -65,9 +65,9 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U fathom" --health-interval 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: SQLite
@@ -83,24 +83,24 @@ jobs:
     name: Playwright (in-browser demo and server)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: playwright-results, path: test-results, retention-days: 7 }
 
   docker:
     name: Docker build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with: { context: ., target: server, push: false, tags: fathom:ci, cache-from: type=gha, cache-to: "type=gha,mode=max" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: ., target: gateway, push: false, tags: fathom-gateway:ci, cache-from: type=gha }
