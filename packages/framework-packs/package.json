@@ -10,5 +10,5 @@
     "build": "tsx scripts/emit-json.ts"
   },
   "dependencies": { "@fathom/core": "workspace:*" },
-  "devDependencies": { "vitest": "^4.0.0", "tsx": "^4.20.0" }
+  "devDependencies": { "vitest": "^4.0.0", "tsx": "^4.23.16" }
 }
