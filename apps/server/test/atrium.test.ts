@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 import { createHash } from "node:crypto";
 import { confirmProof, connectTokenHash } from "@atrium/sdk";
+import { SYSTEM_ACTOR } from "@fathom/core";
 import { buildApp } from "../src/app.js";
 import { createRuntime } from "../src/runtime.js";
 import { readConfig } from "../src/config.js";
@@ -40,6 +41,7 @@ describe("without ATRIUM_URL", () => {
 describe("with ATRIUM_URL", () => {
   let app: FastifyInstance;
   let close: () => Promise<void>;
+  let kernel: Awaited<ReturnType<typeof createRuntime>>["kernel"];
   let key: CryptoKey;
   const kid = "k1";
 
@@ -63,6 +65,7 @@ describe("with ATRIUM_URL", () => {
     const cfg = readConfig(env);
     const rt = await createRuntime(cfg, () => undefined);
     close = rt.close;
+    kernel = rt.kernel;
     app = await buildApp(rt.kernel, cfg, { atrium: { jwks } });
     await app.inject({ method: "POST", url: "/api/setup/bootstrap", payload: { email: "admin@example.com", displayName: "Admin", password: "correct horse battery", orgName: "ACME" } });
   }, 60000);
@@ -131,6 +134,46 @@ describe("with ATRIUM_URL", () => {
     const tampered = await app.inject({ method: "POST", url: "/api/atrium/events", headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" }, payload: event.replace("l1", "l2") });
     expect(tampered.statusCode).toBe(401);
     expect((await app.inject({ method: "POST", url: "/api/atrium/events", payload: event, headers: { "content-type": "application/json" } })).statusCode).toBe(401);
+  });
+
+  it("records incidents from other systems with incident.create@1, and keeps them current", async () => {
+    const systemToken = (scope: string) => token({ sub: "watchkeeper", client_id: "watchkeeper", scope, cap: "incident.create@1" });
+    const post = async (bearer: string | null, payload: object) =>
+      app.inject({ method: "POST", url: "/api/atrium/incidents", headers: bearer ? { authorization: `Bearer ${bearer}` } : {}, payload });
+    const rec = {
+      title: "Checkout is down",
+      severity: "critical",
+      description: "Checkout stopped answering",
+      startedAt: "2026-12-24T10:00:00Z",
+      services: ["Checkout", "Orders DB"],
+      timeline: [{ at: "2026-12-24T10:00:00Z", text: "Opened: Orders DB down" }],
+      source: { system: "watchkeeper", ref: "inc-1", url: "https://wk.example.com/incidents/inc-1" },
+    };
+    expect((await post(null, rec)).statusCode).toBe(401);
+    // Fathom says so while the incidents module is off.
+    if (!kernel.isEnabled("incidents")) {
+      expect((await post(await systemToken("incident:write"), rec)).statusCode).toBe(409);
+      await kernel.setEnabled("incidents", true, SYSTEM_ACTOR, { withDependencies: true });
+    }
+    expect((await post(await systemToken("inventory:read"), rec)).statusCode).toBe(401);
+    expect((await post(await systemToken("incident:write"), { ...rec, severity: "huge" })).json().error.message).toContain("severity");
+
+    const first = await post(await systemToken("incident:write"), rec);
+    expect(first.statusCode).toBe(201);
+    const { id, url, created } = first.json();
+    expect(created).toBe(true);
+    expect(url).toBe(`https://fathom.example.com/incidents/${id}`);
+    const row = (await kernel.store.table("incident").get(id))!;
+    expect(row).toMatchObject({ title: "Checkout is down", severity: "critical", category: "availability", status: "new", source: "watchkeeper", source_ref: "inc-1", impact: "Affected: Checkout, Orders DB" });
+    expect(String(row.timeline)).toContain("2026-12-24 10:00 UTC  Opened: Orders DB down");
+
+    // A person moves it on; the resolution and postmortem arrive later and do not undo that.
+    await kernel.store.table("incident").update(id, { status: "contained", description: "Edited by hand" });
+    const again = await post(await systemToken("incident:write"), { ...rec, resolvedAt: "2026-12-24T10:47:00Z", postmortem: "## Root cause\nDisk full" });
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({ id, created: false });
+    expect(await kernel.store.table("incident").get(id)).toMatchObject({ status: "resolved", description: "Edited by hand", lessons_learned: "## Root cause\nDisk full" });
+    expect(await kernel.store.table("incident").count({ source_ref: "inc-1" })).toBe(1);
   });
 });
 

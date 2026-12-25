@@ -4,6 +4,7 @@
  *
  * - /.well-known/atrium.json describes Fathom; /.well-known/atrium-confirm proves it consents to that one Atrium.
  * - Sign-in, inventory (inventory.sbom@1), notifications (notify@1) and events use ATRIUM_CLIENT_SECRET.
+ * - incident.create@1 (/api/atrium/incidents) records incidents from other systems (an uptime monitor's outages).
  * - /mcp offers Fathom's read operations to AI clients through Atrium's MCP gateway, as the person asking.
  */
 import type { FastifyInstance } from "fastify";
@@ -24,7 +25,7 @@ import {
   type Manifest,
   type McpTool,
 } from "@atrium/sdk";
-import { ROLES, actorFromUser, can, type Actor, type EventSink, type Kernel, type Notification, type Notifier, type OpDef, type Role, type UserRow } from "@fathom/core";
+import { ROLES, SYSTEM_ACTOR, actorFromUser, can, type Actor, type EventSink, type Kernel, type Notification, type Notifier, type OpDef, type Role, type UserRow } from "@fathom/core";
 import type { SbomSource, SourcedSbom } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
 import type { ServerConfig } from "./config.js";
@@ -69,6 +70,13 @@ export function fathomManifest(cfg: ServerConfig): Manifest {
       settingsPath: "/admin/modules",
     },
     auth: { oidc: { redirectUris: ["/api/auth/oidc/callback"], roleClaim: "roles" } },
+    provides: [
+      {
+        capability: "incident.create@1",
+        href: "/api/atrium/incidents",
+        description: "Records an incident (an outage from an uptime monitor) in the incident log, and keeps it current.",
+      },
+    ],
     requires: [
       { capability: "inventory.sbom@1", optional: true, description: "The software in use, for the vulnerability watch (when ARCHLENS_URL is not set)." },
       { capability: "notify@1", optional: true, description: "Tells people about new and known-exploited vulnerabilities." },
@@ -181,6 +189,66 @@ export function mcpTools(kernel: Kernel, actor: Actor): McpTool<Actor>[] {
   return tools;
 }
 
+// ------------------------------------------------------------------------------------------------- incidents
+
+/** incident.create@1's body (packages/contract/capabilities/incident.create@1.json in Atrium). */
+const IncidentRecord = z.object({
+  title: z.string().trim().min(1).max(200),
+  severity: z.enum(["critical", "major", "minor"]),
+  description: z.string().max(10_000).optional(),
+  startedAt: z.iso.datetime({ offset: true }),
+  acknowledgedAt: z.iso.datetime({ offset: true }).optional(),
+  resolvedAt: z.iso.datetime({ offset: true }).optional(),
+  services: z.array(z.string().max(200)).max(100).optional(),
+  timeline: z.array(z.object({ at: z.iso.datetime({ offset: true }), text: z.string().max(2000) })).max(500).optional(),
+  postmortem: z.string().max(100_000).optional(),
+  source: z.object({ system: z.string().min(1).max(64), ref: z.string().min(1).max(200), url: z.string().max(2000).optional() }),
+});
+export type IncidentRecord = z.infer<typeof IncidentRecord>;
+
+const INCIDENT_SEVERITY = { critical: "critical", major: "high", minor: "medium" } as const;
+const OPEN = ["new", "investigating", "contained"];
+
+/**
+ * Creates or updates the incident for a record from another system. The first record fills in the incident; later
+ * ones keep the timeline, the resolution and the postmortem current, and never undo what a person has changed (a
+ * status moved on, a description or lessons written by hand).
+ */
+export async function recordIncident(kernel: Kernel, caller: string, rec: IncidentRecord) {
+  if (!kernel.isEnabled("incidents")) throw Object.assign(new Error("The incidents module is turned off in Fathom"), { status: 409 });
+  const actor: Actor = { ...SYSTEM_ACTOR, displayName: `${caller} (through Atrium)` };
+  const timeline = rec.timeline?.map((t) => `${t.at.slice(0, 16).replace("T", " ")} UTC  ${t.text}`).join("\n") || null;
+  const existing = (await kernel.store.table("incident").list({ source: rec.source.system, source_ref: rec.source.ref }))[0];
+  if (!existing) {
+    const row = await kernel.invoke<{ id: string }>(
+      "incident.create",
+      {
+        title: rec.title,
+        detected_at: rec.startedAt,
+        severity: INCIDENT_SEVERITY[rec.severity],
+        category: "availability",
+        status: rec.resolvedAt ? "resolved" : rec.acknowledgedAt ? "investigating" : "new",
+        description: rec.description ?? null,
+        impact: rec.services?.length ? `Affected: ${rec.services.join(", ")}` : null,
+        lessons_learned: rec.postmortem ?? null,
+        source: rec.source.system,
+        source_ref: rec.source.ref,
+        source_url: rec.source.url ?? null,
+        timeline,
+      },
+      actor,
+    );
+    return { id: row.id, created: true };
+  }
+  const patch: Record<string, unknown> = { id: existing.id, timeline };
+  if (rec.resolvedAt && OPEN.includes(String(existing.status))) patch.status = "resolved";
+  else if (rec.acknowledgedAt && existing.status === "new") patch.status = "investigating";
+  if (rec.postmortem && !existing.lessons_learned) patch.lessons_learned = rec.postmortem;
+  if (rec.source.url) patch.source_url = rec.source.url;
+  await kernel.invoke("incident.update", patch, actor);
+  return { id: String(existing.id), created: false };
+}
+
 // ------------------------------------------------------------------------------------------------- routes
 
 export async function registerAtrium(app: FastifyInstance, kernel: Kernel, cfg: ServerConfig, options: { jwks?: Parameters<typeof verifyAtriumToken>[2]["jwks"] } = {}) {
@@ -222,6 +290,32 @@ export async function registerAtrium(app: FastifyInstance, kernel: Kernel, cfg: 
     if (!roles.length) return reply.code(403).send({ error: { code: "no_role", message: "This person has no role in Fathom" } });
     const r = await mcp.handle(req.body, { ...actorFromUser(u), roles });
     return reply.code(r.status).headers(r.headers).send(r.body);
+  });
+
+  // incident.create@1: another system (an uptime monitor) records an incident.
+  app.post("/api/atrium/incidents", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const bearer = /^Bearer (.+)$/i.exec(String(req.headers.authorization ?? ""))?.[1];
+    let caller: string;
+    try {
+      if (!bearer) throw new AtriumTokenError("A bearer token from Atrium is required");
+      caller = (await verifyAtriumToken(cfg.atrium, bearer, { systemId: SYSTEM_ID, scope: "incident:write", jwks: options.jwks, algorithms: TOKEN_SIGNING })).caller;
+    } catch (e) {
+      if (e instanceof AtriumTokenError) return reply.code(401).header("www-authenticate", 'Bearer error="invalid_token"').send({ error: { code: "unauthenticated", message: e.message } });
+      throw e;
+    }
+    const parsed = IncidentRecord.safeParse(req.body);
+    if (!parsed.success) {
+      const i = parsed.error.issues[0]!;
+      return reply.code(400).send({ error: { code: "validation", message: `${i.path.join(".") || "body"}: ${i.message}` } });
+    }
+    try {
+      const r = await recordIncident(kernel, caller, parsed.data);
+      return reply.code(r.created ? 201 : 200).send({ ...r, url: `${cfg.publicUrl}/incidents/${r.id}` });
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      if (status === 409) return reply.code(409).send({ error: { code: "module_disabled", message: (e as Error).message } });
+      throw e;
+    }
   });
 
   // Events from Atrium. A changed architecture landscape refreshes the inventory and checks it (at most every 5 minutes).
