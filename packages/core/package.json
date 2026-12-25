@@ -9,7 +9,7 @@
     "test": "vitest run --coverage.enabled=false"
   },
   "dependencies": {
-    "@noble/hashes": "^2.0.0",
+    "@noble/hashes": "^2.5.1",
     "uuid": "^13.0.0",
     "zod": "^4.1.0"
   },
