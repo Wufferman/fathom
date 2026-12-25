@@ -10,6 +10,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
   AtriumTokenError,
+  MANIFEST_DEFAULTS,
   atriumClient,
   confirmPath,
   confirmResponse,
@@ -30,9 +31,9 @@ import type { ServerConfig } from "./config.js";
 
 export const SYSTEM_ID = "fathom";
 
-/** Atrium role ids use "-" where Fathom's use "_" (isms_manager is "isms-manager" in Atrium). */
-export const atriumRole = (r: Role) => r.replace(/_/g, "-");
-export const fathomRole = (r: string): Role | undefined => ROLES.find((x) => atriumRole(x) === r);
+/** What Atrium signs for Fathom (the default, quantum safe): nothing else is accepted. */
+const TOKEN_SIGNING = MANIFEST_DEFAULTS.tokenSigning;
+const isRole = (r: string): r is Role => (ROLES as readonly string[]).includes(r);
 const VERSION = process.env.APP_VERSION ?? "0.1.0";
 
 const ROLE_LABELS: Record<Role, { en: string; da: string }> = {
@@ -55,9 +56,7 @@ export function fathomManifest(cfg: ServerConfig): Manifest {
     baseUrl: cfg.publicUrl,
     icon: "/favicon.svg",
     docs: "https://github.com/wufferman/fathom",
-    // Quantum-safe tokens and event signatures from Atrium (ML-DSA-65) on Node 24.7 or later; RS256 before that.
-    tokenSigning: ["ML-DSA-65", "RS256"],
-    roles: ROLES.map((id) => ({ id: atriumRole(id), label: ROLE_LABELS[id] })),
+    roles: ROLES.map((id) => ({ id, label: ROLE_LABELS[id] })),
     ui: {
       embed: "iframe",
       nav: [
@@ -211,7 +210,7 @@ export async function registerAtrium(app: FastifyInstance, kernel: Kernel, cfg: 
     if (!bearer) return unauthorized("A bearer token from Atrium is required");
     let person: { email?: string; roles: string[] } | undefined;
     try {
-      person = (await verifyAtriumToken(cfg.atrium, bearer, { systemId: SYSTEM_ID, scope: "mcp", jwks: options.jwks })).person;
+      person = (await verifyAtriumToken(cfg.atrium, bearer, { systemId: SYSTEM_ID, scope: "mcp", jwks: options.jwks, algorithms: TOKEN_SIGNING })).person;
     } catch (e) {
       if (e instanceof AtriumTokenError) return unauthorized(e.message);
       throw e;
@@ -219,7 +218,7 @@ export async function registerAtrium(app: FastifyInstance, kernel: Kernel, cfg: 
     if (!person?.email) return reply.code(403).send({ error: { code: "no_person", message: "Fathom's tools run as a person; this token is not on anyone's behalf" } });
     const u = await kernel.store.table<UserRow>("app_user").find({ email: person.email.toLowerCase() });
     if (!u || !u.active) return reply.code(403).send({ error: { code: "no_account", message: "No active Fathom account for this person. Open Fathom in Atrium once to create it." } });
-    const roles = person.roles.map(fathomRole).filter((r): r is Role => !!r);
+    const roles = person.roles.filter(isRole);
     if (!roles.length) return reply.code(403).send({ error: { code: "no_role", message: "This person has no role in Fathom" } });
     const r = await mcp.handle(req.body, { ...actorFromUser(u), roles });
     return reply.code(r.status).headers(r.headers).send(r.body);
@@ -247,7 +246,7 @@ export async function registerAtrium(app: FastifyInstance, kernel: Kernel, cfg: 
     scope.post("/api/atrium/events", async (req, reply) => {
       let event: { id: string; type: string };
       try {
-        event = await verifyAtriumEvent(cfg.atrium, { authorization: req.headers.authorization, body: String(req.body ?? "") }, { systemId: SYSTEM_ID, jwks: options.jwks });
+        event = await verifyAtriumEvent(cfg.atrium, { authorization: req.headers.authorization, body: String(req.body ?? "") }, { systemId: SYSTEM_ID, jwks: options.jwks, algorithms: TOKEN_SIGNING });
       } catch (e) {
         if (e instanceof AtriumTokenError) return reply.code(401).send({ error: { code: "unauthenticated", message: e.message } });
         throw e;

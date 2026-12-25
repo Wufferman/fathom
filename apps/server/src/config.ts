@@ -125,8 +125,8 @@ function atriumOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: 
     autoProvision: bool(env.OIDC_AUTO_PROVISION, true),
     defaultRoles: [defaultRole],
     roleClaim: "roles",
-    // Atrium role ids use "-" where Fathom's use "_" (see atriumRole in atrium.ts).
-    roleMap: Object.fromEntries(ROLES.map((r) => [r.replace(/_/g, "-"), [r]])),
+    // Atrium sends Fathom's own role ids.
+    roleMap: Object.fromEntries(ROLES.map((r) => [r, [r]])),
     allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
     // atriumSettings accepts plain http only for localhost and *.localhost.
     allowInsecureHttp: atrium.url!.protocol === "http:",
