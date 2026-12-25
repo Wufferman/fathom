@@ -45,7 +45,7 @@ describe("with ATRIUM_URL", () => {
 
   const token = async (claims: Record<string, unknown>, typ = "at+jwt") =>
     new SignJWT(claims)
-      .setProtectedHeader({ alg: "RS256", typ, kid })
+      .setProtectedHeader({ alg: "ML-DSA-65", typ, kid })
       .setIssuer(`${ATRIUM}/oidc`)
       .setAudience("fathom")
       .setIssuedAt()
@@ -57,9 +57,9 @@ describe("with ATRIUM_URL", () => {
     token({ sub: "u-1", client_id: "atrium-mcp", act: { sub: "atrium-mcp" }, scope: "mcp", cap: "mcp", email, roles });
 
   beforeAll(async () => {
-    const pair = await generateKeyPair("RS256");
+    const pair = await generateKeyPair("ML-DSA-65"); // what Atrium signs with for Fathom
     key = pair.privateKey as CryptoKey;
-    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid, alg: "RS256", use: "sig" }] });
+    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid, alg: "ML-DSA-65", use: "sig" }] });
     const cfg = readConfig(env);
     const rt = await createRuntime(cfg, () => undefined);
     close = rt.close;
@@ -76,7 +76,7 @@ describe("with ATRIUM_URL", () => {
     expect(r.statusCode).toBe(200);
     const m = r.json();
     expect(m).toMatchObject({ atrium: 1, id: "fathom", baseUrl: "https://fathom.example.com", health: "/healthz", mcp: { url: "/mcp" } });
-    expect(m.roles.map((x: { id: string }) => x.id)).toEqual(["admin", "isms-manager", "contributor", "auditor", "viewer"]);
+    expect(m.roles.map((x: { id: string }) => x.id)).toEqual(["admin", "isms_manager", "contributor", "auditor", "viewer"]);
     expect(m.events.emits).toEqual(["fathom.cve.matched@1"]);
   });
 
@@ -89,7 +89,7 @@ describe("with ATRIUM_URL", () => {
   it("signs in through Atrium unless another issuer is set", () => {
     const cfg = readConfig(env);
     expect(cfg.oidc).toMatchObject({ issuer: `${ATRIUM}/oidc`, clientId: "fathom", roleClaim: "roles", tokenAuth: "client_secret_basic", autoProvision: true });
-    expect(cfg.oidc!.roleMap["isms-manager"]).toEqual(["isms_manager"]);
+    expect(cfg.oidc!.roleMap["isms_manager"]).toEqual(["isms_manager"]);
     expect(() => readConfig({ ...env, PUBLIC_URL: undefined })).toThrow(/PUBLIC_URL/);
   });
 

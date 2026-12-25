@@ -40,10 +40,11 @@ session cookie works inside Atrium's frame.
 | Events | Each new, newly exploited or reopened vulnerability is sent as `fathom.cve.matched@1`, for Atrium's automations and other systems. When archlens reports a changed landscape (`archlens.landscape.changed@1`), Fathom refreshes and checks the inventory within five minutes. |
 | MCP | `/mcp` offers Fathom's read operations as tools to AI clients through Atrium's MCP gateway. Tools run as the person asking, through their Fathom account (matched by e-mail) and with the roles Atrium gives them, and never change anything. |
 
-Role ids in Atrium use `-` where Fathom's use `_`: `isms_manager` is `isms-manager` in Atrium.
+Atrium uses Fathom's own role ids (`admin`, `isms_manager`, `contributor`, `auditor`, `viewer`).
 
-Atrium signs the tokens and events it sends Fathom with ML-DSA-65, which is quantum safe, when Fathom runs on Node
-24.7 or later (the image does); on an older Node, Fathom asks for RS256. See Atrium's
+Atrium signs the tokens and events it sends Fathom with ML-DSA-65, which is quantum safe, and Fathom accepts nothing
+else. That needs Node 24.7 or later (the image has it); on an older Node, Fathom stops at start-up when `ATRIUM_URL` is
+set. See Atrium's
 [QUANTUM-SAFETY.md](https://github.com/wufferman/atrium/blob/main/docs/QUANTUM-SAFETY.md).
 
 ## Settings
