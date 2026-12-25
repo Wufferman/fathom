@@ -24,6 +24,10 @@ export const incidentEntity: EntityDef = {
     { name: "early_warning_at", type: "date", label: "Early warning sent (24 h)", minExperience: "expert" },
     { name: "notified_at", type: "date", label: "Notification sent (72 h)", minExperience: "expert" },
     { name: "final_report_at", type: "date", label: "Final report sent (1 month)", help: "NIS2 Art. 23(4)(d): no later than one month after the notification (a progress report if the incident is still ongoing).", minExperience: "expert", addedIn: "0002_final_report" },
+    { name: "source", type: "text", label: "Reported by", help: "The system that recorded it, such as Watchkeeper for an outage.", minExperience: "standard", addedIn: "0003_source" },
+    { name: "source_url", type: "text", label: "Link to the source", minExperience: "standard", addedIn: "0003_source" },
+    { name: "source_ref", type: "text", label: "Reference in the source", minExperience: "expert", addedIn: "0003_source" },
+    { name: "timeline", type: "longtext", label: "Timeline", help: "What happened when, as the reporting system recorded it.", minExperience: "standard", addedIn: "0003_source" },
   ],
 };
 

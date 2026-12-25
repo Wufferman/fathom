@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `incident.create@1` for Atrium: uptime monitors such as Watchkeeper record outages in the incident log and keep
+  them current (timeline, resolution, postmortem). Incidents gain "Reported by", a link to the source and a timeline.
 - Atrium SDK 0.2: joining Atrium needs only `ATRIUM_URL` and `ATRIUM_CONNECT_TOKEN` (the client secret follows from
   the token; `ATRIUM_CLIENT_SECRET` is optional). Fathom asks Atrium for quantum-safe ML-DSA-65 token and event
   signatures, falling back to RS256 on Node before 24.7. The image and CI run Node 24.
