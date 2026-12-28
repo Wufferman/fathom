@@ -77,9 +77,9 @@ describe("security headers behind HTTPS", () => {
   }, 60000);
   afterAll(() => s.close());
 
-  it("adds HSTS and upgrade-insecure-requests and uses a __Host- session cookie", async () => {
+  it("adds upgrade-insecure-requests (never HSTS) and uses a __Host- session cookie", async () => {
     const h = (await s.app.inject({ url: "/" })).headers;
-    expect(h["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
+    expect(h["strict-transport-security"]).toBeUndefined();
     expect(String(h["content-security-policy"])).toContain("upgrade-insecure-requests");
     await s.app.inject({
       method: "POST",

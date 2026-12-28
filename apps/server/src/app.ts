@@ -94,7 +94,9 @@ export async function buildApp(
     crossOriginEmbedderPolicy: false,
     // X-Frame-Options cannot name another origin; with Atrium, frame-ancestors alone decides.
     frameguard: cfg.atrium.origin ? false : { action: "deny" },
-    strictTransportSecurity: cfg.cookieSecure ? { maxAge: 63072000, includeSubDomains: true } : false,
+    // No HSTS: the reverse proxy in front decides about HTTPS. Sent from here it pins the host to HTTPS in
+    // every browser for two years, and a host that later serves plain http (or another port) becomes unreachable.
+    strictTransportSecurity: false,
   });
   app.addHook("onSend", async (req, reply) => {
     reply.header("permissions-policy", PERMISSIONS_POLICY);
