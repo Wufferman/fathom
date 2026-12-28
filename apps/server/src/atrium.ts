@@ -36,6 +36,7 @@ import {
   type Notification,
   type Notifier,
   type OpDef,
+  type EntityDef,
   type Role,
   type UserRow,
 } from "@fathom/core";
@@ -88,6 +89,12 @@ export function fathomManifest(cfg: ServerConfig): Manifest {
     },
     auth: { oidc: { redirectUris: ["/api/auth/oidc/callback"], roleClaim: "roles" } },
     provides: [
+      {
+        capability: "search@1",
+        href: "/api/atrium/search",
+        description:
+          "Risks, assets, controls, vulnerabilities, incidents, policies, suppliers and the other records, for Atrium's search.",
+      },
       {
         capability: "incident.create@1",
         href: "/api/atrium/incidents",
@@ -224,6 +231,66 @@ export function mcpTools(kernel: Kernel, actor: Actor): McpTool<Actor>[] {
   return tools;
 }
 
+// ------------------------------------------------------------------------------------------------- search
+
+type SearchResult = { title: string; url: string; snippet?: string; type: string };
+
+/**
+ * search@1 over every enabled module's records (risks, assets, controls, …), through each record type's own list
+ * operation, so the person's permissions apply. Every word must match a text field; title matches come first.
+ */
+export async function searchRecords(
+  kernel: Kernel,
+  actor: Actor,
+  q: string,
+  limit: number,
+  publicUrl: string,
+): Promise<SearchResult[]> {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits: (SearchResult & { rank: number })[] = [];
+  for (const m of kernel.enabledModules()) {
+    const entities = (m as { entities?: EntityDef[] }).entities ?? [];
+    for (const def of entities) {
+      let rows: Record<string, unknown>[];
+      try {
+        rows = await kernel.invoke<Record<string, unknown>[]>(`${def.type}.list`, {}, actor);
+      } catch {
+        continue; // no permission for this area
+      }
+      const textual = def.fields.filter((f) => ["text", "longtext", "enum", "tags"].includes(f.type));
+      for (const r of rows) {
+        const title = String(r[def.titleField] ?? "").trim();
+        if (!title) continue;
+        const values = textual.map((f) =>
+          Array.isArray(r[f.name]) ? (r[f.name] as unknown[]).join(" ") : r[f.name],
+        );
+        const all =
+          values
+            .filter((v) => typeof v === "string")
+            .join(" ")
+            .toLowerCase() +
+          " " +
+          title.toLowerCase();
+        if (!words.every((w) => all.includes(w))) continue;
+        const listed = textual
+          .filter((f) => f.list && f.name !== def.titleField && typeof r[f.name] === "string" && r[f.name])
+          .map((f) => `${f.label}: ${String(r[f.name])}`);
+        hits.push({
+          title: title.slice(0, 200),
+          url: `${publicUrl}${def.route}/${String(r.id)}`,
+          type: def.label.toLowerCase(),
+          snippet: [def.label, ...listed].join(" · ").slice(0, 500),
+          rank: words.every((w) => title.toLowerCase().includes(w)) ? 0 : 1,
+        });
+      }
+    }
+  }
+  return hits
+    .sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title))
+    .slice(0, limit)
+    .map(({ rank: _rank, ...r }) => r);
+}
+
 // ------------------------------------------------------------------------------------------------- incidents
 
 /** incident.create@1's body (packages/contract/capabilities/incident.create@1.json in Atrium). */
@@ -356,24 +423,20 @@ export async function registerAtrium(
       throw e;
     }
     if (!person?.email)
-      return reply
-        .code(403)
-        .send({
-          error: {
-            code: "no_person",
-            message: "Fathom's tools run as a person; this token is not on anyone's behalf",
-          },
-        });
+      return reply.code(403).send({
+        error: {
+          code: "no_person",
+          message: "Fathom's tools run as a person; this token is not on anyone's behalf",
+        },
+      });
     const u = await kernel.store.table<UserRow>("app_user").find({ email: person.email.toLowerCase() });
     if (!u || !u.active)
-      return reply
-        .code(403)
-        .send({
-          error: {
-            code: "no_account",
-            message: "No active Fathom account for this person. Open Fathom in Atrium once to create it.",
-          },
-        });
+      return reply.code(403).send({
+        error: {
+          code: "no_account",
+          message: "No active Fathom account for this person. Open Fathom in Atrium once to create it.",
+        },
+      });
     const roles = person.roles.filter(isRole);
     if (!roles.length)
       return reply
@@ -381,6 +444,47 @@ export async function registerAtrium(
         .send({ error: { code: "no_role", message: "This person has no role in Fathom" } });
     const r = await mcp.handle(req.body, { ...actorFromUser(u), roles });
     return reply.code(r.status).headers(r.headers).send(r.body);
+  });
+
+  // search@1: Atrium's search, run as the person: each module's own list operation decides what they may see.
+  app.get("/api/atrium/search", async (req, reply) => {
+    const bearer = /^Bearer (.+)$/i.exec(String(req.headers.authorization ?? ""))?.[1];
+    let person: { email?: string; roles: string[] } | undefined;
+    try {
+      if (!bearer) throw new AtriumTokenError("A bearer token from Atrium is required");
+      person = (
+        await verifyAtriumToken(cfg.atrium, bearer, {
+          systemId: SYSTEM_ID,
+          scope: "search",
+          jwks: options.jwks,
+          algorithms: TOKEN_SIGNING,
+        })
+      ).person;
+    } catch (e) {
+      if (e instanceof AtriumTokenError)
+        return reply
+          .code(401)
+          .header("www-authenticate", 'Bearer error="invalid_token"')
+          .send({ error: { code: "unauthenticated", message: e.message } });
+      throw e;
+    }
+    const q = req.query as { q?: string; limit?: string };
+    const text = String(q.q ?? "").trim();
+    if (!text || text.length > 200)
+      return reply
+        .code(400)
+        .send({ error: { code: "validation", message: "q must be 1 to 200 characters" } });
+    // Only for a person with an active Fathom account and a role in Fathom; anyone else finds nothing.
+    const u = person?.email
+      ? await kernel.store.table<UserRow>("app_user").find({ email: person.email.toLowerCase() })
+      : null;
+    const roles = (person?.roles ?? []).filter(isRole);
+    if (!u || !u.active || !roles.length) return { results: [] };
+    reply.header("cache-control", "private, max-age=30");
+    const limit = Math.min(50, Math.max(1, Number(q.limit) || 10));
+    return {
+      results: await searchRecords(kernel, { ...actorFromUser(u), roles }, text, limit, cfg.publicUrl ?? ""),
+    };
   });
 
   // incident.create@1: another system (an uptime monitor) records an incident.

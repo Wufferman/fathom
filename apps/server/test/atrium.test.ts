@@ -196,6 +196,54 @@ describe("with ATRIUM_URL", () => {
     ).toBe(true);
   });
 
+  it("answers search@1 as the person, with what their Fathom roles let them see", async () => {
+    if (!kernel.isEnabled("risks"))
+      await kernel.setEnabled("risks", true, SYSTEM_ACTOR, { withDependencies: true });
+    await kernel.invoke("asset.create", { name: "Payment gateway" }, SYSTEM_ACTOR);
+    await kernel.invoke(
+      "risk.create",
+      { title: "Card data leak", threat: "Payment gateway breach", likelihood: 3, impact: 4 },
+      SYSTEM_ACTOR,
+    );
+    const search = async (q: string, bearer: string | null) =>
+      app.inject({
+        url: `/api/atrium/search?q=${encodeURIComponent(q)}`,
+        headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+      });
+    const as = (email: string, roles: string[]) =>
+      token({
+        sub: "u-1",
+        client_id: "atrium",
+        act: { sub: "atrium" },
+        scope: "search",
+        cap: "search@1",
+        email,
+        roles,
+      });
+    expect((await search("payment", null)).statusCode).toBe(401);
+    const res = await search("payment", await as("admin@example.com", ["viewer"]));
+    expect(res.statusCode).toBe(200);
+    // The asset's name matches (first); the risk matches by its threat.
+    expect(res.json().results).toEqual([
+      expect.objectContaining({
+        title: "Payment gateway",
+        type: "asset",
+        url: expect.stringMatching(/^https:\/\/fathom\.example\.com\/assets\/./),
+      }),
+      expect.objectContaining({
+        title: "Card data leak",
+        type: "risk",
+        url: expect.stringMatching(/^https:\/\/fathom\.example\.com\/risks\/./),
+      }),
+    ]);
+    expect(
+      (await search("payment breach", await as("admin@example.com", ["viewer"]))).json().results,
+    ).toHaveLength(1);
+    // No Fathom account, or no role in Fathom: nothing.
+    expect((await search("payment", await as("nobody@example.com", ["viewer"]))).json().results).toEqual([]);
+    expect((await search("payment", await as("admin@example.com", []))).json().results).toEqual([]);
+  });
+
   it("accepts only events Atrium signed", async () => {
     const event = JSON.stringify({
       specversion: "1.0",
