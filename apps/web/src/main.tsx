@@ -6,7 +6,10 @@ import type { ApiClient } from "@fathom/core";
 import "./styles.css";
 import { initI18n } from "./i18n";
 import { App } from "./App";
+import { connectAtriumFrame } from "./lib/atrium-frame";
 
+// Inside Atrium: change pages in place when Atrium's menu is used, and tell Atrium where we are.
+connectAtriumFrame();
 const root = createRoot(document.getElementById("root")!);
 const splash = (msg: string) =>
   root.render(
