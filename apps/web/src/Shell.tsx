@@ -1,7 +1,18 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { BrandMark, atLeast, cx, useApi, useBranding, useCan, useEnabled, useMe, useMutateOp, useOp } from "@fathom/ui";
+import {
+  BrandMark,
+  atLeast,
+  cx,
+  useApi,
+  useBranding,
+  useCan,
+  useEnabled,
+  useMe,
+  useMutateOp,
+  useOp,
+} from "@fathom/ui";
 import type { NavItem } from "@fathom/module-sdk";
 import { MODULE_UIS } from "./modules";
 import { DemoBanner } from "./pages/DemoBanner";
@@ -16,10 +27,31 @@ const CORE_NAV: (NavItem & { perm?: string })[] = [
   { to: "/frameworks", label: "nav.frameworks", icon: "⧉", group: "admin", minExperience: "standard" },
   { to: "/admin/modules", label: "nav.modules", icon: "⊞", group: "admin", perm: "admin.modules" },
   { to: "/admin/organisation", label: "nav.organisation", icon: "⌘", group: "admin", perm: "admin.org" },
-  { to: "/admin/branding", label: "nav.branding", icon: "◐", group: "admin", perm: "admin.org", minExperience: "standard" },
+  {
+    to: "/admin/branding",
+    label: "nav.branding",
+    icon: "◐",
+    group: "admin",
+    perm: "admin.org",
+    minExperience: "standard",
+  },
   { to: "/admin/users", label: "nav.users", icon: "☺", group: "admin", perm: "admin.users" },
-  { to: "/admin/audit", label: "nav.auditLog", icon: "⛓", group: "admin", perm: "admin.audit", minExperience: "standard" },
-  { to: "/admin/data", label: "nav.data", icon: "⇩", group: "admin", perm: "admin.backup", minExperience: "standard" },
+  {
+    to: "/admin/audit",
+    label: "nav.auditLog",
+    icon: "⛓",
+    group: "admin",
+    perm: "admin.audit",
+    minExperience: "standard",
+  },
+  {
+    to: "/admin/data",
+    label: "nav.data",
+    icon: "⇩",
+    group: "admin",
+    perm: "admin.backup",
+    minExperience: "standard",
+  },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -48,7 +80,12 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-full flex-col">
       {api.runtime === "local" && <DemoBanner />}
       <div className="flex flex-1">
-        <aside className={cx("no-print fixed inset-y-0 left-0 z-30 w-60 shrink-0 overflow-y-auto border-r border-line bg-surface transition-transform lg:static lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+        <aside
+          className={cx(
+            "no-print fixed inset-y-0 left-0 z-30 w-60 shrink-0 overflow-y-auto border-r border-line bg-surface transition-transform lg:static lg:translate-x-0",
+            open ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
           <div className="flex h-14 items-center gap-2 border-b border-line px-4">
             <BrandMark size={28} />
             <div className="min-w-0">
@@ -62,7 +99,9 @@ export function Shell({ children }: { children: ReactNode }) {
               if (!gi.length) return null;
               return (
                 <div key={g.id}>
-                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">{g.label}</div>
+                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
+                    {g.label}
+                  </div>
                   <ul className="space-y-0.5">
                     {gi.map((i) => (
                       <li key={i.to}>
@@ -70,9 +109,16 @@ export function Shell({ children }: { children: ReactNode }) {
                           href={i.to}
                           onClick={() => setOpen(false)}
                           aria-current={best === i.to ? "page" : undefined}
-                          className={cx("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm", best === i.to ? "bg-accent-50 font-medium text-accent-800 dark:bg-accent-800/30 dark:text-accent-100" : "text-ink-muted hover:bg-subtle hover:text-ink")}
+                          className={cx(
+                            "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm",
+                            best === i.to
+                              ? "bg-accent-50 font-medium text-accent-800 dark:bg-accent-800/30 dark:text-accent-100"
+                              : "text-ink-muted hover:bg-subtle hover:text-ink",
+                          )}
                         >
-                          <span aria-hidden className="w-4 text-center text-xs opacity-70">{i.icon}</span>
+                          <span aria-hidden className="w-4 text-center text-xs opacity-70">
+                            {i.icon}
+                          </span>
                           {t(i.label)}
                         </Link>
                       </li>
@@ -86,7 +132,9 @@ export function Shell({ children }: { children: ReactNode }) {
         {open && <div className="fixed inset-0 z-20 bg-black/30 lg:hidden" onClick={() => setOpen(false)} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onMenu={() => setOpen(true)} />
-          <main id="main" className="print-full mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+          <main id="main" className="print-full mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+            {children}
+          </main>
         </div>
       </div>
     </div>
@@ -114,8 +162,12 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <header className="no-print sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur">
-      <a href="#main" className="sr-only focus:not-sr-only">{t("nav.skip")}</a>
-      <button className="rounded p-1.5 hover:bg-subtle lg:hidden" aria-label={t("nav.menu")} onClick={onMenu}>☰</button>
+      <a href="#main" className="sr-only focus:not-sr-only">
+        {t("nav.skip")}
+      </a>
+      <button className="rounded p-1.5 hover:bg-subtle lg:hidden" aria-label={t("nav.menu")} onClick={onMenu}>
+        ☰
+      </button>
       <div className="flex-1" />
       <label className="flex items-center gap-1 text-xs text-ink-muted">
         <span className="hidden sm:inline">{t("experience.label")}</span>
@@ -125,19 +177,44 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
           onChange={(e) => update.mutate({ experienceMode: e.target.value })}
           className="rounded border border-line bg-surface px-1.5 py-1 text-xs"
         >
-          {(["simple", "standard", "expert"] as const).map((m) => <option key={m} value={m}>{t(`experience.${m}`)}</option>)}
+          {(["simple", "standard", "expert"] as const).map((m) => (
+            <option key={m} value={m}>
+              {t(`experience.${m}`)}
+            </option>
+          ))}
         </select>
       </label>
-      <select aria-label={t("common.language")} value={i18n.language.slice(0, 2)} onChange={(e) => setLang(e.target.value)} className="rounded border border-line bg-surface px-1.5 py-1 text-xs">
+      <select
+        aria-label={t("common.language")}
+        value={i18n.language.slice(0, 2)}
+        onChange={(e) => setLang(e.target.value)}
+        className="rounded border border-line bg-surface px-1.5 py-1 text-xs"
+      >
         <option value="en">EN</option>
         <option value="da">DA</option>
       </select>
-      <button onClick={toggleTheme} className="rounded p-1.5 text-sm hover:bg-subtle" aria-label={t("common.toggleTheme")} title={t("common.toggleTheme")}>{dark ? "☀" : "☾"}</button>
+      <button
+        onClick={toggleTheme}
+        className="rounded p-1.5 text-sm hover:bg-subtle"
+        aria-label={t("common.toggleTheme")}
+        title={t("common.toggleTheme")}
+      >
+        {dark ? "☀" : "☾"}
+      </button>
       <Link href="/profile" className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-subtle">
-        <span className="flex size-6 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-800">{me?.displayName?.[0] ?? "?"}</span>
+        <span className="flex size-6 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-800">
+          {me?.displayName?.[0] ?? "?"}
+        </span>
         <span className="hidden sm:inline">{me?.displayName}</span>
       </Link>
-      {api.runtime === "server" && <button onClick={() => logout.mutate({})} className="rounded px-2 py-1 text-xs text-ink-muted hover:bg-subtle">{t("auth.logout")}</button>}
+      {api.runtime === "server" && (
+        <button
+          onClick={() => logout.mutate({})}
+          className="rounded px-2 py-1 text-xs text-ink-muted hover:bg-subtle"
+        >
+          {t("auth.logout")}
+        </button>
+      )}
     </header>
   );
 }

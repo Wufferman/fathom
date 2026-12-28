@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
-import { brandingInputSchema, logoSchema, parseRoleMap, ROLES, type BrandingDefaults, type Role } from "@fathom/core";
+import {
+  brandingInputSchema,
+  logoSchema,
+  parseRoleMap,
+  ROLES,
+  type BrandingDefaults,
+  type Role,
+} from "@fathom/core";
 import { atriumSettings, oidcIssuer, type AtriumSettings } from "@atrium/sdk";
 import { webhookFormatFor, type NotifyConfig } from "./notify.js";
 export interface ServerConfig {
@@ -37,7 +44,13 @@ export interface ServerConfig {
   atrium: AtriumSettings;
 }
 
-const LOGO_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+const LOGO_TYPES: Record<string, string> = {
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
 
 function logoFromFile(file: string | undefined, variable: string): string | undefined {
   if (!file) return undefined;
@@ -49,18 +62,27 @@ function logoFromFile(file: string | undefined, variable: string): string | unde
   return url;
 }
 
-function readBranding(env: NodeJS.ProcessEnv, bool: (v: string | undefined, d: boolean) => boolean): BrandingDefaults {
+function readBranding(
+  env: NodeJS.ProcessEnv,
+  bool: (v: string | undefined, d: boolean) => boolean,
+): BrandingDefaults {
   const b: BrandingDefaults = {
     name: env.BRAND_NAME,
     tagline: env.BRAND_TAGLINE,
     accent: env.BRAND_ACCENT,
     logo: logoFromFile(env.BRAND_LOGO_FILE, "BRAND_LOGO_FILE"),
     logoDark: logoFromFile(env.BRAND_LOGO_DARK_FILE, "BRAND_LOGO_DARK_FILE"),
-    hidePoweredBy: env.BRAND_HIDE_POWERED_BY === undefined ? undefined : bool(env.BRAND_HIDE_POWERED_BY, false),
+    hidePoweredBy:
+      env.BRAND_HIDE_POWERED_BY === undefined ? undefined : bool(env.BRAND_HIDE_POWERED_BY, false),
     locked: bool(env.BRAND_LOCKED, false),
   };
-  const check = brandingInputSchema.partial().safeParse(Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== undefined && k !== "locked")));
-  if (!check.success) throw new Error(`Invalid BRAND_* setting: ${check.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+  const check = brandingInputSchema
+    .partial()
+    .safeParse(Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== undefined && k !== "locked")));
+  if (!check.success)
+    throw new Error(
+      `Invalid BRAND_* setting: ${check.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+    );
   return b;
 }
 
@@ -81,13 +103,23 @@ export interface OidcConfig {
   tokenAuth: "client_secret_post" | "client_secret_basic";
 }
 
-function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: string | undefined, d: boolean) => boolean, atrium: AtriumSettings): OidcConfig | null {
-  if (!env.OIDC_ISSUER) return atrium.enabled && atrium.clientSecret ? atriumOidc(env, publicUrl, bool, atrium) : null;
+function readOidc(
+  env: NodeJS.ProcessEnv,
+  publicUrl: string | null,
+  bool: (v: string | undefined, d: boolean) => boolean,
+  atrium: AtriumSettings,
+): OidcConfig | null {
+  if (!env.OIDC_ISSUER)
+    return atrium.enabled && atrium.clientSecret ? atriumOidc(env, publicUrl, bool, atrium) : null;
   if (!env.OIDC_CLIENT_ID) throw new Error("OIDC_ISSUER is set but OIDC_CLIENT_ID is missing");
-  if (!publicUrl) throw new Error("OIDC needs PUBLIC_URL (the external URL users open, e.g. https://isms.example.com)");
+  if (!publicUrl)
+    throw new Error("OIDC needs PUBLIC_URL (the external URL users open, e.g. https://isms.example.com)");
   const issuer = new URL(env.OIDC_ISSUER);
   const allowInsecureHttp = bool(env.OIDC_ALLOW_INSECURE_HTTP, false);
-  if (issuer.protocol !== "https:" && !(allowInsecureHttp && ["localhost", "127.0.0.1", "[::1]"].includes(issuer.hostname)))
+  if (
+    issuer.protocol !== "https:" &&
+    !(allowInsecureHttp && ["localhost", "127.0.0.1", "[::1]"].includes(issuer.hostname))
+  )
     throw new Error("OIDC_ISSUER must use https");
   const defaultRole = (env.OIDC_DEFAULT_ROLE ?? "viewer") as Role;
   if (!ROLES.includes(defaultRole)) throw new Error(`OIDC_DEFAULT_ROLE must be one of ${ROLES.join(", ")}`);
@@ -101,7 +133,10 @@ function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: st
     defaultRoles: [defaultRole],
     roleClaim: env.OIDC_ROLE_CLAIM ?? null,
     roleMap: parseRoleMap(env.OIDC_ROLE_MAP),
-    allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
+    allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "")
+      .split(",")
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean),
     allowInsecureHttp,
     tokenAuth: env.OIDC_TOKEN_AUTH === "client_secret_basic" ? "client_secret_basic" : "client_secret_post",
   };
@@ -112,8 +147,16 @@ function readOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: st
  * the secret follows from ATRIUM_CONNECT_TOKEN (or is ATRIUM_CLIENT_SECRET), and Atrium sends the person's Fathom roles in "roles".
  * OIDC_AUTO_PROVISION (default true here), OIDC_DEFAULT_ROLE and OIDC_ALLOWED_DOMAINS still apply.
  */
-function atriumOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: string | undefined, d: boolean) => boolean, atrium: AtriumSettings): OidcConfig {
-  if (!publicUrl) throw new Error("Sign-in through Atrium needs PUBLIC_URL (the URL Fathom is reached at, which Atrium redirects back to)");
+function atriumOidc(
+  env: NodeJS.ProcessEnv,
+  publicUrl: string | null,
+  bool: (v: string | undefined, d: boolean) => boolean,
+  atrium: AtriumSettings,
+): OidcConfig {
+  if (!publicUrl)
+    throw new Error(
+      "Sign-in through Atrium needs PUBLIC_URL (the URL Fathom is reached at, which Atrium redirects back to)",
+    );
   const defaultRole = (env.OIDC_DEFAULT_ROLE ?? "viewer") as Role;
   if (!ROLES.includes(defaultRole)) throw new Error(`OIDC_DEFAULT_ROLE must be one of ${ROLES.join(", ")}`);
   return {
@@ -127,7 +170,10 @@ function atriumOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: 
     roleClaim: "roles",
     // Atrium sends Fathom's own role ids.
     roleMap: Object.fromEntries(ROLES.map((r) => [r, [r]])),
-    allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
+    allowedDomains: (env.OIDC_ALLOWED_DOMAINS ?? "")
+      .split(",")
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean),
     // atriumSettings accepts plain http only for localhost and *.localhost.
     allowInsecureHttp: atrium.url!.protocol === "http:",
     tokenAuth: "client_secret_basic",
@@ -135,15 +181,20 @@ function atriumOidc(env: NodeJS.ProcessEnv, publicUrl: string | null, bool: (v: 
 }
 
 export function readConfig(env = process.env): ServerConfig {
-  const bool = (v: string | undefined, d: boolean) => (v === undefined ? d : ["1", "true", "yes"].includes(v.toLowerCase()));
+  const bool = (v: string | undefined, d: boolean) =>
+    v === undefined ? d : ["1", "true", "yes"].includes(v.toLowerCase());
   const gatewayUrl = env.GATEWAY_URL ?? null;
   if (gatewayUrl) {
-    const allowed = (env.GATEWAY_ALLOWED_HOSTS ?? new URL(gatewayUrl).hostname).split(",").map((s) => s.trim());
-    if (!allowed.includes(new URL(gatewayUrl).hostname)) throw new Error("GATEWAY_URL host is not in GATEWAY_ALLOWED_HOSTS");
+    const allowed = (env.GATEWAY_ALLOWED_HOSTS ?? new URL(gatewayUrl).hostname)
+      .split(",")
+      .map((s) => s.trim());
+    if (!allowed.includes(new URL(gatewayUrl).hostname))
+      throw new Error("GATEWAY_URL host is not in GATEWAY_ALLOWED_HOSTS");
   }
   const publicUrl = env.PUBLIC_URL ? env.PUBLIC_URL.replace(/\/+$/, "") : null;
   const atrium = atriumSettings(env);
-  if (publicUrl && !/^https?:\/\//.test(publicUrl)) throw new Error("PUBLIC_URL must start with http:// or https://");
+  if (publicUrl && !/^https?:\/\//.test(publicUrl))
+    throw new Error("PUBLIC_URL must start with http:// or https://");
   return {
     dbUrl: env.DB_URL ?? "sqlite:./.data/fathom.db",
     port: Number(env.PORT ?? 8080),
@@ -172,9 +223,16 @@ export function readConfig(env = process.env): ServerConfig {
   };
 }
 
-const list = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const list = (v: string | undefined) =>
+  (v ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
 
-function readArchlens(env: NodeJS.ProcessEnv, bool: (v: string | undefined, d: boolean) => boolean): ServerConfig["archlens"] {
+function readArchlens(
+  env: NodeJS.ProcessEnv,
+  bool: (v: string | undefined, d: boolean) => boolean,
+): ServerConfig["archlens"] {
   if (!env.ARCHLENS_URL) return null;
   let u: URL;
   try {
@@ -183,16 +241,29 @@ function readArchlens(env: NodeJS.ProcessEnv, bool: (v: string | undefined, d: b
     throw new Error("ARCHLENS_URL must be a URL, e.g. https://archlens.example.com");
   }
   if (u.protocol !== "https:" && !(u.protocol === "http:" && bool(env.ARCHLENS_ALLOW_HTTP, false)))
-    throw new Error("ARCHLENS_URL must use https (set ARCHLENS_ALLOW_HTTP=true for a private network, e.g. a compose service)");
-  return { url: env.ARCHLENS_URL.replace(/\/+$/, ""), token: env.ARCHLENS_TOKEN || null, landscapes: list(env.ARCHLENS_LANDSCAPES) };
+    throw new Error(
+      "ARCHLENS_URL must use https (set ARCHLENS_ALLOW_HTTP=true for a private network, e.g. a compose service)",
+    );
+  return {
+    url: env.ARCHLENS_URL.replace(/\/+$/, ""),
+    token: env.ARCHLENS_TOKEN || null,
+    landscapes: list(env.ARCHLENS_LANDSCAPES),
+  };
 }
 
 function readNotify(env: NodeJS.ProcessEnv): NotifyConfig {
   const webhookUrl = env.NOTIFY_WEBHOOK_URL || null;
   if (webhookUrl && !/^https:\/\//.test(webhookUrl)) throw new Error("NOTIFY_WEBHOOK_URL must use https");
   const smtpUrl = env.SMTP_URL || null;
-  if (smtpUrl && !/^smtps?:\/\//.test(smtpUrl)) throw new Error("SMTP_URL must look like smtp://user:password@host:587 or smtps://…:465");
+  if (smtpUrl && !/^smtps?:\/\//.test(smtpUrl))
+    throw new Error("SMTP_URL must look like smtp://user:password@host:587 or smtps://…:465");
   const emailFrom = env.NOTIFY_EMAIL_FROM || null;
   if (smtpUrl && !emailFrom) throw new Error("SMTP_URL needs NOTIFY_EMAIL_FROM (the sender address)");
-  return { webhookUrl, webhookFormat: webhookUrl ? webhookFormatFor(webhookUrl, env.NOTIFY_WEBHOOK_FORMAT) : "generic", smtpUrl, emailFrom, emailTo: list(env.NOTIFY_EMAIL_TO) };
+  return {
+    webhookUrl,
+    webhookFormat: webhookUrl ? webhookFormatFor(webhookUrl, env.NOTIFY_WEBHOOK_FORMAT) : "generic",
+    smtpUrl,
+    emailFrom,
+    emailTo: list(env.NOTIFY_EMAIL_TO),
+  };
 }

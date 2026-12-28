@@ -30,7 +30,11 @@ test("raising a requirement to Assure reveals approval; N/A requires a justifica
 
 test("mandatory clauses cannot be set to not applicable", async ({ page }) => {
   await boot(page, "/requirements");
-  await page.getByTestId("requirements-table").getByRole("link", { name: /Internal and external issues/ }).first().click();
+  await page
+    .getByTestId("requirements-table")
+    .getByRole("link", { name: /Internal and external issues/ })
+    .first()
+    .click();
   await expect(page.getByRole("radio", { name: /Not applicable/ })).toBeDisabled();
 });
 
@@ -65,15 +69,23 @@ test("DOCX preview is rendered inside a sandboxed iframe", async ({ page }) => {
   await page.getByRole("link", { name: "SOP-011 CAPA" }).click();
   const frame = page.locator("iframe");
   await expect(frame).toHaveAttribute("sandbox", "");
-  await expect(page.frameLocator("iframe").getByText("Corrective and Preventive Action").first()).toBeVisible();
+  await expect(
+    page.frameLocator("iframe").getByText("Corrective and Preventive Action").first(),
+  ).toBeVisible();
 });
 
 test("SoA exports CSV and XLSX", async ({ page }) => {
   await boot(page, "/soa");
   await expect(page.getByText("A.5.1").first()).toBeVisible();
-  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);
+  const [csv] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "CSV" }).click(),
+  ]);
   expect(csv.suggestedFilename()).toMatch(/^soa-.*\.csv$/);
-  const [xlsx] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "XLSX" }).click()]);
+  const [xlsx] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "XLSX" }).click(),
+  ]);
   expect(xlsx.suggestedFilename()).toMatch(/\.xlsx$/);
 });
 
@@ -93,7 +105,9 @@ test("bulk depth editor previews and applies a framework rule", async ({ page })
 test("switching to Danish translates the shell", async ({ page }) => {
   await boot(page);
   await page.getByRole("combobox", { name: "Language" }).selectOption("da");
-  await expect(page.getByRole("navigation", { name: "Hovednavigation" }).getByRole("link", { name: "Overblik" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Hovednavigation" }).getByRole("link", { name: "Overblik" }),
+  ).toBeVisible();
 });
 
 test("auditor role is read-only on requirements", async ({ page }) => {
@@ -101,7 +115,10 @@ test("auditor role is read-only on requirements", async ({ page }) => {
   const viewAs = page.getByLabel("View as");
   const auditor = await viewAs.locator("option", { hasText: "(auditor)" }).first().getAttribute("value");
   await viewAs.selectOption(auditor!);
-  await page.getByTestId("requirements-table").getByRole("link", { name: /Threat intelligence/ }).click();
+  await page
+    .getByTestId("requirements-table")
+    .getByRole("link", { name: /Threat intelligence/ })
+    .click();
   await expect(page.getByRole("radio", { name: /Assure/ })).toBeDisabled();
 });
 
@@ -129,7 +146,10 @@ test("CVE watch shows known-exploited findings and re-checks against the demo fe
 
 test("CVE watch panel appears on the technical vulnerability requirement only", async ({ page }) => {
   await boot(page, "/requirements");
-  await page.getByTestId("requirements-table").getByRole("link", { name: /Technical vulnerability management/ }).click();
+  await page
+    .getByTestId("requirements-table")
+    .getByRole("link", { name: /Technical vulnerability management/ })
+    .click();
   await expect(page.getByText(/open \(\d+ known exploited/)).toBeVisible();
 });
 
@@ -148,16 +168,27 @@ test("M5 acceptance: setup wizard to an exported SoA", async ({ page }) => {
   await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
   await expect(page.getByText("Acme Hearing ApS").first()).toBeVisible();
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Statement of Applicability" }).click();
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Statement of Applicability" })
+    .click();
   await expect(page.getByText("A.8.28").first()).toBeVisible();
-  const [xlsx] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "XLSX" }).click()]);
+  const [xlsx] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "XLSX" }).click(),
+  ]);
   expect(xlsx.suggestedFilename()).toMatch(/^soa-.*\.xlsx$/);
 });
 
-test("M7 acceptance: demo data persists across reloads and Reset demo restores the seed", async ({ page }) => {
+test("M7 acceptance: demo data persists across reloads and Reset demo restores the seed", async ({
+  page,
+}) => {
   page.on("dialog", (d) => void d.accept());
   await boot(page, "/requirements");
-  await page.getByTestId("requirements-table").getByRole("link", { name: /Threat intelligence/ }).click();
+  await page
+    .getByTestId("requirements-table")
+    .getByRole("link", { name: /Threat intelligence/ })
+    .click();
   await page.getByRole("radio", { name: /Not applicable/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox").fill("Persistence check exclusion.");
@@ -169,12 +200,17 @@ test("M7 acceptance: demo data persists across reloads and Reset demo restores t
   await page.getByRole("button", { name: "Reset demo" }).click();
   await expect(page.getByText("Next 5 things")).toBeVisible();
   await page.goto("./#/requirements");
-  await page.getByTestId("requirements-table").getByRole("link", { name: /Threat intelligence/ }).click();
+  await page
+    .getByTestId("requirements-table")
+    .getByRole("link", { name: /Threat intelligence/ })
+    .click();
   await expect(page.getByRole("radio", { name: /Track|Manage|Assure/, checked: true })).toBeVisible();
   await expect(page.getByText("Justification for exclusion: Persistence check exclusion.")).toHaveCount(0);
 });
 
-test("white-labelling: name and accent colour apply across the app and survive a reload", async ({ page }) => {
+test("white-labelling: name and accent colour apply across the app and survive a reload", async ({
+  page,
+}) => {
   await boot(page, "/admin/branding");
   await expect(page).toHaveTitle("Fathom");
   await page.getByLabel("Product name").fill("Northwind Trust");
@@ -183,13 +219,21 @@ test("white-labelling: name and accent colour apply across the app and survive a
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page).toHaveTitle("Northwind Trust");
-  const accentVars = () => page.evaluate(() => [50, 950].map((s) => getComputedStyle(document.documentElement).getPropertyValue(`--color-accent-${s}`).trim()));
+  const accentVars = () =>
+    page.evaluate(() =>
+      [50, 950].map((s) =>
+        getComputedStyle(document.documentElement).getPropertyValue(`--color-accent-${s}`).trim(),
+      ),
+    );
   const vars = await accentVars();
   await page.waitForTimeout(1000); // debounced IndexedDB save
   await page.reload();
   await expect(page.getByText("Northwind Trust", { exact: true }).first()).toBeVisible();
   expect(await accentVars()).toEqual(vars);
-  const palette = await page.getByTestId("palette").locator("span").evaluateAll((els) => els.map((e) => (e as HTMLElement).title));
+  const palette = await page
+    .getByTestId("palette")
+    .locator("span")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).title));
   expect(palette.join(" ")).toContain("#7c3aed");
   page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Reset to default" }).click();

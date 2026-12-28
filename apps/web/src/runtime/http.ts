@@ -1,6 +1,10 @@
 import { ApiError, buildRequest, type ApiClient } from "@fathom/core";
 
-interface OpMeta { name: string; method: string; path: string }
+interface OpMeta {
+  name: string;
+  method: string;
+  path: string;
+}
 
 /** Talks to the Fastify server. Session cookie (httpOnly) + CSRF header for state-changing requests. */
 export class HttpApiClient implements ApiClient {
@@ -33,13 +37,26 @@ export class HttpApiClient implements ApiClient {
     const headers: Record<string, string> = { accept: "application/json" };
     if (req.body) headers["content-type"] = "application/json";
     if (req.method !== "GET" && this.csrf) headers["x-csrf-token"] = this.csrf;
-    let res = await fetch(req.url, { method: req.method, body: req.body, headers, credentials: "same-origin" });
+    let res = await fetch(req.url, {
+      method: req.method,
+      body: req.body,
+      headers,
+      credentials: "same-origin",
+    });
     if (res.status === 403 && req.method !== "GET") {
-      const body = (await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
+      const body = (await res
+        .clone()
+        .json()
+        .catch(() => null)) as { error?: { code?: string } } | null;
       if (body?.error?.code === "csrf") {
         await this.refreshCsrf();
         if (this.csrf) headers["x-csrf-token"] = this.csrf;
-        res = await fetch(req.url, { method: req.method, body: req.body, headers, credentials: "same-origin" });
+        res = await fetch(req.url, {
+          method: req.method,
+          body: req.body,
+          headers,
+          credentials: "same-origin",
+        });
       }
     }
     if (op === "auth.login" && res.ok) {
@@ -48,8 +65,15 @@ export class HttpApiClient implements ApiClient {
       return r as O;
     }
     if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string; details?: unknown } };
-      throw new ApiError(body.error?.code ?? "http_error", body.error?.message ?? res.statusText, res.status, body.error?.details);
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: { code: string; message: string; details?: unknown };
+      };
+      throw new ApiError(
+        body.error?.code ?? "http_error",
+        body.error?.message ?? res.statusText,
+        res.status,
+        body.error?.details,
+      );
     }
     if (op === "auth.logout") this.setCsrf(null);
     return (await res.json()) as O;
@@ -57,10 +81,17 @@ export class HttpApiClient implements ApiClient {
 
   async fetchContent(ref: { connectorId: string; externalId: string; versionId?: string | null }) {
     const q = ref.versionId ? `?version=${encodeURIComponent(ref.versionId)}` : "";
-    const res = await fetch(`/api/connectors/${encodeURIComponent(ref.connectorId)}/documents/${encodeURIComponent(ref.externalId)}/content${q}`, { credentials: "same-origin" });
+    const res = await fetch(
+      `/api/connectors/${encodeURIComponent(ref.connectorId)}/documents/${encodeURIComponent(ref.externalId)}/content${q}`,
+      { credentials: "same-origin" },
+    );
     if (!res.ok) throw new ApiError("content_failed", `Could not load document (${res.status})`, res.status);
     const cd = res.headers.get("content-disposition") ?? "";
     const fileName = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(cd)?.[1] ?? "document");
-    return { blob: await res.blob(), mimeType: res.headers.get("content-type") ?? "application/octet-stream", fileName };
+    return {
+      blob: await res.blob(),
+      mimeType: res.headers.get("content-type") ?? "application/octet-stream",
+      fileName,
+    };
   }
 }

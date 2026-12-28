@@ -20,7 +20,16 @@ export interface ExternalRefRow extends Row {
   pinned_at: string | null;
 }
 
-export const DOC_TYPES = ["policy", "procedure", "record", "plan", "report", "standard", "evidence", "other"] as const;
+export const DOC_TYPES = [
+  "policy",
+  "procedure",
+  "record",
+  "plan",
+  "report",
+  "standard",
+  "evidence",
+  "other",
+] as const;
 
 const docInput = z.object({
   title: z.string().min(1),
@@ -66,7 +75,11 @@ export async function refreshExternalRefs(ctx: OpContext, connectorId?: string, 
     try {
       const d = await c.getDocument(r.external_id);
       if (d.latestVersionId && d.latestVersionId !== r.last_seen_version) {
-        await repo.update(r.id, { last_seen_version: d.latestVersionId, status: d.status ?? r.status, updated_at: nowIso() });
+        await repo.update(r.id, {
+          last_seen_version: d.latestVersionId,
+          status: d.status ?? r.status,
+          updated_at: nowIso(),
+        });
         updated++;
       }
     } catch {
@@ -88,8 +101,13 @@ export const documentOps = [
       if (i.kind) where.kind = i.kind;
       if (i.docType) where.doc_type = i.docType;
       const docs = await ctx.store.table("document").list(where, { orderBy: [{ column: "title" }] });
-      const refs = new Map((await ctx.store.table<ExternalRefRow>("external_ref").list()).map((r) => [r.id, r]));
-      return docs.map((d) => ({ ...d, externalRef: d.external_ref_id ? (refs.get(String(d.external_ref_id)) ?? null) : null }));
+      const refs = new Map(
+        (await ctx.store.table<ExternalRefRow>("external_ref").list()).map((r) => [r.id, r]),
+      );
+      return docs.map((d) => ({
+        ...d,
+        externalRef: d.external_ref_id ? (refs.get(String(d.external_ref_id)) ?? null) : null,
+      }));
     },
   }),
   defineOp({
@@ -101,7 +119,9 @@ export const documentOps = [
     async handler(ctx, { id }) {
       const d = await ctx.store.table("document").get(id);
       if (!d) throw notFound("Document");
-      const externalRef = d.external_ref_id ? await ctx.store.table<ExternalRefRow>("external_ref").get(String(d.external_ref_id)) : null;
+      const externalRef = d.external_ref_id
+        ? await ctx.store.table<ExternalRefRow>("external_ref").get(String(d.external_ref_id))
+        : null;
       return { ...d, externalRef, links: await resolveLinks(ctx, "document", id) };
     },
   }),
@@ -156,7 +176,8 @@ export const documentOps = [
           kind: external ? "external" : "internal",
           ...toRow({ ...i, title }),
           external_ref_id: externalRefId,
-          next_review_at: i.nextReviewAt ?? (i.reviewCycleMonths ? addMonths(nowIso(), i.reviewCycleMonths) : null),
+          next_review_at:
+            i.nextReviewAt ?? (i.reviewCycleMonths ? addMonths(nowIso(), i.reviewCycleMonths) : null),
         } as Row,
         true,
       );
@@ -177,7 +198,11 @@ export const documentOps = [
       if (!before) throw notFound("Document");
       const patch = toRow(i);
       if (i.status === "approved" && before.status !== "approved") {
-        patch.approval = { approvedBy: ctx.actor!.userId, approvedByName: ctx.actor!.displayName, approvedAt: nowIso() };
+        patch.approval = {
+          approvedBy: ctx.actor!.userId,
+          approvedByName: ctx.actor!.displayName,
+          approvedAt: nowIso(),
+        };
         const cycle = (i.reviewCycleMonths ?? before.review_cycle_months) as number | null;
         if (cycle) patch.next_review_at = addMonths(nowIso(), cycle);
       }
@@ -208,7 +233,11 @@ export const documentOps = [
     method: "PUT",
     path: "/external-refs/:id",
     permission: "documents.write",
-    input: z.object({ id: z.string(), followLatest: z.boolean().optional(), versionId: z.string().nullable().optional() }),
+    input: z.object({
+      id: z.string(),
+      followLatest: z.boolean().optional(),
+      versionId: z.string().nullable().optional(),
+    }),
     async handler(ctx, i) {
       const repo = ctx.store.table<ExternalRefRow>("external_ref");
       const before = await repo.get(i.id);
@@ -224,7 +253,12 @@ export const documentOps = [
         patch.pinned_at = null;
       }
       await repo.update(i.id, ctx.stamp(patch));
-      await ctx.audit("external_ref.update", "external_ref", i.id, diffObjects(before, { ...before, ...patch }));
+      await ctx.audit(
+        "external_ref.update",
+        "external_ref",
+        i.id,
+        diffObjects(before, { ...before, ...patch }),
+      );
       return { ...before, ...patch };
     },
   }),
@@ -246,7 +280,14 @@ export const documentOps = [
     input: z.object({}),
     async handler(ctx) {
       return Promise.all(
-        ctx.kernel.connectors.list().map(async (c) => ({ id: c.id, kind: c.kind, name: c.name, capabilities: await c.capabilities().catch(() => []) })),
+        ctx.kernel.connectors
+          .list()
+          .map(async (c) => ({
+            id: c.id,
+            kind: c.kind,
+            name: c.name,
+            capabilities: await c.capabilities().catch(() => []),
+          })),
       );
     },
   }),
@@ -257,7 +298,10 @@ export const documentOps = [
     permission: "admin.connectors",
     mutates: false,
     input: z.object({ id: z.string() }),
-    handler: async (ctx, { id }) => connector(ctx, id).testConnection().catch((e: Error) => ({ ok: false, message: e.message })),
+    handler: async (ctx, { id }) =>
+      connector(ctx, id)
+        .testConnection()
+        .catch((e: Error) => ({ ok: false, message: e.message })),
   }),
   defineOp({
     name: "connectors.children",
@@ -288,7 +332,10 @@ export const documentOps = [
     input: z.object({ id: z.string(), externalId: z.string() }),
     async handler(ctx, i) {
       const c = connector(ctx, i.id);
-      const [document, versions] = await Promise.all([c.getDocument(i.externalId), c.listVersions ? c.listVersions(i.externalId) : Promise.resolve([])]);
+      const [document, versions] = await Promise.all([
+        c.getDocument(i.externalId),
+        c.listVersions ? c.listVersions(i.externalId) : Promise.resolve([]),
+      ]);
       return { document, versions };
     },
   }),

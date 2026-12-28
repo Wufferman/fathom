@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { DocumentSourceConnector, ExternalDocument } from "@fathom/core";
 
 /** Contract tests every DocumentSourceConnector implementation must pass. */
-export function runConnectorContract(name: string, make: () => Promise<DocumentSourceConnector>, opts: { expectDocuments?: number } = {}) {
+export function runConnectorContract(
+  name: string,
+  make: () => Promise<DocumentSourceConnector>,
+  opts: { expectDocuments?: number } = {},
+) {
   describe(`connector contract: ${name}`, () => {
     const docs = async (c: DocumentSourceConnector) => {
       const out: ExternalDocument[] = [];
@@ -54,13 +58,21 @@ export function runConnectorContract(name: string, make: () => Promise<DocumentS
     it("streams content for latest and a pinned version", async () => {
       const c = await make();
       const [d] = await docs(c);
-      const latest = await c.getContent({ connectorId: c.id, externalId: d!.externalId, versionId: "latest" });
+      const latest = await c.getContent({
+        connectorId: c.id,
+        externalId: d!.externalId,
+        versionId: "latest",
+      });
       const bytes = new Uint8Array(await new Response(latest.stream).arrayBuffer());
       expect(bytes.length).toBeGreaterThan(0);
       expect(latest.mimeType).toBeTruthy();
       if (c.listVersions) {
         const [first] = await c.listVersions(d!.externalId);
-        const pinned = await c.getContent({ connectorId: c.id, externalId: d!.externalId, versionId: first!.versionId });
+        const pinned = await c.getContent({
+          connectorId: c.id,
+          externalId: d!.externalId,
+          versionId: first!.versionId,
+        });
         expect((await new Response(pinned.stream).arrayBuffer()).byteLength).toBeGreaterThan(0);
       }
     });

@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { effectiveDepth, type DepthRule } from "../src/depth.js";
 
-const node = (o: Partial<Parameters<typeof effectiveDepth>[0]> = {}) => ({ id: "n", framework_id: "fw", kind: "control", tags: ["type:preventive"], ancestors: ["theme", "root"], ...o });
-const rule = (scope: DepthRule["scope"], target: string | null, depth: number, priority = 0, id = `${scope}-${target}`): DepthRule => ({ id, scope, target, depth, priority });
+const node = (o: Partial<Parameters<typeof effectiveDepth>[0]> = {}) => ({
+  id: "n",
+  framework_id: "fw",
+  kind: "control",
+  tags: ["type:preventive"],
+  ancestors: ["theme", "root"],
+  ...o,
+});
+const rule = (
+  scope: DepthRule["scope"],
+  target: string | null,
+  depth: number,
+  priority = 0,
+  id = `${scope}-${target}`,
+): DepthRule => ({ id, scope, target, depth, priority });
 
 describe("depth engine precedence", () => {
   it("defaults to Track", () => expect(effectiveDepth(node(), [])).toEqual({ depth: 1, source: "default" }));

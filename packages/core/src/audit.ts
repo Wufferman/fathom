@@ -41,7 +41,13 @@ export function hashEntry(e: Omit<AuditEntry, "hash" | "id">): string {
 /** Append-only, hash-chained audit log. Callers must be inside a transaction for strict sequencing. */
 export async function appendAudit(
   store: Store,
-  entry: { actor: string | null; action: string; entityType: string; entityId?: string | null; diff?: unknown },
+  entry: {
+    actor: string | null;
+    action: string;
+    entityType: string;
+    entityId?: string | null;
+    diff?: unknown;
+  },
 ): Promise<AuditEntry> {
   const repo = store.table<AuditEntry>("audit_log");
   const [last] = await repo.list({}, { orderBy: [{ column: "seq", direction: "desc" }], limit: 1 });
@@ -74,10 +80,13 @@ export async function verifyAuditChain(store: Store): Promise<AuditVerification>
   let prev = GENESIS_HASH;
   let expectedSeq = 1;
   for (const r of rows) {
-    if (r.seq !== expectedSeq) return { ok: false, entries: rows.length, firstBrokenSeq: r.seq, reason: "gap in sequence" };
-    if (r.prev_hash !== prev) return { ok: false, entries: rows.length, firstBrokenSeq: r.seq, reason: "prev_hash mismatch" };
+    if (r.seq !== expectedSeq)
+      return { ok: false, entries: rows.length, firstBrokenSeq: r.seq, reason: "gap in sequence" };
+    if (r.prev_hash !== prev)
+      return { ok: false, entries: rows.length, firstBrokenSeq: r.seq, reason: "prev_hash mismatch" };
     const { hash, id: _id, ...rest } = r;
-    if (hashEntry(rest) !== hash) return { ok: false, entries: rows.length, firstBrokenSeq: r.seq, reason: "content hash mismatch" };
+    if (hashEntry(rest) !== hash)
+      return { ok: false, entries: rows.length, firstBrokenSeq: r.seq, reason: "content hash mismatch" };
     prev = hash;
     expectedSeq++;
   }
@@ -85,7 +94,10 @@ export async function verifyAuditChain(store: Store): Promise<AuditVerification>
 }
 
 /** Shallow diff for audit entries. */
-export function diffObjects(before: Record<string, unknown> | undefined, after: Record<string, unknown>): Record<string, { from: unknown; to: unknown }> {
+export function diffObjects(
+  before: Record<string, unknown> | undefined,
+  after: Record<string, unknown>,
+): Record<string, { from: unknown; to: unknown }> {
   const out: Record<string, { from: unknown; to: unknown }> = {};
   const ignore = new Set(["updated_at", "updated_by", "created_at", "created_by", "password_hash"]);
   for (const k of Object.keys(after)) {

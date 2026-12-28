@@ -5,7 +5,8 @@ export const reportingModule: ModuleManifest = {
   id: "reporting",
   version: "0.1.0",
   displayName: "Reporting",
-  description: "Exports: Statement of Applicability (XLSX/CSV/print-PDF), risk register report and management review pack.",
+  description:
+    "Exports: Statement of Applicability (XLSX/CSV/print-PDF), risk register report and management review pack.",
   category: "governance",
   defaultEnabled: true,
   migrations: [],

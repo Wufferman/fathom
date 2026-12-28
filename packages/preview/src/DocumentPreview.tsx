@@ -13,10 +13,20 @@ export interface DocumentPreviewProps {
   /** Optional server-side PDF rendition (Gotenberg via gateway) for PPTX/DOC/XLS. */
   loadPdfRendition?: () => Promise<PreviewSource>;
   height?: number | string;
-  labels?: Partial<Record<"loading" | "download" | "unsupported" | "formulasNote" | "failed" | "zoomIn" | "zoomOut", string>>;
+  labels?: Partial<
+    Record<"loading" | "download" | "unsupported" | "formulasNote" | "failed" | "zoomIn" | "zoomOut", string>
+  >;
 }
 
-const L = { loading: "Loading preview…", download: "Download", unsupported: "No inline preview for this format.", formulasNote: "Read-only view. Formulas are shown, never executed.", failed: "Preview failed", zoomIn: "Zoom in", zoomOut: "Zoom out" };
+const L = {
+  loading: "Loading preview…",
+  download: "Download",
+  unsupported: "No inline preview for this format.",
+  formulasNote: "Read-only view. Formulas are shown, never executed.",
+  failed: "Preview failed",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+};
 
 export function DocumentPreview({ load, loadPdfRendition, height = 640, labels }: DocumentPreviewProps) {
   const l = { ...L, ...labels };
@@ -33,8 +43,18 @@ export function DocumentPreview({ load, loadPdfRendition, height = 640, labels }
       alive = false;
     };
   }, [load]);
-  if (err) return <div role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{l.failed}: {err}</div>;
-  if (!src) return <div role="status" className="p-4 text-sm text-ink-muted">{l.loading}</div>;
+  if (err)
+    return (
+      <div role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        {l.failed}: {err}
+      </div>
+    );
+  if (!src)
+    return (
+      <div role="status" className="p-4 text-sm text-ink-muted">
+        {l.loading}
+      </div>
+    );
   const kind = previewKind(src.mimeType, src.fileName);
   const download = <DownloadLink src={src} label={l.download} />;
   return (
@@ -54,7 +74,9 @@ export function DocumentPreview({ load, loadPdfRendition, height = 640, labels }
           (loadPdfRendition && kind === "office-other" ? (
             <DocumentPreview load={loadPdfRendition} height="100%" labels={labels} />
           ) : (
-            <div className="p-6 text-sm text-ink-muted">{l.unsupported} {download}</div>
+            <div className="p-6 text-sm text-ink-muted">
+              {l.unsupported} {download}
+            </div>
           ))}
       </div>
     </div>
@@ -87,7 +109,10 @@ function PdfView({ blob, labels }: { blob: Blob; labels: typeof L }) {
       const pdfjs = await import("pdfjs-dist");
       const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
       pdfjs.GlobalWorkerOptions.workerSrc = worker;
-      const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), enableXfa: false }).promise;
+      const doc = await pdfjs.getDocument({
+        data: new Uint8Array(await blob.arrayBuffer()),
+        enableXfa: false,
+      }).promise;
       if (cancelled) return;
       setPages(doc.numPages);
       for (let i = 1; i <= Math.min(doc.numPages, 50); i++) {
@@ -113,9 +138,21 @@ function PdfView({ blob, labels }: { blob: Blob; labels: typeof L }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-line bg-surface px-2 py-1 text-xs">
-        <button aria-label={labels.zoomOut} onClick={() => setScale((s) => Math.max(0.5, s - 0.2))} className="rounded px-2 hover:bg-subtle">−</button>
+        <button
+          aria-label={labels.zoomOut}
+          onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}
+          className="rounded px-2 hover:bg-subtle"
+        >
+          −
+        </button>
         <span className="tabular-nums">{Math.round(scale * 100)}%</span>
-        <button aria-label={labels.zoomIn} onClick={() => setScale((s) => Math.min(3, s + 0.2))} className="rounded px-2 hover:bg-subtle">+</button>
+        <button
+          aria-label={labels.zoomIn}
+          onClick={() => setScale((s) => Math.min(3, s + 0.2))}
+          className="rounded px-2 hover:bg-subtle"
+        >
+          +
+        </button>
         <span className="text-ink-muted">{pages ? `${pages} p.` : ""}</span>
       </div>
       <div ref={ref} className="flex-1 overflow-auto p-3" data-testid="pdf-pages" />
@@ -132,18 +169,43 @@ function DocxView({ blob }: { blob: Blob }) {
       // Render into a detached container, then serialise into a sandboxed iframe.
       const body = document.createElement("div");
       const styles = document.createElement("div");
-      await renderAsync(blob, body, styles, { inWrapper: true, ignoreLastRenderedPageBreak: true, useBase64URL: true, renderComments: false, experimental: false });
+      await renderAsync(blob, body, styles, {
+        inWrapper: true,
+        ignoreLastRenderedPageBreak: true,
+        useBase64URL: true,
+        renderComments: false,
+        experimental: false,
+      });
       if (alive) setDoc(buildSandboxedDocument(styles.innerHTML + body.innerHTML));
-    })().catch((e: Error) => alive && setDoc(buildSandboxedDocument(`<p style="padding:1rem">DOCX error: ${e.message.replace(/</g, "&lt;")}</p>`)));
+    })().catch(
+      (e: Error) =>
+        alive &&
+        setDoc(
+          buildSandboxedDocument(
+            `<p style="padding:1rem">DOCX error: ${e.message.replace(/</g, "&lt;")}</p>`,
+          ),
+        ),
+    );
     return () => {
       alive = false;
     };
   }, [blob]);
   if (!doc) return <div className="p-4 text-sm">…</div>;
-  return <iframe title="Document preview" sandbox="" srcDoc={doc} className="h-full w-full border-0 bg-white" data-testid="docx-frame" />;
+  return (
+    <iframe
+      title="Document preview"
+      sandbox=""
+      srcDoc={doc}
+      className="h-full w-full border-0 bg-white"
+      data-testid="docx-frame"
+    />
+  );
 }
 
-interface SheetData { name: string; rows: { v: string; f?: string }[][] }
+interface SheetData {
+  name: string;
+  rows: { v: string; f?: string }[][];
+}
 
 function SheetView({ blob, note }: { blob: Blob; note: string }) {
   const [sheets, setSheets] = useState<SheetData[] | null>(null);
@@ -166,10 +228,20 @@ function SheetView({ blob, note }: { blob: Blob; note: string }) {
             const val = cell.value as unknown;
             if (val && typeof val === "object" && "formula" in (val as object)) {
               const fv = val as { formula: string; result?: unknown };
-              cells.push({ v: fv.result === undefined || fv.result === null ? "" : String(typeof fv.result === "object" ? JSON.stringify(fv.result) : fv.result), f: `=${fv.formula}` });
+              cells.push({
+                v:
+                  fv.result === undefined || fv.result === null
+                    ? ""
+                    : String(typeof fv.result === "object" ? JSON.stringify(fv.result) : fv.result),
+                f: `=${fv.formula}`,
+              });
             } else if (val instanceof Date) cells.push({ v: val.toISOString().slice(0, 10) });
-            else if (val && typeof val === "object" && "richText" in (val as object)) cells.push({ v: (val as { richText: { text: string }[] }).richText.map((r) => r.text).join("") });
-            else if (val && typeof val === "object" && "text" in (val as object)) cells.push({ v: String((val as { text: string }).text) });
+            else if (val && typeof val === "object" && "richText" in (val as object))
+              cells.push({
+                v: (val as { richText: { text: string }[] }).richText.map((r) => r.text).join(""),
+              });
+            else if (val && typeof val === "object" && "text" in (val as object))
+              cells.push({ v: String((val as { text: string }).text) });
             else cells.push({ v: val === null || val === undefined ? "" : String(val) });
           }
           rows.push(cells);
@@ -204,7 +276,13 @@ function SheetView({ blob, note }: { blob: Blob; note: string }) {
       </div>
       <div role="tablist" className="flex gap-1 border-t border-line px-2 py-1">
         {sheets.map((sh, i) => (
-          <button key={sh.name} role="tab" aria-selected={i === active} onClick={() => setActive(i)} className={`rounded px-2 py-0.5 text-xs ${i === active ? "bg-accent-600 text-white" : "hover:bg-subtle"}`}>
+          <button
+            key={sh.name}
+            role="tab"
+            aria-selected={i === active}
+            onClick={() => setActive(i)}
+            className={`rounded px-2 py-0.5 text-xs ${i === active ? "bg-accent-600 text-white" : "hover:bg-subtle"}`}
+          >
             {sh.name}
           </button>
         ))}
@@ -221,7 +299,17 @@ function CsvView({ blob }: { blob: Blob }) {
   return (
     <div className="h-full overflow-auto bg-surface">
       <table className="border-collapse text-xs" data-testid="sheet-grid">
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="border border-line px-1.5 py-0.5">{c}</td>)}</tr>)}</tbody>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {r.map((c, j) => (
+                <td key={j} className="border border-line px-1.5 py-0.5">
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
       </table>
     </div>
   );
@@ -238,12 +326,31 @@ function ImageView({ blob, labels }: { blob: Blob; labels: typeof L }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-line bg-surface px-2 py-1 text-xs">
-        <button aria-label={labels.zoomOut} onClick={() => setZoom((z) => Math.max(0.25, z / 1.25))} className="rounded px-2 hover:bg-subtle">−</button>
+        <button
+          aria-label={labels.zoomOut}
+          onClick={() => setZoom((z) => Math.max(0.25, z / 1.25))}
+          className="rounded px-2 hover:bg-subtle"
+        >
+          −
+        </button>
         <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
-        <button aria-label={labels.zoomIn} onClick={() => setZoom((z) => Math.min(8, z * 1.25))} className="rounded px-2 hover:bg-subtle">+</button>
+        <button
+          aria-label={labels.zoomIn}
+          onClick={() => setZoom((z) => Math.min(8, z * 1.25))}
+          className="rounded px-2 hover:bg-subtle"
+        >
+          +
+        </button>
       </div>
       <div className="flex-1 overflow-auto p-3">
-        {url && <img src={url} alt="" style={{ width: `${zoom * 100}%`, maxWidth: "none" }} className="mx-auto block" />}
+        {url && (
+          <img
+            src={url}
+            alt=""
+            style={{ width: `${zoom * 100}%`, maxWidth: "none" }}
+            className="mx-auto block"
+          />
+        )}
       </div>
     </div>
   );

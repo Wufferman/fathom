@@ -13,7 +13,14 @@ export const objectiveEntity: EntityDef = {
     { name: "owner_id", type: "user", label: "Owner", list: true },
     { name: "target", type: "text", label: "Target / success measure", list: true },
     { name: "due_at", type: "date", label: "Due", list: true },
-    { name: "status", type: "enum", label: "Status", options: ["planned", "on_track", "at_risk", "achieved", "missed"], list: true, default: "planned" },
+    {
+      name: "status",
+      type: "enum",
+      label: "Status",
+      options: ["planned", "on_track", "at_risk", "achieved", "missed"],
+      list: true,
+      default: "planned",
+    },
     { name: "plan", type: "longtext", label: "What, resources, responsibility (6.2)" },
   ],
 };
@@ -31,7 +38,13 @@ export const metricEntity: EntityDef = {
     { name: "objective_id", type: "ref", ref: "objective", label: "Objective", list: true },
     { name: "unit", type: "text", label: "Unit", list: true },
     { name: "target_value", type: "number", label: "Target", list: true },
-    { name: "direction", type: "enum", label: "Better when", options: ["higher", "lower"], default: "higher" },
+    {
+      name: "direction",
+      type: "enum",
+      label: "Better when",
+      options: ["higher", "lower"],
+      default: "higher",
+    },
     { name: "latest_value", type: "number", label: "Latest value", list: true },
     { name: "measured_at", type: "date", label: "Measured", list: true },
     { name: "method", type: "longtext", label: "Method (9.1)", minExperience: "standard" },
@@ -46,10 +59,21 @@ export const objectivesModule = defineEntityModule({
   category: "governance",
   area: "objectives",
   entities: [objectiveEntity, metricEntity],
-  nextActions: (ctx) => overdueActions(ctx, objectiveEntity, "due_at", "objectives", { label: "Objective due", priority: 54, openWhere: (r) => !["achieved", "missed"].includes(String(r.status)) }),
+  nextActions: (ctx) =>
+    overdueActions(ctx, objectiveEntity, "due_at", "objectives", {
+      label: "Objective due",
+      priority: 54,
+      openWhere: (r) => !["achieved", "missed"].includes(String(r.status)),
+    }),
   async reviewInputs(ctx) {
     const o = await ctx.store.table("objective").list();
-    return [{ key: "d_objectives", title: "Fulfilment of information security objectives", items: o.map((x) => ({ label: String(x.title), value: String(x.status) })) }];
+    return [
+      {
+        key: "d_objectives",
+        title: "Fulfilment of information security objectives",
+        items: o.map((x) => ({ label: String(x.title), value: String(x.status) })),
+      },
+    ];
   },
 });
 export default objectivesModule;

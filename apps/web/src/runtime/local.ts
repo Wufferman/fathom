@@ -1,5 +1,16 @@
 import sqlWasmUrl from "sql.js/dist/sql-wasm.wasm?url";
-import { ApiError, AppError, SchemaRegistry, StaticConnectorHub, actorFromUser, coreMigrations, type Actor, type ApiClient, type Kernel, type UserRow } from "@fathom/core";
+import {
+  ApiError,
+  AppError,
+  SchemaRegistry,
+  StaticConnectorHub,
+  actorFromUser,
+  coreMigrations,
+  type Actor,
+  type ApiClient,
+  type Kernel,
+  type UserRow,
+} from "@fathom/core";
 import { DemoConnector } from "@fathom/connector-sdk";
 import { openBrowserStorage, type BrowserStorage } from "@fathom/storage-browser";
 import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
@@ -33,7 +44,17 @@ export class LocalApiClient implements ApiClient {
       if (!r.ok) throw new Error(`Sample file ${file} not found`);
       return r.blob();
     });
-    const kernel = await createIsmsKernel({ store: storage.store, migrator: storage.migrator, runtime: "local", connectors: new StaticConnectorHub([demo]), services: { vulnFeed: new DemoVulnFeed(), sbomSource: new DemoSbomSource(), brandingDefaults: buildBranding() } });
+    const kernel = await createIsmsKernel({
+      store: storage.store,
+      migrator: storage.migrator,
+      runtime: "local",
+      connectors: new StaticConnectorHub([demo]),
+      services: {
+        vulnFeed: new DemoVulnFeed(),
+        sbomSource: new DemoSbomSource(),
+        brandingDefaults: buildBranding(),
+      },
+    });
     if (!storage.restored) {
       onProgress("Creating demo data for “Demo Audiometrics ApS”…");
       await seedDemo(kernel);
@@ -46,7 +67,9 @@ export class LocalApiClient implements ApiClient {
 
   private async loadActor() {
     const id = localStorage.getItem(ACTOR_KEY) ?? DEMO_ADMIN_ID;
-    const u = (await this.kernel.store.table<UserRow>("app_user").get(id)) ?? (await this.kernel.store.table<UserRow>("app_user").get(DEMO_ADMIN_ID));
+    const u =
+      (await this.kernel.store.table<UserRow>("app_user").get(id)) ??
+      (await this.kernel.store.table<UserRow>("app_user").get(DEMO_ADMIN_ID));
     this.actor = u ? actorFromUser(u) : null;
   }
 
@@ -70,8 +93,16 @@ export class LocalApiClient implements ApiClient {
   async fetchContent(ref: { connectorId: string; externalId: string; versionId?: string | null }) {
     const c = this.kernel.connectors.get(ref.connectorId);
     if (!c) throw new ApiError("connector_unavailable", "Connector not available", 404);
-    const r = await c.getContent({ connectorId: ref.connectorId, externalId: ref.externalId, versionId: ref.versionId ?? "latest" });
-    return { blob: await new Response(r.stream).blob().then((b) => new Blob([b], { type: r.mimeType })), mimeType: r.mimeType, fileName: r.fileName };
+    const r = await c.getContent({
+      connectorId: ref.connectorId,
+      externalId: ref.externalId,
+      versionId: ref.versionId ?? "latest",
+    });
+    return {
+      blob: await new Response(r.stream).blob().then((b) => new Blob([b], { type: r.mimeType })),
+      mimeType: r.mimeType,
+      fileName: r.fileName,
+    };
   }
 
   async reset() {

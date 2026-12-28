@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { SchemaRegistry, StaticConnectorHub, defineEntityModule, verifyAuditChain, coreMigrations, type Kernel, type Notification } from "@fathom/core";
+import {
+  SchemaRegistry,
+  StaticConnectorHub,
+  defineEntityModule,
+  verifyAuditChain,
+  coreMigrations,
+  type Kernel,
+  type Notification,
+} from "@fathom/core";
 import { openBrowserStorage } from "@fathom/storage-browser";
 import { DemoConnector } from "@fathom/connector-sdk";
 import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
@@ -7,7 +15,9 @@ import { DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
 import { ALL_MODULES, createIsmsKernel, demoActor, seedDemo } from "../src/index.js";
 
-async function freshKernel(services: Record<string, unknown> = { vulnFeed: new DemoVulnFeed() }): Promise<Kernel> {
+async function freshKernel(
+  services: Record<string, unknown> = { vulnFeed: new DemoVulnFeed() },
+): Promise<Kernel> {
   const schema = new SchemaRegistry();
   schema.addMigrations(coreMigrations);
   for (const m of ALL_MODULES) schema.addMigrations(m.migrations);
@@ -23,7 +33,8 @@ async function freshKernel(services: Record<string, unknown> = { vulnFeed: new D
 
 describe("ISMS kernel with demo seed (sql.js)", () => {
   let k: Kernel;
-  const call = <T = any>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, demoActor);
+  const call = <T = any>(op: string, input: Record<string, unknown> = {}) =>
+    k.invoke<T>(op, input, demoActor);
 
   beforeAll(async () => {
     k = await freshKernel();
@@ -54,31 +65,44 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
   it("refuses to exclude a mandatory clause and requires justification", async () => {
     const reqs = await call<any[]>("requirements.list");
     const clause = reqs.find((r) => r.refId === "6.1.2");
-    await expect(call("requirements.updateState", { id: clause.id, depth: 0, exclusionReason: "x" })).rejects.toMatchObject({ code: "clause_mandatory" });
+    await expect(
+      call("requirements.updateState", { id: clause.id, depth: 0, exclusionReason: "x" }),
+    ).rejects.toMatchObject({ code: "clause_mandatory" });
     const ctl = reqs.find((r) => r.refId === "A.7.1");
-    await expect(call("requirements.updateState", { id: ctl.id, depth: 0 })).rejects.toMatchObject({ code: "justification_required" });
+    await expect(call("requirements.updateState", { id: ctl.id, depth: 0 })).rejects.toMatchObject({
+      code: "justification_required",
+    });
   });
 
   it("warns before reducing depth on a requirement with evidence", async () => {
     const reqs = await call<any[]>("requirements.list");
     const r = reqs.find((x) => x.refId === "A.8.5");
     expect(r.linkCount).toBeGreaterThan(0);
-    await expect(call("requirements.updateState", { id: r.id, depth: 1 })).rejects.toMatchObject({ code: "confirm_required" });
+    await expect(call("requirements.updateState", { id: r.id, depth: 1 })).rejects.toMatchObject({
+      code: "confirm_required",
+    });
     await call("requirements.updateState", { id: r.id, depth: 1, confirmDepthReduction: true });
   });
 
   it("bulk-sets depth by tag with preview", async () => {
-    const preview = await call("depth.bulkPreview", { tag: "type:detective", depth: 3, overrideExplicit: true });
+    const preview = await call("depth.bulkPreview", {
+      tag: "type:detective",
+      depth: 3,
+      overrideExplicit: true,
+    });
     expect(preview.changes.length).toBeGreaterThan(0);
     await call("depth.bulkApply", { tag: "type:detective", depth: 3, overrideExplicit: true });
     const after = await call<any[]>("requirements.list");
-    expect(after.filter((r) => r.tags.includes("type:detective") && r.applicable).every((r) => r.depth === 3)).toBe(true);
+    expect(
+      after.filter((r) => r.tags.includes("type:detective") && r.applicable).every((r) => r.depth === 3),
+    ).toBe(true);
   });
 
   it("dashboard returns prioritised next actions and metrics", async () => {
     const d = await call("dashboard.get");
     expect(d.actions.length).toBeGreaterThanOrEqual(5);
-    for (let i = 1; i < d.actions.length; i++) expect(d.actions[i - 1].priority).toBeGreaterThanOrEqual(d.actions[i].priority);
+    for (let i = 1; i < d.actions.length; i++)
+      expect(d.actions[i - 1].priority).toBeGreaterThanOrEqual(d.actions[i].priority);
     expect(d.checklist.total).toBe(16);
     expect(d.actions.some((a: any) => a.title.startsWith("Newer version"))).toBe(true);
   });
@@ -99,7 +123,9 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
 
   it("enforces RBAC", async () => {
     const viewer = { ...demoActor, userId: "v", roles: ["viewer" as const] };
-    await expect(k.invoke("risk.create", { title: "x", likelihood: 1, impact: 1 }, viewer)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      k.invoke("risk.create", { title: "x", likelihood: 1, impact: 1 }, viewer),
+    ).rejects.toMatchObject({ code: "forbidden" });
     await expect(k.invoke("risk.list", {}, null)).rejects.toMatchObject({ code: "unauthenticated" });
     const auditor = { ...demoActor, userId: "a", roles: ["auditor" as const] };
     const audits = await k.invoke<any[]>("auditLog.list", {}, auditor).catch((e) => e);
@@ -107,7 +133,13 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
   });
 
   it("risk scoring follows the configured matrix", async () => {
-    const r = await call("risk.create", { title: "Score test", likelihood: 4, impact: 5, residual_likelihood: 2, residual_impact: 2 });
+    const r = await call("risk.create", {
+      title: "Score test",
+      likelihood: 4,
+      impact: 5,
+      residual_likelihood: 2,
+      residual_impact: 2,
+    });
     expect(r.inherent_score).toBe(20);
     expect(r.residual_score).toBe(4);
     await call("modules.updateSettings", { id: "risks", settings: { matrixSize: 3, appetite: 4 } });
@@ -123,7 +155,9 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
 
   it("keeps a verifiable hash-chained audit log and detects tampering", async () => {
     expect((await verifyAuditChain(k.store)).ok).toBe(true);
-    const [row] = await k.store.table("audit_log").list({}, { orderBy: [{ column: "seq" }], limit: 1, offset: 10 });
+    const [row] = await k.store
+      .table("audit_log")
+      .list({}, { orderBy: [{ column: "seq" }], limit: 1, offset: 10 });
     await k.store.table("audit_log").update(row!.id, { action: "tampered" });
     const v = await verifyAuditChain(k.store);
     expect(v.ok).toBe(false);
@@ -149,8 +183,18 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
     expect(fixed.due_at).toBeNull();
     expect((await call<any[]>("component.list")).find((c) => c.id === lodash.id).open_findings).toBe(0);
 
-    await expect(call("vulnerability.update", { id: log4shell.id, status: "not_affected" })).rejects.toMatchObject({ code: "justification_required" });
-    const sbom = await call<any>("vulns.importSbom", { sbom: { bomFormat: "CycloneDX", components: [{ name: "lodash", version: "4.17.21", purl: "pkg:npm/lodash@4.17.21" }, { name: "minimist", version: "1.2.5", purl: "pkg:npm/minimist@1.2.5" }] } });
+    await expect(
+      call("vulnerability.update", { id: log4shell.id, status: "not_affected" }),
+    ).rejects.toMatchObject({ code: "justification_required" });
+    const sbom = await call<any>("vulns.importSbom", {
+      sbom: {
+        bomFormat: "CycloneDX",
+        components: [
+          { name: "lodash", version: "4.17.21", purl: "pkg:npm/lodash@4.17.21" },
+          { name: "minimist", version: "1.2.5", purl: "pkg:npm/minimist@1.2.5" },
+        ],
+      },
+    });
     expect(sbom).toMatchObject({ found: 2, created: 1, skipped: 1 });
     expect((await call<any>("vulns.check", {})).created).toBe(1);
     expect((await call<any>("vulns.summary")).bySeverity.critical).toBe(2);
@@ -159,7 +203,9 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
   it("CVE watch is opt-in and fails clearly without a feed", async () => {
     const k2 = await freshKernel();
     expect(k2.isEnabled("vulnerabilities")).toBe(false);
-    await expect(k2.invoke("vulns.summary", {}, demoActor)).rejects.toMatchObject({ code: "module_disabled" });
+    await expect(k2.invoke("vulns.summary", {}, demoActor)).rejects.toMatchObject({
+      code: "module_disabled",
+    });
   });
 });
 
@@ -167,26 +213,60 @@ describe("CVE watch with an architecture source (archlens)", () => {
   it("keeps components and assets in step with archlens, checks them and notifies", async () => {
     const sent: Notification[] = [];
     const demo = await new DemoSbomSource().fetch();
-    const sbom = demo.sboms[0]!.sbom as { components: { name: string; version?: string; purl?: string; cpe?: string }[] };
-    const source = { id: "archlens", name: "archlens (test)", url: "https://arch.example", fetch: async () => ({ sboms: [{ ...demo.sboms[0]!, sbom: structuredClone(sbom) }], errors: [] as string[] }) };
-    const events: { type: string; data: Record<string, unknown>; options?: { subject?: string; id?: string } }[] = [];
+    const sbom = demo.sboms[0]!.sbom as {
+      components: { name: string; version?: string; purl?: string; cpe?: string }[];
+    };
+    const source = {
+      id: "archlens",
+      name: "archlens (test)",
+      url: "https://arch.example",
+      fetch: async () => ({
+        sboms: [{ ...demo.sboms[0]!, sbom: structuredClone(sbom) }],
+        errors: [] as string[],
+      }),
+    };
+    const events: {
+      type: string;
+      data: Record<string, unknown>;
+      options?: { subject?: string; id?: string };
+    }[] = [];
     const k = await freshKernel({
       vulnFeed: new DemoVulnFeed(),
       sbomSource: source,
       notifier: { channels: ["webhook"], notify: async (n: Notification) => void sent.push(n) },
-      events: { emit: async (type: string, data: Record<string, unknown>, options?: { subject?: string; id?: string }) => void events.push({ type, data, options }) },
+      events: {
+        emit: async (
+          type: string,
+          data: Record<string, unknown>,
+          options?: { subject?: string; id?: string },
+        ) => void events.push({ type, data, options }),
+      },
     });
     await seedDemo(k);
-    const call = <T = any>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, demoActor);
+    const call = <T = any>(op: string, input: Record<string, unknown> = {}) =>
+      k.invoke<T>(op, input, demoActor);
     const assetsBefore = await k.store.table("asset").count();
 
     const first = await runVulnerabilityWatch(k);
-    expect(first.sync).toMatchObject({ landscapes: 1, created: 4, updated: 0, unwatched: 0, assetsCreated: 2, errors: [] });
+    expect(first.sync).toMatchObject({
+      landscapes: 1,
+      created: 4,
+      updated: 0,
+      unwatched: 0,
+      assetsCreated: 2,
+      errors: [],
+    });
     expect(await k.store.table("asset").count()).toBe(assetsBefore + 2);
     const db = (await call<any[]>("asset.list")).find((a) => a.name === "Patient records DB");
     expect(db).toMatchObject({ asset_type: "information", owner_id: null, external_ref: "archlens:demo-db" });
-    const pg = (await call<any[]>("component.list")).find((c) => c.origin === "archlens" && c.name === "postgres");
-    expect(pg).toMatchObject({ version: "16.2", asset_id: db.id, cpe: expect.stringContaining("postgresql") });
+    const pg = (await call<any[]>("component.list")).find(
+      (c) => c.origin === "archlens" && c.name === "postgres",
+    );
+    expect(pg).toMatchObject({
+      version: "16.2",
+      asset_id: db.id,
+      cpe: expect.stringContaining("postgresql"),
+    });
     const found = (await call<any[]>("vulnerability.list")).filter((f) => f.component_id === pg.id);
     expect(found.map((f) => f.cve_id)).toEqual(["CVE-2024-10979"]);
     expect(first.check.notified).toBeGreaterThanOrEqual(2);
@@ -194,7 +274,11 @@ describe("CVE watch with an architecture source (archlens)", () => {
     expect(sent[0]!.lines.join("\n")).toContain("CVE-2024-10979");
     // Each match is also reported as an event (for Atrium), once per finding and reason.
     const pgEvent = events.find((e) => e.data.cve === "CVE-2024-10979")!;
-    expect(pgEvent).toMatchObject({ type: "cve.matched", data: { component: "postgres", version: "16.2", reason: "new" }, options: { subject: "CVE-2024-10979" } });
+    expect(pgEvent).toMatchObject({
+      type: "cve.matched",
+      data: { component: "postgres", version: "16.2", reason: "new" },
+      options: { subject: "CVE-2024-10979" },
+    });
     expect(new Set(events.map((e) => e.options?.id)).size).toBe(events.length);
 
     // Nothing changed: nothing new, nobody notified again.
@@ -206,24 +290,72 @@ describe("CVE watch with an architecture source (archlens)", () => {
 
     // PostgreSQL upgraded and lodash removed in the code.
     const pgc = sbom.components.find((c) => c.name === "postgres")!;
-    Object.assign(pgc, { version: "16.6", purl: "pkg:docker/library/postgres@16.6", cpe: "cpe:2.3:a:postgresql:postgresql:16.6:*:*:*:*:*:*:*" });
+    Object.assign(pgc, {
+      version: "16.6",
+      purl: "pkg:docker/library/postgres@16.6",
+      cpe: "cpe:2.3:a:postgresql:postgresql:16.6:*:*:*:*:*:*:*",
+    });
     sbom.components = sbom.components.filter((c) => c.name !== "lodash");
     const third = await runVulnerabilityWatch(k);
     expect(third.sync).toMatchObject({ created: 0, updated: 1, unwatched: 1 });
     expect((await call<any[]>("component.list")).find((c) => c.id === pg.id).version).toBe("16.6");
-    expect((await call<any[]>("vulnerability.list")).find((f) => f.component_id === pg.id).status).toBe("fixed");
+    expect((await call<any[]>("vulnerability.list")).find((f) => f.component_id === pg.id).status).toBe(
+      "fixed",
+    );
     const summary = await call<any>("vulns.summary");
     expect(summary.source).toMatchObject({ name: "archlens (test)", components: 3 });
     expect(summary.notify).toEqual(["webhook"]);
   }, 60000);
 
+  it("passes on what the source could not read (a private repository without a token)", async () => {
+    const k = await freshKernel({
+      vulnFeed: new DemoVulnFeed(),
+      sbomSource: {
+        id: "archlens",
+        name: "archlens (test)",
+        url: "https://arch.example",
+        fetch: async () => ({
+          sboms: [
+            {
+              id: "l1",
+              name: "Shop",
+              sbom: {
+                bomFormat: "CycloneDX",
+                metadata: {
+                  properties: [
+                    {
+                      name: "archlens:note",
+                      value: "API: could not read https://git.example/acme/api (404)",
+                    },
+                  ],
+                },
+                components: [],
+              },
+            },
+          ],
+          errors: [] as string[],
+        }),
+      },
+    });
+    await seedDemo(k);
+    const r = await runVulnerabilityWatch(k);
+    expect(r.sync?.errors).toEqual(["Shop: API: could not read https://git.example/acme/api (404)"]);
+  }, 60000);
+
   it("tracks CRA reporting deadlines for an exploited vulnerability in our product", async () => {
     const k = await freshKernel();
     await seedDemo(k);
-    const call = <T = any>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, demoActor);
+    const call = <T = any>(op: string, input: Record<string, unknown> = {}) =>
+      k.invoke<T>(op, input, demoActor);
     const f = (await call<any[]>("vulnerability.list"))[0];
-    await expect(call("vulnerability.update", { id: f.id, cra_reportable: true })).rejects.toMatchObject({ code: "validation" });
-    await call("vulnerability.update", { id: f.id, cra_reportable: true, cra_aware_at: new Date().toISOString() });
+    await expect(call("vulnerability.update", { id: f.id, cra_reportable: true })).rejects.toMatchObject({
+      code: "validation",
+    });
+    await call("vulnerability.update", {
+      id: f.id,
+      cra_reportable: true,
+      cra_aware_at: new Date().toISOString(),
+    });
     let actions = (await call<any>("dashboard.get")).actions;
     expect(actions.find((a: any) => a.id === `vuln:${f.id}:cra-ew`)).toMatchObject({ priority: 99 });
     await call("vulnerability.update", { id: f.id, cra_early_warning_at: new Date().toISOString() });
@@ -233,10 +365,37 @@ describe("CVE watch with an architecture source (archlens)", () => {
 });
 
 describe("entity fields added in a later migration", () => {
-  const widget = { type: "widget", table: "widget", label: "W", labelPlural: "Ws", titleField: "name", area: "widgets", route: "/w", fields: [{ name: "name", type: "text" as const, label: "Name" }] };
-  const base = { id: "widgets", version: "1", displayName: "Widgets", description: "", category: "operations" as const, area: "widgets" };
+  const widget = {
+    type: "widget",
+    table: "widget",
+    label: "W",
+    labelPlural: "Ws",
+    titleField: "name",
+    area: "widgets",
+    route: "/w",
+    fields: [{ name: "name", type: "text" as const, label: "Name" }],
+  };
+  const base = {
+    id: "widgets",
+    version: "1",
+    displayName: "Widgets",
+    description: "",
+    category: "operations" as const,
+    area: "widgets",
+  };
   const v1 = defineEntityModule({ ...base, entities: [widget] });
-  const v2 = defineEntityModule({ ...base, entities: [{ ...widget, fields: [...widget.fields, { name: "colour", type: "text" as const, label: "Colour", addedIn: "0002_colour" }] }] });
+  const v2 = defineEntityModule({
+    ...base,
+    entities: [
+      {
+        ...widget,
+        fields: [
+          ...widget.fields,
+          { name: "colour", type: "text" as const, label: "Colour", addedIn: "0002_colour" },
+        ],
+      },
+    ],
+  });
 
   it("adds the column to an existing table and creates it whole on a fresh install", async () => {
     expect(v2.migrations.map((m) => m.name)).toEqual(["0001_widgets", "0002_colour"]);

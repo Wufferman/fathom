@@ -3,20 +3,46 @@ import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import type { EntityDef, FieldDef } from "@fathom/core";
 import { atLeast, useCan, useMe, useMutateOp, useOp } from "./api.js";
-import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Table, Textarea, formatDate, isOverdue } from "./components.js";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBox,
+  Field,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  Spinner,
+  Table,
+  Textarea,
+  formatDate,
+  isOverdue,
+} from "./components.js";
 import { History, LinksPanel, StatusBadge, UserName, UserSelect } from "./domain.js";
 import { usePaged } from "./paging.js";
 
 type Row = Record<string, unknown> & { id: string };
 
 function RefTitle({ type, id }: { type: string; id: unknown }) {
-  const r = useOp<{ id: string; title: string }[]>("links.search", { type }, { staleTime: 30_000, enabled: !!id });
+  const r = useOp<{ id: string; title: string }[]>(
+    "links.search",
+    { type },
+    { staleTime: 30_000, enabled: !!id },
+  );
   if (!id) return <span className="text-ink-faint">—</span>;
   const hit = r.data?.find((x) => x.id === id);
   return <>{hit?.title ?? "…"}</>;
 }
 
-export function FieldValue({ f, value }: { f: FieldDef | { type: string; name: string; ref?: string }; value: unknown }) {
+export function FieldValue({
+  f,
+  value,
+}: {
+  f: FieldDef | { type: string; name: string; ref?: string };
+  value: unknown;
+}) {
   const { t, i18n } = useTranslation();
   if (value === null || value === undefined || value === "") return <span className="text-ink-faint">—</span>;
   switch (f.type) {
@@ -26,13 +52,35 @@ export function FieldValue({ f, value }: { f: FieldDef | { type: string; name: s
       return <RefTitle type={f.ref!} id={value} />;
     case "date":
     case "timestamp":
-      return <span className={f.name.startsWith("next_") || f.name.endsWith("expires_at") ? (isOverdue(value) ? "font-medium text-red-600" : "") : ""}>{formatDate(value, i18n.language)}</span>;
+      return (
+        <span
+          className={
+            f.name.startsWith("next_") || f.name.endsWith("expires_at")
+              ? isOverdue(value)
+                ? "font-medium text-red-600"
+                : ""
+              : ""
+          }
+        >
+          {formatDate(value, i18n.language)}
+        </span>
+      );
     case "bool":
       return <>{value ? t("common.yes") : t("common.no")}</>;
     case "enum":
-      return /status|result|effectiveness|severity|finding_type/.test(f.name) ? <StatusBadge status={String(value)} /> : <>{t(`enum.${String(value)}`, { defaultValue: String(value).replace(/_/g, " ") })}</>;
+      return /status|result|effectiveness|severity|finding_type/.test(f.name) ? (
+        <StatusBadge status={String(value)} />
+      ) : (
+        <>{t(`enum.${String(value)}`, { defaultValue: String(value).replace(/_/g, " ") })}</>
+      );
     case "tags":
-      return <>{(value as string[]).map((x) => <Badge key={x}>{x}</Badge>)}</>;
+      return (
+        <>
+          {(value as string[]).map((x) => (
+            <Badge key={x}>{x}</Badge>
+          ))}
+        </>
+      );
     case "longtext":
       return <p className="whitespace-pre-wrap">{String(value)}</p>;
     default:
@@ -40,41 +88,119 @@ export function FieldValue({ f, value }: { f: FieldDef | { type: string; name: s
   }
 }
 
-function RefSelect({ type, value, onChange, id }: { type: string; value: unknown; onChange: (v: string | null) => void; id: string }) {
+function RefSelect({
+  type,
+  value,
+  onChange,
+  id,
+}: {
+  type: string;
+  value: unknown;
+  onChange: (v: string | null) => void;
+  id: string;
+}) {
   const { t } = useTranslation();
   const r = useOp<{ id: string; title: string }[]>("links.search", { type }, { staleTime: 30_000 });
-  return <Select id={id} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || null)} placeholder={t("common.none")} options={(r.data ?? []).map((x) => ({ value: x.id, label: x.title }))} />;
+  return (
+    <Select
+      id={id}
+      value={String(value ?? "")}
+      onChange={(e) => onChange(e.target.value || null)}
+      placeholder={t("common.none")}
+      options={(r.data ?? []).map((x) => ({ value: x.id, label: x.title }))}
+    />
+  );
 }
 
-export function FieldInput({ f, value, onChange }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void }) {
+export function FieldInput({
+  f,
+  value,
+  onChange,
+}: {
+  f: FieldDef;
+  value: unknown;
+  onChange: (v: unknown) => void;
+}) {
   const { t } = useTranslation();
   const id = `f-${f.name}`;
   switch (f.type) {
     case "longtext":
       return <Textarea id={id} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
     case "number":
-      return <Input id={id} type="number" min={f.min} max={f.max} value={value === null || value === undefined ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
+      return (
+        <Input
+          id={id}
+          type="number"
+          min={f.min}
+          max={f.max}
+          value={value === null || value === undefined ? "" : String(value)}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        />
+      );
     case "date":
-      return <Input id={id} type="date" value={value ? String(value).slice(0, 10) : ""} onChange={(e) => onChange(e.target.value ? new Date(e.target.value + "T00:00:00.000Z").toISOString() : null)} />;
+      return (
+        <Input
+          id={id}
+          type="date"
+          value={value ? String(value).slice(0, 10) : ""}
+          onChange={(e) =>
+            onChange(e.target.value ? new Date(e.target.value + "T00:00:00.000Z").toISOString() : null)
+          }
+        />
+      );
     case "bool":
       return (
         <label className="flex items-center gap-2 text-sm">
-          <input id={id} type="checkbox" className="size-4 accent-accent-600" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
+          <input
+            id={id}
+            type="checkbox"
+            className="size-4 accent-accent-600"
+            checked={!!value}
+            onChange={(e) => onChange(e.target.checked)}
+          />
           {t("common.yes")}
         </label>
       );
     case "enum":
-      return <Select id={id} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || null)} placeholder={f.required ? undefined : "—"} options={(f.options ?? []).map((o) => ({ value: o, label: t(`enum.${o}`, { defaultValue: t(`status.${o}`, { defaultValue: o.replace(/_/g, " ") }) }) }))} />;
+      return (
+        <Select
+          id={id}
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value || null)}
+          placeholder={f.required ? undefined : "—"}
+          options={(f.options ?? []).map((o) => ({
+            value: o,
+            label: t(`enum.${o}`, { defaultValue: t(`status.${o}`, { defaultValue: o.replace(/_/g, " ") }) }),
+          }))}
+        />
+      );
     case "user":
       return <UserSelect id={id} value={value as string | null} onChange={onChange} />;
     case "ref":
       return <RefSelect id={id} type={f.ref!} value={value} onChange={onChange} />;
     default:
-      return <Input id={id} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} required={f.required} />;
+      return (
+        <Input
+          id={id}
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
+          required={f.required}
+        />
+      );
   }
 }
 
-export function EntityForm({ def, initial, onSaved, onCancel }: { def: EntityDef; initial?: Row; onSaved: (r: Row) => void; onCancel: () => void }) {
+export function EntityForm({
+  def,
+  initial,
+  onSaved,
+  onCancel,
+}: {
+  def: EntityDef;
+  initial?: Row;
+  onSaved: (r: Row) => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const me = useMe().data;
   const [showAll, setShowAll] = useState(false);
@@ -84,8 +210,15 @@ export function EntityForm({ def, initial, onSaved, onCancel }: { def: EntityDef
     for (const f of def.fields) if (f.default !== undefined) d[f.name] = f.default;
     return d;
   });
-  const save = useMutateOp<Row>(initial ? `${def.type}.update` : `${def.type}.create`, { onSuccess: onSaved });
-  const visible = def.fields.filter((f) => showAll || atLeast(me?.experienceMode, f.minExperience) || (data[f.name] !== null && data[f.name] !== undefined && data[f.name] !== ""));
+  const save = useMutateOp<Row>(initial ? `${def.type}.update` : `${def.type}.create`, {
+    onSuccess: onSaved,
+  });
+  const visible = def.fields.filter(
+    (f) =>
+      showAll ||
+      atLeast(me?.experienceMode, f.minExperience) ||
+      (data[f.name] !== null && data[f.name] !== undefined && data[f.name] !== ""),
+  );
   const hidden = def.fields.length - visible.length;
   return (
     <form
@@ -101,14 +234,26 @@ export function EntityForm({ def, initial, onSaved, onCancel }: { def: EntityDef
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((f) => (
           <div key={f.name} className={f.type === "longtext" ? "sm:col-span-2" : ""}>
-            <Field label={`${t(`field.${def.type}.${f.name}`, { defaultValue: f.label })}${f.required ? " *" : ""}`} htmlFor={`f-${f.name}`} help={f.help}>
-              <FieldInput f={f} value={data[f.name]} onChange={(v) => setData((d) => ({ ...d, [f.name]: v }))} />
+            <Field
+              label={`${t(`field.${def.type}.${f.name}`, { defaultValue: f.label })}${f.required ? " *" : ""}`}
+              htmlFor={`f-${f.name}`}
+              help={f.help}
+            >
+              <FieldInput
+                f={f}
+                value={data[f.name]}
+                onChange={(v) => setData((d) => ({ ...d, [f.name]: v }))}
+              />
             </Field>
           </div>
         ))}
       </div>
       {hidden > 0 && (
-        <button type="button" className="text-xs text-accent-700 hover:underline dark:text-accent-300" onClick={() => setShowAll(true)}>
+        <button
+          type="button"
+          className="text-xs text-accent-700 hover:underline dark:text-accent-300"
+          onClick={() => setShowAll(true)}
+        >
           {t("common.showMoreFields", { count: hidden })}
         </button>
       )}
@@ -125,7 +270,15 @@ export function EntityForm({ def, initial, onSaved, onCancel }: { def: EntityDef
   );
 }
 
-export function EntityListPage({ def, actions, intro }: { def: EntityDef; actions?: ReactNode; intro?: ReactNode }) {
+export function EntityListPage({
+  def,
+  actions,
+  intro,
+}: {
+  def: EntityDef;
+  actions?: ReactNode;
+  intro?: ReactNode;
+}) {
   const { t } = useTranslation();
   const can = useCan();
   const [, navigate] = useLocation();
@@ -135,14 +288,27 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
   const cols = useMemo(
     () => [
       ...def.fields.filter((f) => f.list),
-      ...(def.computedColumns ?? []).filter((c) => c.list).map((c) => ({ name: c.name, label: c.label, type: c.type === "timestamp" ? "date" : c.type === "int" ? "number" : "text" }) as FieldDef),
+      ...(def.computedColumns ?? [])
+        .filter((c) => c.list)
+        .map(
+          (c) =>
+            ({
+              name: c.name,
+              label: c.label,
+              type: c.type === "timestamp" ? "date" : c.type === "int" ? "number" : "text",
+            }) as FieldDef,
+        ),
     ],
     [def],
   );
   const dq = useDeferredValue(q).toLowerCase();
-  const filtered = useMemo(() => (rows.data ?? []).filter((r) => !dq || JSON.stringify(r).toLowerCase().includes(dq)), [rows.data, dq]);
+  const filtered = useMemo(
+    () => (rows.data ?? []).filter((r) => !dq || JSON.stringify(r).toLowerCase().includes(dq)),
+    [rows.data, dq],
+  );
   const { pageRows, pager } = usePaged(filtered, dq);
-  const label = (f: { name: string; label: string }) => t(`field.${def.type}.${f.name}`, { defaultValue: f.label });
+  const label = (f: { name: string; label: string }) =>
+    t(`field.${def.type}.${f.name}`, { defaultValue: f.label });
   return (
     <div>
       <PageHeader
@@ -151,7 +317,13 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
         actions={
           <>
             {actions}
-            <Input aria-label={t("common.search")} placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} className="w-48" />
+            <Input
+              aria-label={t("common.search")}
+              placeholder={t("common.search")}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="w-48"
+            />
             {can(`${def.area}.write`) && (
               <Button variant="primary" onClick={() => setCreating(true)}>
                 + {t("common.new")}
@@ -165,16 +337,35 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
       ) : rows.error ? (
         <ErrorBox error={rows.error} />
       ) : filtered.length === 0 ? (
-        <EmptyState title={t("common.emptyTitle", { what: t(`entity.${def.type}_plural`, { defaultValue: def.labelPlural }) })} action={can(`${def.area}.write`) && <Button variant="primary" onClick={() => setCreating(true)}>+ {t("common.new")}</Button>} />
+        <EmptyState
+          title={t("common.emptyTitle", {
+            what: t(`entity.${def.type}_plural`, { defaultValue: def.labelPlural }),
+          })}
+          action={
+            can(`${def.area}.write`) && (
+              <Button variant="primary" onClick={() => setCreating(true)}>
+                + {t("common.new")}
+              </Button>
+            )
+          }
+        />
       ) : (
         <Card padded={false}>
           <Table head={cols.map(label)}>
             {pageRows.map((r) => (
-              <tr key={r.id} className="cursor-pointer hover:bg-subtle" onClick={() => navigate(`${def.route}/${r.id}`)}>
+              <tr
+                key={r.id}
+                className="cursor-pointer hover:bg-subtle"
+                onClick={() => navigate(`${def.route}/${r.id}`)}
+              >
                 {cols.map((c, i) => (
                   <td key={c.name} className="px-3 py-2 align-top">
                     {i === 0 ? (
-                      <Link href={`${def.route}/${r.id}`} className="font-medium text-ink hover:underline" onClick={(e) => e.stopPropagation()}>
+                      <Link
+                        href={`${def.route}/${r.id}`}
+                        className="font-medium text-ink hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <FieldValue f={c} value={r[c.name]} />
                       </Link>
                     ) : (
@@ -188,14 +379,36 @@ export function EntityListPage({ def, actions, intro }: { def: EntityDef; action
           {pager}
         </Card>
       )}
-      <Modal open={creating} onClose={() => setCreating(false)} title={`${t("common.new")} ${t(`entity.${def.type}`, { defaultValue: def.label }).toLowerCase()}`} wide>
-        <EntityForm def={def} onCancel={() => setCreating(false)} onSaved={(r) => { setCreating(false); navigate(`${def.route}/${r.id}`); }} />
+      <Modal
+        open={creating}
+        onClose={() => setCreating(false)}
+        title={`${t("common.new")} ${t(`entity.${def.type}`, { defaultValue: def.label }).toLowerCase()}`}
+        wide
+      >
+        <EntityForm
+          def={def}
+          onCancel={() => setCreating(false)}
+          onSaved={(r) => {
+            setCreating(false);
+            navigate(`${def.route}/${r.id}`);
+          }}
+        />
       </Modal>
     </div>
   );
 }
 
-export function EntityDetailPage({ def, id, extra, linkTypes }: { def: EntityDef; id: string; extra?: ReactNode; linkTypes?: string[] }) {
+export function EntityDetailPage({
+  def,
+  id,
+  extra,
+  linkTypes,
+}: {
+  def: EntityDef;
+  id: string;
+  extra?: ReactNode;
+  linkTypes?: string[];
+}) {
   const { t } = useTranslation();
   const can = useCan();
   const [, navigate] = useLocation();
@@ -209,13 +422,20 @@ export function EntityDetailPage({ def, id, extra, linkTypes }: { def: EntityDef
   return (
     <div>
       <PageHeader
-        crumbs={<Link href={def.route} className="hover:underline">{t(`entity.${def.type}_plural`, { defaultValue: def.labelPlural })}</Link>}
+        crumbs={
+          <Link href={def.route} className="hover:underline">
+            {t(`entity.${def.type}_plural`, { defaultValue: def.labelPlural })}
+          </Link>
+        }
         title={String(r[def.titleField] ?? def.label)}
         actions={
           can(`${def.area}.write`) && (
             <>
               <Button onClick={() => setEditing(true)}>{t("common.edit")}</Button>
-              <Button variant="ghost" onClick={() => confirm(t("common.confirmDelete")) && del.mutate({ id })}>
+              <Button
+                variant="ghost"
+                onClick={() => confirm(t("common.confirmDelete")) && del.mutate({ id })}
+              >
                 {t("common.delete")}
               </Button>
             </>
@@ -228,7 +448,9 @@ export function EntityDetailPage({ def, id, extra, linkTypes }: { def: EntityDef
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {def.fields.map((f) => (
                 <div key={f.name} className={f.type === "longtext" ? "sm:col-span-2" : ""}>
-                  <dt className="text-xs text-ink-faint">{t(`field.${def.type}.${f.name}`, { defaultValue: f.label })}</dt>
+                  <dt className="text-xs text-ink-faint">
+                    {t(`field.${def.type}.${f.name}`, { defaultValue: f.label })}
+                  </dt>
                   <dd className="mt-0.5 text-sm">
                     <FieldValue f={f} value={r[f.name]} />
                   </dd>
@@ -238,7 +460,10 @@ export function EntityDetailPage({ def, id, extra, linkTypes }: { def: EntityDef
                 <div key={c.name}>
                   <dt className="text-xs text-ink-faint">{c.label}</dt>
                   <dd className="mt-0.5 text-sm">
-                    <FieldValue f={{ name: c.name, type: c.type === "timestamp" ? "date" : "text" }} value={r[c.name]} />
+                    <FieldValue
+                      f={{ name: c.name, type: c.type === "timestamp" ? "date" : "text" }}
+                      value={r[c.name]}
+                    />
                   </dd>
                 </div>
               ))}
@@ -256,7 +481,12 @@ export function EntityDetailPage({ def, id, extra, linkTypes }: { def: EntityDef
         </div>
       </div>
       <Modal open={editing} onClose={() => setEditing(false)} title={t("common.edit")} wide>
-        <EntityForm def={def} initial={r} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)} />
+        <EntityForm
+          def={def}
+          initial={r}
+          onCancel={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+        />
       </Modal>
     </div>
   );

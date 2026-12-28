@@ -121,7 +121,8 @@ class KyselyTable<T extends Row> implements TableRepo<T> {
         if ("in" in c) {
           const list = (c.in as unknown[]).map((v) => this.ser(k, v));
           q = list.length ? q.where(k, "in", list) : q.where(sql<boolean>`1 = 0`);
-        } else if ("ne" in c) q = c.ne === null ? q.where(k, "is not", null) : q.where(k, "<>", this.ser(k, c.ne));
+        } else if ("ne" in c)
+          q = c.ne === null ? q.where(k, "is not", null) : q.where(k, "<>", this.ser(k, c.ne));
         else if ("like" in c) q = q.where(k, "like", c.like);
         else if ("lt" in c) q = q.where(k, "<", this.ser(k, c.lt));
         else if ("gt" in c) q = q.where(k, ">", this.ser(k, c.gt));
@@ -137,7 +138,9 @@ class KyselyTable<T extends Row> implements TableRepo<T> {
   }
 
   async find(where: Where): Promise<T | undefined> {
-    const r = await this.applyWhere(this.db.selectFrom(this.name).selectAll(), where).limit(1).executeTakeFirst();
+    const r = await this.applyWhere(this.db.selectFrom(this.name).selectAll(), where)
+      .limit(1)
+      .executeTakeFirst();
     return r ? this.de(r) : undefined;
   }
 
@@ -261,7 +264,11 @@ export class KyselyMigrationRunner implements MigrationRunner {
 
   async applied(moduleId: string): Promise<string[]> {
     await this.ensureLedger();
-    const rows = await this.db.selectFrom("module_migrations").select("name").where("module_id", "=", moduleId).execute();
+    const rows = await this.db
+      .selectFrom("module_migrations")
+      .select("name")
+      .where("module_id", "=", moduleId)
+      .execute();
     return rows.map((r) => String(r.name));
   }
 
@@ -273,7 +280,12 @@ export class KyselyMigrationRunner implements MigrationRunner {
       for (const op of m.ops) await this.runOp(op);
       await this.db
         .insertInto("module_migrations")
-        .values({ id: `${moduleId}:${m.name}`.slice(0, 64), module_id: moduleId, name: m.name, applied_at: new Date().toISOString() })
+        .values({
+          id: `${moduleId}:${m.name}`.slice(0, 64),
+          module_id: moduleId,
+          name: m.name,
+          applied_at: new Date().toISOString(),
+        })
         .execute();
       ran.push(m.name);
     }
@@ -287,10 +299,21 @@ export class KyselyMigrationRunner implements MigrationRunner {
       if (!applied.has(m.name)) continue;
       for (const op of [...m.ops].reverse()) {
         if (op.op === "createTable") await this.db.schema.dropTable(op.table.name).ifExists().execute();
-        else if (op.op === "createIndex") await this.db.schema.dropIndex(op.name).ifExists().on(op.table).execute().catch(() => undefined);
-        else if (op.op === "addColumn") await this.db.schema.alterTable(op.table).dropColumn(op.column.name).execute();
+        else if (op.op === "createIndex")
+          await this.db.schema
+            .dropIndex(op.name)
+            .ifExists()
+            .on(op.table)
+            .execute()
+            .catch(() => undefined);
+        else if (op.op === "addColumn")
+          await this.db.schema.alterTable(op.table).dropColumn(op.column.name).execute();
       }
-      await this.db.deleteFrom("module_migrations").where("module_id", "=", moduleId).where("name", "=", m.name).execute();
+      await this.db
+        .deleteFrom("module_migrations")
+        .where("module_id", "=", moduleId)
+        .where("name", "=", m.name)
+        .execute();
     }
   }
 
@@ -308,11 +331,14 @@ export class KyselyMigrationRunner implements MigrationRunner {
         });
       }
       await b.execute();
-      for (const ix of op.table.indexes ?? []) await this.createIndex(op.table.name, ix.name, ix.columns, ix.unique);
+      for (const ix of op.table.indexes ?? [])
+        await this.createIndex(op.table.name, ix.name, ix.columns, ix.unique);
     } else if (op.op === "addColumn") {
       await this.db.schema
         .alterTable(op.table)
-        .addColumn(op.column.name, columnSqlType(op.column, d), (col) => (op.column.nullable === false ? col.notNull() : col))
+        .addColumn(op.column.name, columnSqlType(op.column, d), (col) =>
+          op.column.nullable === false ? col.notNull() : col,
+        )
         .execute();
     } else if (op.op === "createIndex") {
       await this.createIndex(op.table, op.name, op.columns, op.unique);

@@ -55,16 +55,22 @@ export interface BrandingDefaults extends Partial<Branding> {
   locked?: boolean;
 }
 
-export async function resolveBranding(ctx: OpContext): Promise<Branding & { locked: boolean; customised: boolean }> {
+export async function resolveBranding(
+  ctx: OpContext,
+): Promise<Branding & { locked: boolean; customised: boolean }> {
   const defaults = ctx.kernel.service<BrandingDefaults>("brandingDefaults") ?? {};
   const base: Branding = { ...DEFAULT_BRANDING, ...stripUndefined(defaults) };
   const org = await ctx.store.table<OrgRow>("organization").get(ORG_ID);
-  const saved = defaults.locked ? undefined : (org?.settings as { branding?: Partial<Branding> } | null)?.branding;
+  const saved = defaults.locked
+    ? undefined
+    : (org?.settings as { branding?: Partial<Branding> } | null)?.branding;
   return { ...base, ...stripUndefined(saved ?? {}), locked: !!defaults.locked, customised: !!saved };
 }
 
 function stripUndefined<T extends object>(o: T): Partial<T> {
-  return Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && k !== "locked")) as Partial<T>;
+  return Object.fromEntries(
+    Object.entries(o).filter(([k, v]) => v !== undefined && k !== "locked"),
+  ) as Partial<T>;
 }
 
 export const brandingOps = [
@@ -87,7 +93,12 @@ export const brandingOps = [
     input: brandingInputSchema.partial().extend({ reset: z.boolean().optional() }),
     async handler(ctx, { reset, ...patch }) {
       const current = await resolveBranding(ctx);
-      if (current.locked) throw new AppError("branding_locked", "Branding is set by the installation and cannot be changed here", 403);
+      if (current.locked)
+        throw new AppError(
+          "branding_locked",
+          "Branding is set by the installation and cannot be changed here",
+          403,
+        );
       const org = await getOrg(ctx);
       const settings = { ...(org.settings ?? {}) } as Record<string, unknown>;
       const before = settings.branding;
@@ -99,7 +110,10 @@ export const brandingOps = [
         const x = (b ?? {}) as Partial<Branding>;
         return { ...x, logo: x.logo ? "(image)" : x.logo, logoDark: x.logoDark ? "(image)" : x.logoDark };
       };
-      await ctx.audit(reset ? "branding.reset" : "branding.update", "organization", ORG_ID, { from: summary(before), to: summary(settings.branding) });
+      await ctx.audit(reset ? "branding.reset" : "branding.update", "organization", ORG_ID, {
+        from: summary(before),
+        to: summary(settings.branding),
+      });
       const b = await resolveBranding(ctx);
       return { ...b, palette: accentPalette(b.accent) };
     },
@@ -112,21 +126,51 @@ export const brandingOps = [
 
 export const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 export type Shade = (typeof SHADES)[number];
-const L_STEPS: Record<Shade, number> = { 50: 0.975, 100: 0.945, 200: 0.89, 300: 0.81, 400: 0.715, 500: 0.62, 600: 0.53, 700: 0.465, 800: 0.405, 900: 0.35, 950: 0.26 };
-const C_SCALE: Record<Shade, number> = { 50: 0.12, 100: 0.25, 200: 0.45, 300: 0.7, 400: 0.9, 500: 1, 600: 1, 700: 0.95, 800: 0.85, 900: 0.75, 950: 0.65 };
+const L_STEPS: Record<Shade, number> = {
+  50: 0.975,
+  100: 0.945,
+  200: 0.89,
+  300: 0.81,
+  400: 0.715,
+  500: 0.62,
+  600: 0.53,
+  700: 0.465,
+  800: 0.405,
+  900: 0.35,
+  950: 0.26,
+};
+const C_SCALE: Record<Shade, number> = {
+  50: 0.12,
+  100: 0.25,
+  200: 0.45,
+  300: 0.7,
+  400: 0.9,
+  500: 1,
+  600: 1,
+  700: 0.95,
+  800: 0.85,
+  900: 0.75,
+  950: 0.65,
+};
 
 export function accentPalette(hex: string): Record<Shade, string> {
   const [L, C, H] = rgbToOklch(hexToRgb(hex));
-  const nearest = SHADES.reduce((a, s) => (Math.abs(L_STEPS[s] - L) < Math.abs(L_STEPS[a] - L) ? s : a), SHADES[0] as Shade);
+  const nearest = SHADES.reduce(
+    (a, s) => (Math.abs(L_STEPS[s] - L) < Math.abs(L_STEPS[a] - L) ? s : a),
+    SHADES[0] as Shade,
+  );
   const out = {} as Record<Shade, string>;
-  for (const s of SHADES) out[s] = s === nearest ? hex.toLowerCase() : rgbToHex(oklchToRgbInGamut(L_STEPS[s], C * C_SCALE[s], H));
+  for (const s of SHADES)
+    out[s] = s === nearest ? hex.toLowerCase() : rgbToHex(oklchToRgbInGamut(L_STEPS[s], C * C_SCALE[s], H));
   return out;
 }
 
 /** WCAG contrast ratio between two colours. */
 export function contrastRatio(a: string, b: string): number {
   const lum = (hex: string) => {
-    const [r, g, bl] = hexToRgb(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    const [r, g, bl] = hexToRgb(hex).map((c) =>
+      c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+    ) as [number, number, number];
     return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
   };
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p) as [number, number];
@@ -139,7 +183,13 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 function rgbToHex(rgb: [number, number, number]): string {
-  return `#${rgb.map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255).toString(16).padStart(2, "0")).join("")}`;
+  return `#${rgb
+    .map((c) =>
+      Math.round(Math.min(1, Math.max(0, c)) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -162,7 +212,11 @@ function oklchToLinear(L: number, C: number, H: number): [number, number, number
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
 }
 
 /** Reduces chroma until the colour fits in sRGB, keeping lightness and hue. */

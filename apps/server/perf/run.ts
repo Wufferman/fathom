@@ -88,7 +88,8 @@ const dbUrl = process.env.PERF_DB_URL ?? `sqlite:${join(dir, "perf.db")}`;
 const cfg = { ...readConfig({}), dbUrl, vulnFeed: "off" as const };
 const rt = await createRuntime(cfg, () => undefined);
 const k = rt.kernel;
-const call = <T = unknown>(op: string, input: Record<string, unknown> = {}) => k.invoke<T>(op, input, SYSTEM_ACTOR);
+const call = <T = unknown>(op: string, input: Record<string, unknown> = {}) =>
+  k.invoke<T>(op, input, SYSTEM_ACTOR);
 const seedTimes: [string, number][] = [];
 const step = async (label: string, fn: () => Promise<unknown>) => {
   const { ms } = await time(fn);
@@ -98,36 +99,80 @@ const step = async (label: string, fn: () => Promise<unknown>) => {
 
 console.log(`Seeding ${REQS} requirements and ${RISKS} risks into ${dbUrl.replace(/\/\/.*@/, "//…@")}`);
 await step("bootstrap + setup wizard (ISO/IEC 27001)", async () => {
-  await k.invoke("setup.bootstrap", { email: "perf@example.com", displayName: "Perf", password: "perf-password-1", orgName: "Perf A/S" }, null);
-  await call("setup.complete", { orgName: "Perf A/S", templateId: "iso27001-lean", frameworks: ["urn:fathom:iso27001:2022"], modules: ["assets", "risks", "controls", "evidence"], defaultDepth: 2, language: "en" });
+  await k.invoke(
+    "setup.bootstrap",
+    { email: "perf@example.com", displayName: "Perf", password: "perf-password-1", orgName: "Perf A/S" },
+    null,
+  );
+  await call("setup.complete", {
+    orgName: "Perf A/S",
+    templateId: "iso27001-lean",
+    frameworks: ["urn:fathom:iso27001:2022"],
+    modules: ["assets", "risks", "controls", "evidence"],
+    defaultDepth: 2,
+    language: "en",
+  });
 });
 let fwId = "";
 await step(`import framework pack (${REQS} controls)`, async () => {
   const r = await call<{ framework: { id: string } }>("frameworks.import", { pack: bigPack() });
   fwId = r.framework.id;
 });
-const reqs = (await call<{ id: string; assessable: boolean; frameworkId: string }[]>("requirements.list", { frameworkId: fwId })).filter((r) => r.assessable);
+const reqs = (
+  await call<{ id: string; assessable: boolean; frameworkId: string }[]>("requirements.list", {
+    frameworkId: fwId,
+  })
+).filter((r) => r.assessable);
 const userId = (await k.store.table("app_user").list())[0]!.id;
 await step("set status/owner on 2,000 requirements", async () => {
-  for (let i = 0; i < 2000; i++) await call("requirements.updateState", { id: reqs[i * 5 % reqs.length]!.id, status: pick(["in_progress", "implemented"]), ownerId: userId });
+  for (let i = 0; i < 2000; i++)
+    await call("requirements.updateState", {
+      id: reqs[(i * 5) % reqs.length]!.id,
+      status: pick(["in_progress", "implemented"]),
+      ownerId: userId,
+    });
 });
 const assetIds: string[] = [];
 await step("create 500 assets", async () => {
-  for (let i = 0; i < 500; i++) assetIds.push((await call<{ id: string }>("asset.create", { name: `Asset ${i}`, asset_type: pick(["information", "software", "hardware", "service", "people"]) })).id);
+  for (let i = 0; i < 500; i++)
+    assetIds.push(
+      (
+        await call<{ id: string }>("asset.create", {
+          name: `Asset ${i}`,
+          asset_type: pick(["information", "software", "hardware", "service", "people"]),
+        })
+      ).id,
+    );
 });
 await step(`create ${RISKS} risks`, async () => {
   for (let i = 0; i < RISKS; i++) {
-    const r = await call<{ id: string }>("risk.create", { title: `Risk ${i}: ${pick(["ransomware", "insider", "supplier outage", "data leak", "phishing"])} affecting ${pick(["finance", "R&D", "production", "sales"])}`, likelihood: 1 + Math.floor(rand() * 5), impact: 1 + Math.floor(rand() * 5) });
-    await call("links.create", { fromType: "requirement", fromId: reqs[i % reqs.length]!.id, toType: "risk", toId: r.id, relation: "mitigates" });
+    const r = await call<{ id: string }>("risk.create", {
+      title: `Risk ${i}: ${pick(["ransomware", "insider", "supplier outage", "data leak", "phishing"])} affecting ${pick(["finance", "R&D", "production", "sales"])}`,
+      likelihood: 1 + Math.floor(rand() * 5),
+      impact: 1 + Math.floor(rand() * 5),
+    });
+    await call("links.create", {
+      fromType: "requirement",
+      fromId: reqs[i % reqs.length]!.id,
+      toType: "risk",
+      toId: r.id,
+      relation: "mitigates",
+    });
   }
 });
 const linkCount = await k.store.table("link").count();
 const auditCount = await k.store.table("audit_log").count();
 
 const app = await buildApp(k, cfg);
-await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "perf@example.com", password: "perf-password-1" } }).then((r) => {
-  (globalThis as { cookie?: string }).cookie = String(r.headers["set-cookie"]).split(";")[0];
-});
+await app
+  .inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "perf@example.com", password: "perf-password-1" },
+  })
+  .then((r) => {
+    (globalThis as { cookie?: string }).cookie = String(r.headers["set-cookie"]).split(";")[0];
+  });
 const cookie = (globalThis as { cookie?: string }).cookie!;
 const http = (url: string) => async () => {
   const r = await app.inject({ method: "GET", url, headers: { cookie } });
@@ -170,7 +215,10 @@ const lines = [
   "",
   "| Operation | Median (ms) | Max (ms) | Budget (ms) | |",
   "| --- | ---: | ---: | ---: | --- |",
-  ...rows.map((r) => `| ${r.name} | ${r.median.toFixed(0)} | ${r.max.toFixed(0)} | ${r.budget} | ${r.ok ? "ok" : "**over**"} |`),
+  ...rows.map(
+    (r) =>
+      `| ${r.name} | ${r.median.toFixed(0)} | ${r.max.toFixed(0)} | ${r.budget} | ${r.ok ? "ok" : "**over**"} |`,
+  ),
   `| auditLog.verify (${verify.result.entries} entries, single run) | ${verify.ms.toFixed(0)} | | | ${verify.result.ok ? "chain ok" : "**broken**"} |`,
   "",
   "Seeding (through the API, one transaction and audit entry per change):",
@@ -184,7 +232,9 @@ if (process.env.PERF_SERVE) {
   await app.close();
   const served = await buildApp(k, { ...cfg, staticDir: process.env.STATIC_DIR ?? null });
   await served.listen({ port: Number(process.env.PERF_SERVE), host: "127.0.0.1" });
-  console.log(`Serving the benchmark data on http://localhost:${process.env.PERF_SERVE} (perf@example.com / perf-password-1)`);
+  console.log(
+    `Serving the benchmark data on http://localhost:${process.env.PERF_SERVE} (perf@example.com / perf-password-1)`,
+  );
   await new Promise(() => undefined);
 }
 await app.close();

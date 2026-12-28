@@ -60,7 +60,11 @@ export interface ApiErrorBody {
 export interface ApiClient {
   call<O = unknown>(op: string, input?: Record<string, unknown>): Promise<O>;
   /** Fetch binary content of an external document (server: via gateway; demo: bundled files). */
-  fetchContent(ref: { connectorId: string; externalId: string; versionId?: string | null }): Promise<{ blob: Blob; mimeType: string; fileName: string }>;
+  fetchContent(ref: {
+    connectorId: string;
+    externalId: string;
+    versionId?: string | null;
+  }): Promise<{ blob: Blob; mimeType: string; fileName: string }>;
   readonly runtime: "server" | "local";
 }
 

@@ -20,7 +20,8 @@ jobs:
       - run: cp apps/web/dist/index.html apps/web/dist/404.html
       - name: Build the documentation site (VitePress) into /docs/
         run: pnpm run docs:build --outDir apps/web/dist/docs
-        env: { DOCS_BASE: "/${{ github.event.repository.name }}/docs/", DOCS_BRANCH: "${{ github.ref_name }}" }
+        env:
+          { DOCS_BASE: "/${{ github.event.repository.name }}/docs/", DOCS_BRANCH: "${{ github.ref_name }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: apps/web/dist }
   deploy:

@@ -15,5 +15,8 @@ setInterval(() => {
 
 for (const sig of ["SIGINT", "SIGTERM"])
   process.on(sig, () => {
-    void app.close().then(() => rt.close()).then(() => process.exit(0));
+    void app
+      .close()
+      .then(() => rt.close())
+      .then(() => process.exit(0));
   });

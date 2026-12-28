@@ -11,12 +11,27 @@ export const evidenceEntity: EntityDef = {
   sort: { column: "expires_at", direction: "asc" },
   fields: [
     { name: "title", type: "text", label: "Evidence", required: true, list: true },
-    { name: "source", type: "enum", label: "Source", options: ["link", "document", "screenshot", "export", "attestation"], list: true, default: "link" },
+    {
+      name: "source",
+      type: "enum",
+      label: "Source",
+      options: ["link", "document", "screenshot", "export", "attestation"],
+      list: true,
+      default: "link",
+    },
     { name: "url", type: "text", label: "Link (URL)" },
     { name: "document_id", type: "ref", ref: "document", label: "Document (internal or QMS reference)" },
     { name: "owner_id", type: "user", label: "Owner", list: true },
     { name: "collected_at", type: "date", label: "Collected", required: true, list: true },
-    { name: "freshness_days", type: "number", label: "Valid for (days)", min: 1, max: 1095, default: 365, minExperience: "standard" },
+    {
+      name: "freshness_days",
+      type: "number",
+      label: "Valid for (days)",
+      min: 1,
+      max: 1095,
+      default: 365,
+      minExperience: "standard",
+    },
     { name: "description", type: "longtext", label: "Notes" },
   ],
   computedColumns: [{ name: "expires_at", type: "timestamp", label: "Expires", list: true }],
@@ -52,7 +67,15 @@ export const evidenceModule = defineEntityModule({
   async metrics(ctx) {
     const rows = await ctx.store.table("evidence").list();
     const stale = rows.filter((e) => e.expires_at && Date.parse(String(e.expires_at)) < Date.now()).length;
-    return [{ key: "evidence.stale", label: "Stale evidence", value: stale, tone: stale ? "warn" : "ok", href: "/evidence" }];
+    return [
+      {
+        key: "evidence.stale",
+        label: "Stale evidence",
+        value: stale,
+        tone: stale ? "warn" : "ok",
+        href: "/evidence",
+      },
+    ];
   },
 });
 export default evidenceModule;

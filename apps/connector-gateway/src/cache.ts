@@ -30,7 +30,10 @@ export class DiskContentCache {
   async get(parts: string[]): Promise<{ data: Buffer; meta: { mimeType: string; fileName: string } } | null> {
     const k = this.key(parts);
     try {
-      const [data, meta] = await Promise.all([readFile(join(this.dir, `${k}.bin`)), readFile(join(this.dir, `${k}.json`), "utf8")]);
+      const [data, meta] = await Promise.all([
+        readFile(join(this.dir, `${k}.bin`)),
+        readFile(join(this.dir, `${k}.json`), "utf8"),
+      ]);
       return { data, meta: JSON.parse(meta) as { mimeType: string; fileName: string } };
     } catch {
       return null;
@@ -45,7 +48,9 @@ export class DiskContentCache {
   }
   private async evict() {
     const files = await readdir(this.dir).catch(() => [] as string[]);
-    const bins = await Promise.all(files.filter((f) => f.endsWith(".bin")).map(async (f) => ({ f, s: await stat(join(this.dir, f)) })));
+    const bins = await Promise.all(
+      files.filter((f) => f.endsWith(".bin")).map(async (f) => ({ f, s: await stat(join(this.dir, f)) })),
+    );
     let total = bins.reduce((a, b) => a + b.s.size, 0);
     for (const b of bins.sort((a, c) => a.s.mtimeMs - c.s.mtimeMs)) {
       if (total <= this.maxBytes) break;

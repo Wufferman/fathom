@@ -13,8 +13,13 @@ export function DataAdmin() {
     setErr(null);
     try {
       const data = await api.call("backup.export", {});
-      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `fathom-backup-${new Date().toISOString().slice(0, 10)}.json`);
-    } catch (e) { setErr(e); }
+      downloadBlob(
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+        `fathom-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      );
+    } catch (e) {
+      setErr(e);
+    }
   };
   const importJson = async (f: File) => {
     if (!confirm(t("data.importConfirm"))) return;
@@ -22,7 +27,9 @@ export function DataAdmin() {
       await api.call("backup.import", JSON.parse(await f.text()) as Record<string, unknown>);
       await (api as LocalApiClient).storage.persistNow();
       location.reload();
-    } catch (e) { setErr(e); }
+    } catch (e) {
+      setErr(e);
+    }
   };
   return (
     <div className="max-w-2xl space-y-4">
@@ -35,7 +42,13 @@ export function DataAdmin() {
       {api.runtime === "local" ? (
         <Card title={t("data.import")}>
           <p className="mb-2 text-sm text-ink-muted">{t("data.importHelp")}</p>
-          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && void importJson(e.target.files[0])} />
+          <input
+            ref={file}
+            type="file"
+            accept="application/json"
+            hidden
+            onChange={(e) => e.target.files?.[0] && void importJson(e.target.files[0])}
+          />
           <Button onClick={() => file.current?.click()}>{t("data.importJson")}</Button>
         </Card>
       ) : (

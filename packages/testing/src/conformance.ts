@@ -28,7 +28,10 @@ export const conformanceMigrations: Migration[] = [
       },
     ],
   },
-  { name: "0002_conf", ops: [{ op: "addColumn", table: "conf_item", column: { name: "extra", type: "text", nullable: true } }] },
+  {
+    name: "0002_conf",
+    ops: [{ op: "addColumn", table: "conf_item", column: { name: "extra", type: "text", nullable: true } }],
+  },
 ];
 
 export function conformanceSchema(): SchemaRegistry {
@@ -40,7 +43,9 @@ export function conformanceSchema(): SchemaRegistry {
 export interface ConformanceTarget {
   name: string;
   /** Return null to skip (e.g. no TEST_PG_URL). Must create a fresh, empty database. */
-  setup(schema: SchemaRegistry): Promise<{ store: Store; migrator: MigrationRunner; teardown(): Promise<void> } | null>;
+  setup(
+    schema: SchemaRegistry,
+  ): Promise<{ store: Store; migrator: MigrationRunner; teardown(): Promise<void> } | null>;
 }
 
 const id = (n: number) => `0190f000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -94,7 +99,17 @@ export function runConformanceSuite(target: ConformanceTarget): void {
 
     t("nulls, false and zero survive", async () => {
       const repo = env!.store.table("conf_item");
-      await repo.insert({ id: id(2), title: "Beta", body: null, n: 0, score: 0, flag: false, meta: null, due_at: null, owner_id: null });
+      await repo.insert({
+        id: id(2),
+        title: "Beta",
+        body: null,
+        n: 0,
+        score: 0,
+        flag: false,
+        meta: null,
+        due_at: null,
+        owner_id: null,
+      });
       const got = await repo.get(id(2));
       expect(got).toMatchObject({ n: 0, score: 0, flag: false, meta: null, body: null });
     });
@@ -106,14 +121,23 @@ export function runConformanceSuite(target: ConformanceTarget): void {
         { id: id(4), title: "Delta", n: 4, flag: false, due_at: "2027-01-01T00:00:00.000Z" },
         { id: id(5), title: "Epsilon", n: 5, flag: true },
       ]);
-      expect((await repo.list({ flag: true })).map((r) => r.title).sort()).toEqual(["Alpha", "Epsilon", "Gamma"]);
+      expect((await repo.list({ flag: true })).map((r) => r.title).sort()).toEqual([
+        "Alpha",
+        "Epsilon",
+        "Gamma",
+      ]);
       expect((await repo.list({ n: { in: [3, 5] } })).length).toBe(2);
       expect((await repo.list({ n: { in: [] } })).length).toBe(0);
       expect((await repo.list({ owner_id: null })).length).toBe(4);
       expect((await repo.list({ title: { ne: "Alpha" } })).length).toBe(4);
       expect((await repo.list({ title: { like: "%lta" } })).map((r) => r.title)).toEqual(["Delta"]);
-      expect((await repo.list({ due_at: { lt: "2026-06-01T00:00:00.000Z" } })).map((r) => r.title).sort()).toEqual(["Alpha", "Gamma"]);
-      const ordered = await repo.list({}, { orderBy: [{ column: "n", direction: "desc" }], limit: 2, offset: 1 });
+      expect(
+        (await repo.list({ due_at: { lt: "2026-06-01T00:00:00.000Z" } })).map((r) => r.title).sort(),
+      ).toEqual(["Alpha", "Gamma"]);
+      const ordered = await repo.list(
+        {},
+        { orderBy: [{ column: "n", direction: "desc" }], limit: 2, offset: 1 },
+      );
       expect(ordered.map((r) => r.n)).toEqual([5, 4]);
       expect(await repo.count({ flag: false })).toBe(2);
       expect(await repo.count()).toBe(5);

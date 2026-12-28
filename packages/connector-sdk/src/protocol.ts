@@ -45,16 +45,37 @@ export interface HttpProxyOptions {
 
 async function hmacHex(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function signRequest(secret: string, method: string, pathAndQuery: string, timestamp = Date.now()) {
-  return { timestamp: String(timestamp), signature: await hmacHex(secret, `${timestamp}\n${method.toUpperCase()}\n${pathAndQuery}`) };
+export async function signRequest(
+  secret: string,
+  method: string,
+  pathAndQuery: string,
+  timestamp = Date.now(),
+) {
+  return {
+    timestamp: String(timestamp),
+    signature: await hmacHex(secret, `${timestamp}\n${method.toUpperCase()}\n${pathAndQuery}`),
+  };
 }
 
-export async function verifySignature(secret: string, method: string, pathAndQuery: string, timestamp: string, signature: string, maxSkewMs = 5 * 60_000): Promise<boolean> {
+export async function verifySignature(
+  secret: string,
+  method: string,
+  pathAndQuery: string,
+  timestamp: string,
+  signature: string,
+  maxSkewMs = 5 * 60_000,
+): Promise<boolean> {
   if (!timestamp || !signature || Math.abs(Date.now() - Number(timestamp)) > maxSkewMs) return false;
   const expected = await hmacHex(secret, `${timestamp}\n${method.toUpperCase()}\n${pathAndQuery}`);
   if (expected.length !== signature.length) return false;
@@ -124,7 +145,10 @@ export class HttpProxyConnector implements DocumentSourceConnector {
     return this.d.capabilities;
   }
   testConnection() {
-    return this.client.json<{ ok: boolean; message?: string; serverVersion?: string }>(`/test/${encodeURIComponent(this.d.id)}`, { method: "POST" });
+    return this.client.json<{ ok: boolean; message?: string; serverVersion?: string }>(
+      `/test/${encodeURIComponent(this.d.id)}`,
+      { method: "POST" },
+    );
   }
   listChildren(folderId: string | null, cursor?: string) {
     const q = new URLSearchParams();
@@ -141,12 +165,16 @@ export class HttpProxyConnector implements DocumentSourceConnector {
     return this.client.json<ExternalDocument>(this.p(`/documents/${encodeURIComponent(externalId)}`));
   }
   listVersions(externalId: string) {
-    return this.client.json<ExternalVersion[]>(this.p(`/documents/${encodeURIComponent(externalId)}/versions`));
+    return this.client.json<ExternalVersion[]>(
+      this.p(`/documents/${encodeURIComponent(externalId)}/versions`),
+    );
   }
   private async stream(path: string): Promise<ContentResult> {
     const res = await this.client.request(this.p(path));
     const cd = res.headers.get("content-disposition") ?? "";
-    const fileName = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(cd)?.[1] ?? /filename="?([^";]+)"?/.exec(cd)?.[1] ?? "document");
+    const fileName = decodeURIComponent(
+      /filename\*=UTF-8''([^;]+)/.exec(cd)?.[1] ?? /filename="?([^";]+)"?/.exec(cd)?.[1] ?? "document",
+    );
     return {
       stream: res.body!,
       mimeType: res.headers.get("content-type") ?? "application/octet-stream",
@@ -155,11 +183,13 @@ export class HttpProxyConnector implements DocumentSourceConnector {
     };
   }
   getContent(ref: ExternalItemRef) {
-    const v = ref.versionId && ref.versionId !== "latest" ? `?version=${encodeURIComponent(ref.versionId)}` : "";
+    const v =
+      ref.versionId && ref.versionId !== "latest" ? `?version=${encodeURIComponent(ref.versionId)}` : "";
     return this.stream(`/documents/${encodeURIComponent(ref.externalId)}/content${v}`);
   }
   getRenditionPdf(ref: ExternalItemRef) {
-    const v = ref.versionId && ref.versionId !== "latest" ? `?version=${encodeURIComponent(ref.versionId)}` : "";
+    const v =
+      ref.versionId && ref.versionId !== "latest" ? `?version=${encodeURIComponent(ref.versionId)}` : "";
     return this.stream(`/documents/${encodeURIComponent(ref.externalId)}/rendition/pdf${v}`);
   }
   async getThumbnail(ref: ExternalItemRef, size: "s" | "m" | "l") {
@@ -169,7 +199,9 @@ export class HttpProxyConnector implements DocumentSourceConnector {
     return { stream: r.stream, mimeType: r.mimeType };
   }
   getChanges(sinceCursor?: string) {
-    return this.client.json<{ events: ChangeEvent[]; nextCursor: string }>(this.p(`/changes${sinceCursor ? `?cursor=${encodeURIComponent(sinceCursor)}` : ""}`));
+    return this.client.json<{ events: ChangeEvent[]; nextCursor: string }>(
+      this.p(`/changes${sinceCursor ? `?cursor=${encodeURIComponent(sinceCursor)}` : ""}`),
+    );
   }
 }
 

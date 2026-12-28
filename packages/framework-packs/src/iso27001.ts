@@ -6,8 +6,14 @@ import type { FrameworkPack, PackNode } from "@fathom/core";
  * project (≤ 8 words). No text from the standard is reproduced. Attribute tags follow the five
  * ISO/IEC 27002:2022 attribute groups and are indicative — verify against your licensed copy.
  */
-const P = "type:preventive", D = "type:detective", C = "type:corrective";
-const ID = "concept:identify", PR = "concept:protect", DE = "concept:detect", RS = "concept:respond", RC = "concept:recover";
+const P = "type:preventive",
+  D = "type:detective",
+  C = "type:corrective";
+const ID = "concept:identify",
+  PR = "concept:protect",
+  DE = "concept:detect",
+  RS = "concept:respond",
+  RC = "concept:recover";
 
 type Row = [ref: string, title: string, tags: string[]];
 
@@ -196,12 +202,21 @@ export const iso27001: FrameworkPack = {
   version: "2022 + Amd 1:2024",
   packVersion: "1.1.0",
   provider: "ISO/IEC",
-  copyright: "Structure only. Full text available from the publisher (iso.org / iec.ch). Titles are paraphrases written for Fathom.",
+  copyright:
+    "Structure only. Full text available from the publisher (iso.org / iec.ch). Titles are paraphrases written for Fathom.",
   license: "Apache-2.0 (pack metadata only)",
   contentPolicy: "structure-only",
-  description: "Information security management system requirements (clauses 4–10) and Annex A reference controls.",
+  description:
+    "Information security management system requirements (clauses 4–10) and Annex A reference controls.",
   nodes: [
-    { refId: "Clauses", title: "ISMS requirements (clauses 4–10)", kind: "section", assessable: false, tags: ["mandatory"], children: clauses },
+    {
+      refId: "Clauses",
+      title: "ISMS requirements (clauses 4–10)",
+      kind: "section",
+      assessable: false,
+      tags: ["mandatory"],
+      children: clauses,
+    },
     {
       refId: "Annex A",
       title: "Annex A reference controls",
@@ -217,21 +232,96 @@ export const iso27001: FrameworkPack = {
   ],
   checklist: [
     { key: "iso27001:scope", clause: "4.3", title: "ISMS scope", suggestedDocType: "record" },
-    { key: "iso27001:policy", clause: "5.2", title: "Information security policy", suggestedDocType: "policy" },
-    { key: "iso27001:risk-assessment-process", clause: "6.1.2", title: "Risk assessment process", suggestedDocType: "procedure" },
-    { key: "iso27001:risk-treatment-process", clause: "6.1.3", title: "Risk treatment process", suggestedDocType: "procedure" },
-    { key: "iso27001:soa", clause: "6.1.3 d", title: "Statement of Applicability", suggestedDocType: "record" },
-    { key: "iso27001:risk-treatment-plan", clause: "6.1.3 e", title: "Risk treatment plan", suggestedDocType: "plan" },
-    { key: "iso27001:objectives", clause: "6.2", title: "Information security objectives", suggestedDocType: "record" },
-    { key: "iso27001:competence", clause: "7.2", title: "Evidence of competence", suggestedDocType: "record" },
-    { key: "iso27001:org-determined", clause: "7.5.1 b", title: "Documents the organisation deems necessary", suggestedDocType: "other" },
-    { key: "iso27001:operational-planning", clause: "8.1", title: "Operational planning and control records", suggestedDocType: "record" },
-    { key: "iso27001:risk-assessment-results", clause: "8.2", title: "Risk assessment results", suggestedDocType: "report" },
-    { key: "iso27001:risk-treatment-results", clause: "8.3", title: "Risk treatment results", suggestedDocType: "report" },
-    { key: "iso27001:monitoring", clause: "9.1", title: "Monitoring and measurement results", suggestedDocType: "report" },
-    { key: "iso27001:audit-programme", clause: "9.2", title: "Audit programme and audit results", suggestedDocType: "report" },
-    { key: "iso27001:management-review", clause: "9.3", title: "Management review results", suggestedDocType: "report" },
-    { key: "iso27001:nonconformities", clause: "10.2", title: "Nonconformities and corrective actions", suggestedDocType: "record" },
+    {
+      key: "iso27001:policy",
+      clause: "5.2",
+      title: "Information security policy",
+      suggestedDocType: "policy",
+    },
+    {
+      key: "iso27001:risk-assessment-process",
+      clause: "6.1.2",
+      title: "Risk assessment process",
+      suggestedDocType: "procedure",
+    },
+    {
+      key: "iso27001:risk-treatment-process",
+      clause: "6.1.3",
+      title: "Risk treatment process",
+      suggestedDocType: "procedure",
+    },
+    {
+      key: "iso27001:soa",
+      clause: "6.1.3 d",
+      title: "Statement of Applicability",
+      suggestedDocType: "record",
+    },
+    {
+      key: "iso27001:risk-treatment-plan",
+      clause: "6.1.3 e",
+      title: "Risk treatment plan",
+      suggestedDocType: "plan",
+    },
+    {
+      key: "iso27001:objectives",
+      clause: "6.2",
+      title: "Information security objectives",
+      suggestedDocType: "record",
+    },
+    {
+      key: "iso27001:competence",
+      clause: "7.2",
+      title: "Evidence of competence",
+      suggestedDocType: "record",
+    },
+    {
+      key: "iso27001:org-determined",
+      clause: "7.5.1 b",
+      title: "Documents the organisation deems necessary",
+      suggestedDocType: "other",
+    },
+    {
+      key: "iso27001:operational-planning",
+      clause: "8.1",
+      title: "Operational planning and control records",
+      suggestedDocType: "record",
+    },
+    {
+      key: "iso27001:risk-assessment-results",
+      clause: "8.2",
+      title: "Risk assessment results",
+      suggestedDocType: "report",
+    },
+    {
+      key: "iso27001:risk-treatment-results",
+      clause: "8.3",
+      title: "Risk treatment results",
+      suggestedDocType: "report",
+    },
+    {
+      key: "iso27001:monitoring",
+      clause: "9.1",
+      title: "Monitoring and measurement results",
+      suggestedDocType: "report",
+    },
+    {
+      key: "iso27001:audit-programme",
+      clause: "9.2",
+      title: "Audit programme and audit results",
+      suggestedDocType: "report",
+    },
+    {
+      key: "iso27001:management-review",
+      clause: "9.3",
+      title: "Management review results",
+      suggestedDocType: "report",
+    },
+    {
+      key: "iso27001:nonconformities",
+      clause: "10.2",
+      title: "Nonconformities and corrective actions",
+      suggestedDocType: "record",
+    },
   ],
   translations: {
     da: {

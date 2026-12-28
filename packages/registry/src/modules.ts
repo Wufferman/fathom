@@ -1,4 +1,12 @@
-import { coreApiModule, Kernel, type ConnectorHub, type MigrationRunner, type ModuleManifest, type PasswordHasher, type Store } from "@fathom/core";
+import {
+  coreApiModule,
+  Kernel,
+  type ConnectorHub,
+  type MigrationRunner,
+  type ModuleManifest,
+  type PasswordHasher,
+  type Store,
+} from "@fathom/core";
 import { resolveOrder } from "@fathom/module-sdk";
 import assets from "@fathom/module-assets";
 import risks from "@fathom/module-risks";

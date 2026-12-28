@@ -69,7 +69,8 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
       - uses: actions/upload-artifact@v4
-        with: { name: "sbom-${{ matrix.image }}", path: "sbom-${{ matrix.image }}.cdx.json", retention-days: 7 }
+        with:
+          { name: "sbom-${{ matrix.image }}", path: "sbom-${{ matrix.image }}.cdx.json", retention-days: 7 }
 
   github-release:
     needs: images

@@ -31,7 +31,13 @@ export const gatewayConfigSchema = z.object({
   connectors: z.array(connectorSchema),
   ismsWebhook: z.object({ url: z.string().url(), secretEnv: z.string() }).optional(),
   gotenbergUrl: z.string().url().optional(),
-  cache: z.object({ dir: z.string().default("/tmp/fathom-gateway-cache"), maxBytes: z.number().default(512 * 1024 * 1024), metadataTtlSec: z.number().default(60) }).default({ dir: "/tmp/fathom-gateway-cache", maxBytes: 512 * 1024 * 1024, metadataTtlSec: 60 }),
+  cache: z
+    .object({
+      dir: z.string().default("/tmp/fathom-gateway-cache"),
+      maxBytes: z.number().default(512 * 1024 * 1024),
+      metadataTtlSec: z.number().default(60),
+    })
+    .default({ dir: "/tmp/fathom-gateway-cache", maxBytes: 512 * 1024 * 1024, metadataTtlSec: 60 }),
 });
 
 export type GatewayConfig = z.infer<typeof gatewayConfigSchema>;
@@ -39,7 +45,12 @@ export type ConnectorConfig = z.infer<typeof connectorSchema>;
 
 export function loadConfig(env = process.env): GatewayConfig {
   const file = env.GATEWAY_CONFIG;
-  const raw = file ? JSON.parse(readFileSync(file, "utf8")) : JSON.parse(env.GATEWAY_CONFIG_JSON ?? '{"connectors":[{"kind":"seeddms-mock","id":"seeddms-mock","name":"SeedDMS (mock)"}]}');
+  const raw = file
+    ? JSON.parse(readFileSync(file, "utf8"))
+    : JSON.parse(
+        env.GATEWAY_CONFIG_JSON ??
+          '{"connectors":[{"kind":"seeddms-mock","id":"seeddms-mock","name":"SeedDMS (mock)"}]}',
+      );
   return gatewayConfigSchema.parse(raw);
 }
 

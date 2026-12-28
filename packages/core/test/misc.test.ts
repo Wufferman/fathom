@@ -20,18 +20,40 @@ describe("RBAC", () => {
 
 describe("HTTP mapping", () => {
   it("builds REST requests from op definitions", () => {
-    expect(buildRequest({ method: "GET", path: "/risks/risk/:id" }, { id: "a b", x: [1] })).toEqual({ method: "GET", url: "/api/risks/risk/a%20b?x=%5B1%5D" });
-    expect(buildRequest({ method: "PUT", path: "/r/:id" }, { id: "1", title: "t" })).toEqual({ method: "PUT", url: "/api/r/1", body: '{"title":"t"}' });
+    expect(buildRequest({ method: "GET", path: "/risks/risk/:id" }, { id: "a b", x: [1] })).toEqual({
+      method: "GET",
+      url: "/api/risks/risk/a%20b?x=%5B1%5D",
+    });
+    expect(buildRequest({ method: "PUT", path: "/r/:id" }, { id: "1", title: "t" })).toEqual({
+      method: "PUT",
+      url: "/api/r/1",
+      body: '{"title":"t"}',
+    });
   });
   it("merges params, query and body", () => {
-    expect(mergeHttpInput({ id: "1" }, { a: "true", b: "[1,2]", c: "x" }, { d: 2 })).toEqual({ id: "1", a: true, b: [1, 2], c: "x", d: 2 });
+    expect(mergeHttpInput({ id: "1" }, { a: "true", b: "[1,2]", c: "x" }, { d: 2 })).toEqual({
+      id: "1",
+      a: true,
+      b: [1, 2],
+      c: "x",
+      d: 2,
+    });
   });
 });
 
 describe("audit hashing", () => {
   it("is canonical and order independent", () => {
     expect(canonicalJson({ b: 1, a: { d: 2, c: [3] } })).toBe('{"a":{"c":[3],"d":2},"b":1}');
-    const e = { seq: 1, at: "t", actor: null, action: "x", entity_type: "y", entity_id: null, diff: { b: 1, a: 2 }, prev_hash: GENESIS_HASH };
+    const e = {
+      seq: 1,
+      at: "t",
+      actor: null,
+      action: "x",
+      entity_type: "y",
+      entity_id: null,
+      diff: { b: 1, a: 2 },
+      prev_hash: GENESIS_HASH,
+    };
     expect(hashEntry(e)).toBe(hashEntry({ ...e, diff: { a: 2, b: 1 } }));
     expect(hashEntry(e)).not.toBe(hashEntry({ ...e, action: "z" }));
   });

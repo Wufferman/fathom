@@ -9,7 +9,11 @@ export function previewKind(mimeType: string, fileName = ""): PreviewKind {
   if (m === "text/csv" || ext === "csv") return "csv";
   if (m.startsWith("image/") && !m.includes("heic") && !m.includes("svg")) return "image";
   if (m.startsWith("text/") || ext === "txt" || ext === "md") return "text";
-  if (/msword|ms-excel|ms-powerpoint|presentationml|opendocument/.test(m) || ["doc", "xls", "ppt", "pptx", "odt", "ods", "odp"].includes(ext)) return "office-other";
+  if (
+    /msword|ms-excel|ms-powerpoint|presentationml|opendocument/.test(m) ||
+    ["doc", "xls", "ppt", "pptx", "odt", "ods", "odp"].includes(ext)
+  )
+    return "office-other";
   return "unknown";
 }
 
@@ -19,7 +23,8 @@ export function parseCsv(text: string, max = 2000): string[][] {
   let row: string[] = [];
   let cell = "";
   let q = false;
-  const delim = text.split("\n", 1)[0]!.split(";").length > text.split("\n", 1)[0]!.split(",").length ? ";" : ",";
+  const delim =
+    text.split("\n", 1)[0]!.split(";").length > text.split("\n", 1)[0]!.split(",").length ? ";" : ",";
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
     if (q) {

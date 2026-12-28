@@ -5,7 +5,8 @@ import DOMPurify from "dompurify";
  * sandbox="" (no scripts, no same-origin, no forms, no top navigation) and a strict CSP.
  * Two independent layers: even if sanitising missed something, the sandbox blocks execution.
  */
-export const SANDBOX_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:";
+export const SANDBOX_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:";
 
 export function sanitizeHtml(html: string): string {
   return DOMPurify.sanitize(html, {

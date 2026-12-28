@@ -2,7 +2,16 @@ import { Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from
 import { Link, Route, Router, Switch, useLocation, useParams } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { useTranslation } from "react-i18next";
-import { EntityDetailPage, EntityListPage, Spinner, atLeast, useApi, useEnabled, useMe, useOp } from "@fathom/ui";
+import {
+  EntityDetailPage,
+  EntityListPage,
+  Spinner,
+  atLeast,
+  useApi,
+  useEnabled,
+  useMe,
+  useOp,
+} from "@fathom/ui";
 import { Shell } from "./Shell";
 import { ENTITY_DEFS, MODULE_UIS } from "./modules";
 import { Dashboard } from "./pages/Dashboard";
@@ -31,7 +40,9 @@ interface RouteDef {
   module?: string;
 }
 
-const specificity = (p: string) => p.split("/").filter((s) => s && !s.startsWith(":")).length * 10 - p.split("/").filter((s) => s.startsWith(":")).length;
+const specificity = (p: string) =>
+  p.split("/").filter((s) => s && !s.startsWith(":")).length * 10 -
+  p.split("/").filter((s) => s.startsWith(":")).length;
 
 function useRoutes(): RouteDef[] {
   return useMemo(() => {
@@ -58,18 +69,30 @@ function useRoutes(): RouteDef[] {
       { path: "/admin/branding", render: () => <BrandingAdmin /> },
     ];
     for (const ui of MODULE_UIS) {
-      for (const p of ui.pages ?? []) r.push({ path: p.path, render: (params) => {
-          const C = p.component as ComponentType<{ params: Record<string, string> }>;
-          return <C params={params} />;
-        }, module: ui.moduleId });
+      for (const p of ui.pages ?? [])
+        r.push({
+          path: p.path,
+          render: (params) => {
+            const C = p.component as ComponentType<{ params: Record<string, string> }>;
+            return <C params={params} />;
+          },
+          module: ui.moduleId,
+        });
       for (const type of ui.entityPages ?? []) {
         const e = ENTITY_DEFS.get(type);
         if (!e) continue;
-        const Extra = ui.entityExtras?.[type] as ComponentType<{ id: string; row: Record<string, unknown> }> | undefined;
+        const Extra = ui.entityExtras?.[type] as
+          ComponentType<{ id: string; row: Record<string, unknown> }> | undefined;
         r.push({ path: e.def.route, render: () => <EntityListPage def={e.def} />, module: ui.moduleId });
         r.push({
           path: `${e.def.route}/:id`,
-          render: (p) => <EntityDetailPage def={e.def} id={p.id!} extra={Extra ? <ExtraLoader type={type} id={p.id!} Extra={Extra} /> : undefined} />,
+          render: (p) => (
+            <EntityDetailPage
+              def={e.def}
+              id={p.id!}
+              extra={Extra ? <ExtraLoader type={type} id={p.id!} Extra={Extra} /> : undefined}
+            />
+          ),
           module: ui.moduleId,
         });
       }
@@ -78,7 +101,15 @@ function useRoutes(): RouteDef[] {
   }, []);
 }
 
-function ExtraLoader({ type, id, Extra }: { type: string; id: string; Extra: ComponentType<{ id: string; row: Record<string, unknown> }> }) {
+function ExtraLoader({
+  type,
+  id,
+  Extra,
+}: {
+  type: string;
+  id: string;
+  Extra: ComponentType<{ id: string; row: Record<string, unknown> }>;
+}) {
   const row = useOp<Record<string, unknown>>(`${type}.get`, { id });
   return row.data ? <Extra id={id} row={row.data} /> : null;
 }
@@ -94,7 +125,12 @@ function ModuleGate({ module, children }: { module?: string; children: ReactNode
       <div className="rounded-lg border border-dashed border-line p-8 text-center">
         <p className="font-medium">{t("modules.disabledTitle")}</p>
         <p className="mt-1 text-sm text-ink-muted">{t("modules.disabledText")}</p>
-        <Link href="/admin/modules" className="mt-3 inline-block text-sm text-accent-700 hover:underline dark:text-accent-300">{t("nav.modules")}</Link>
+        <Link
+          href="/admin/modules"
+          className="mt-3 inline-block text-sm text-accent-700 hover:underline dark:text-accent-300"
+        >
+          {t("nav.modules")}
+        </Link>
       </div>
     );
   return <>{children}</>;
@@ -111,7 +147,8 @@ function Authenticated() {
     if (lang && i18n.language !== lang) void i18n.changeLanguage(lang);
   }, [me.data?.locale, i18n]);
   useEffect(() => {
-    if (org.data && !org.data.settings.setupComplete && loc === "/" && me.data?.roles.includes("admin")) navigate("/setup");
+    if (org.data && !org.data.settings.setupComplete && loc === "/" && me.data?.roles.includes("admin"))
+      navigate("/setup");
   }, [org.data, loc, me.data, navigate]);
   return (
     <Shell>
@@ -119,7 +156,9 @@ function Authenticated() {
         <Switch>
           {routes.map((r) => (
             <Route key={r.path} path={r.path}>
-              {(params) => <ModuleGate module={r.module}>{r.render(params as Record<string, string>)}</ModuleGate>}
+              {(params) => (
+                <ModuleGate module={r.module}>{r.render(params as Record<string, string>)}</ModuleGate>
+              )}
             </Route>
           ))}
           <Route>
@@ -133,7 +172,14 @@ function Authenticated() {
 
 function NotFound() {
   const { t } = useTranslation();
-  return <p className="text-sm text-ink-muted">{t("common.notFound")} <Link href="/" className="text-accent-700 underline">{t("nav.dashboard")}</Link></p>;
+  return (
+    <p className="text-sm text-ink-muted">
+      {t("common.notFound")}{" "}
+      <Link href="/" className="text-accent-700 underline">
+        {t("nav.dashboard")}
+      </Link>
+    </p>
+  );
 }
 
 function Gate() {
@@ -152,7 +198,11 @@ function Gate() {
 export function App() {
   const api = useApi();
   const content = <Gate />;
-  return api.runtime === "local" ? <Router hook={useHashLocation}>{content}</Router> : <Router base={import.meta.env.BASE_URL.replace(/\/$/, "")}>{content}</Router>;
+  return api.runtime === "local" ? (
+    <Router hook={useHashLocation}>{content}</Router>
+  ) : (
+    <Router base={import.meta.env.BASE_URL.replace(/\/$/, "")}>{content}</Router>
+  );
 }
 
 export { atLeast, useParams };

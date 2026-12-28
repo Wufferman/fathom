@@ -1,7 +1,10 @@
 /** Storage port. Implemented by packages/db (Kysely: pg | mysql | sqlite | sqlite-wasm). */
 export type Row = Record<string, unknown> & { id: string };
 
-export type Where = Record<string, unknown | { in: unknown[] } | { ne: unknown } | { like: string } | { lt: unknown } | { gt: unknown }>;
+export type Where = Record<
+  string,
+  unknown | { in: unknown[] } | { ne: unknown } | { like: string } | { lt: unknown } | { gt: unknown }
+>;
 
 export interface ListOptions {
   orderBy?: { column: string; direction?: "asc" | "desc" }[];

@@ -49,7 +49,13 @@ export async function hotp(secret: Uint8Array, counter: number, digits = 6): Pro
     msg[i] = c & 0xff;
     c = Math.floor(c / 256);
   }
-  const key = await crypto.subtle.importKey("raw", secret as Uint8Array<ArrayBuffer>, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    secret as Uint8Array<ArrayBuffer>,
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"],
+  );
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
   const off = mac[mac.length - 1]! & 0x0f;
   const bin = ((mac[off]! & 0x7f) << 24) | (mac[off + 1]! << 16) | (mac[off + 2]! << 8) | mac[off + 3]!;
@@ -66,7 +72,11 @@ export async function totpAt(secretB32: string, step: number, digits = 6): Promi
  * Verifies a code within ±window steps (clock drift). Returns the matched step so callers can reject replays
  * (a step at or below the last accepted one), or null.
  */
-export async function verifyTotp(secretB32: string, code: string, opts: { timeMs?: number; window?: number; afterStep?: number | null } = {}): Promise<number | null> {
+export async function verifyTotp(
+  secretB32: string,
+  code: string,
+  opts: { timeMs?: number; window?: number; afterStep?: number | null } = {},
+): Promise<number | null> {
   const c = code.replace(/\s/g, "");
   if (!/^\d{6}$/.test(c)) return null;
   const now = totpStep(opts.timeMs);

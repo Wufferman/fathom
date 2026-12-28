@@ -2,7 +2,14 @@ import { z } from "zod";
 import { diffObjects } from "../audit.js";
 import { effectiveDepth, type Depth, type DepthRule, type DepthSource } from "../depth.js";
 import { defineOp, type OpContext } from "../kernel.js";
-import { flattenPack, frameworkPackSchema, mappingPackSchema, nodeUrn, type FrameworkPack, type MappingPack } from "../packs.js";
+import {
+  flattenPack,
+  frameworkPackSchema,
+  mappingPackSchema,
+  nodeUrn,
+  type FrameworkPack,
+  type MappingPack,
+} from "../packs.js";
 import type { Row } from "../store.js";
 import { addMonths, AppError, newId, notFound } from "../util.js";
 
@@ -116,7 +123,11 @@ export async function loadRequirements(ctx: OpContext, frameworkId?: string): Pr
   const views: RequirementView[] = filtered.map((n) => {
     const s = states.get(n.id);
     const tags = n.tags ?? [];
-    const eff = effectiveDepth({ id: n.id, framework_id: n.framework_id, kind: n.kind, tags, ancestors: ancestors(n.id) }, rules, s?.depth);
+    const eff = effectiveDepth(
+      { id: n.id, framework_id: n.framework_id, kind: n.kind, tags, ancestors: ancestors(n.id) },
+      rules,
+      s?.depth,
+    );
     const applicable = eff.depth > 0;
     return {
       id: n.id,
@@ -209,12 +220,24 @@ export async function importFrameworkPack(ctx: OpContext, pack: FrameworkPack): 
     await cl.insertMany(
       pack.checklist.map((c, i) =>
         ctx.stamp(
-          { id: newId(), framework_id: fw!.id, key: c.key, clause: c.clause, title: c.title, suggested_doc_type: c.suggestedDocType ?? null, sort: i },
+          {
+            id: newId(),
+            framework_id: fw!.id,
+            key: c.key,
+            clause: c.clause,
+            title: c.title,
+            suggested_doc_type: c.suggestedDocType ?? null,
+            sort: i,
+          },
           true,
         ),
       ),
     );
-  await ctx.audit("framework.import", "framework", fw.id, { urn: pack.urn, packVersion: pack.packVersion, nodes: flat.length });
+  await ctx.audit("framework.import", "framework", fw.id, {
+    urn: pack.urn,
+    packVersion: pack.packVersion,
+    nodes: flat.length,
+  });
   return fw;
 }
 
@@ -319,7 +342,10 @@ export const frameworkOps = [
       }
       const mappings = await ctx.store.table("mapping").list({ source_urn: node.urn });
       const mappedFrom = await ctx.store.table("mapping").list({ target_urn: node.urn });
-      const mappedUrns = [...mappings.map((m) => String(m.target_urn)), ...mappedFrom.map((m) => String(m.source_urn))];
+      const mappedUrns = [
+        ...mappings.map((m) => String(m.target_urn)),
+        ...mappedFrom.map((m) => String(m.source_urn)),
+      ];
       const mapped = mappedUrns.length
         ? (await ctx.store.table<NodeRow>("requirement_node").list({ urn: { in: mappedUrns } })).map((n) => ({
             id: n.id,
@@ -327,7 +353,8 @@ export const frameworkOps = [
             title: n.short_title,
             frameworkId: n.framework_id,
             relationship: String(
-              (mappings.find((m) => m.target_urn === n.urn) ?? mappedFrom.find((m) => m.source_urn === n.urn))?.relationship ?? "related",
+              (mappings.find((m) => m.target_urn === n.urn) ?? mappedFrom.find((m) => m.source_urn === n.urn))
+                ?.relationship ?? "related",
             ),
           }))
         : [];
@@ -384,7 +411,11 @@ export const frameworkOps = [
         if (node.kind === "clause")
           throw new AppError("clause_mandatory", "Clauses 4–10 are mandatory and cannot be excluded", 400);
         if (!next.exclusion_reason?.trim())
-          throw new AppError("justification_required", "Excluding a requirement requires a justification", 400);
+          throw new AppError(
+            "justification_required",
+            "Excluding a requirement requires a justification",
+            400,
+          );
       }
       if (input.depth !== undefined && !input.confirmDepthReduction) {
         const views = await loadRequirements(ctx, node.framework_id);
@@ -397,13 +428,28 @@ export const frameworkOps = [
           anc.push(p);
           p = byId.get(p)?.parentId ?? null;
         }
-        const newEff = effectiveDepth({ id: node.id, framework_id: node.framework_id, kind: node.kind, tags: node.tags ?? [], ancestors: anc }, rules, next.depth);
+        const newEff = effectiveDepth(
+          {
+            id: node.id,
+            framework_id: node.framework_id,
+            kind: node.kind,
+            tags: node.tags ?? [],
+            ancestors: anc,
+          },
+          rules,
+          next.depth,
+        );
         if (newEff.depth < cur.depth && cur.linkCount > 0)
-          throw new AppError("confirm_required", "This requirement has linked evidence; confirm the depth reduction", 409, {
-            from: cur.depth,
-            to: newEff.depth,
-            links: cur.linkCount,
-          });
+          throw new AppError(
+            "confirm_required",
+            "This requirement has linked evidence; confirm the depth reduction",
+            409,
+            {
+              from: cur.depth,
+              to: newEff.depth,
+              links: cur.linkCount,
+            },
+          );
       }
       next.applicable = next.depth !== 0;
       const stamped = ctx.stamp(next, !existing);
@@ -446,7 +492,10 @@ export const frameworkOps = [
     method: "POST",
     path: "/frameworks/:frameworkId/user-text",
     permission: "admin.frameworks",
-    input: z.object({ frameworkId: z.string(), rows: z.array(z.object({ refId: z.string(), text: z.string() })) }),
+    input: z.object({
+      frameworkId: z.string(),
+      rows: z.array(z.object({ refId: z.string(), text: z.string() })),
+    }),
     async handler(ctx, { frameworkId, rows }) {
       const repo = ctx.store.table<NodeRow>("requirement_node");
       const nodes = new Map((await repo.list({ framework_id: frameworkId })).map((n) => [n.ref_id, n]));
@@ -471,7 +520,8 @@ export const frameworkOps = [
     path: "/depth-rules",
     permission: "requirements.read",
     input: z.object({}),
-    handler: (ctx) => ctx.store.table("depth_rule").list({}, { orderBy: [{ column: "priority", direction: "desc" }] }),
+    handler: (ctx) =>
+      ctx.store.table("depth_rule").list({}, { orderBy: [{ column: "priority", direction: "desc" }] }),
   }),
   defineOp({
     name: "depthRules.delete",
@@ -507,11 +557,23 @@ export const frameworkOps = [
       const stateRepo = ctx.store.table<StateRow>("requirement_state");
       if (input.depth === 0) {
         if (!input.justification?.trim())
-          throw new AppError("justification_required", "Excluding requirements requires a justification", 400);
+          throw new AppError(
+            "justification_required",
+            "Excluding requirements requires a justification",
+            400,
+          );
         for (const c of plan.changes) {
           if (c.kind === "clause") continue;
           const ex = await stateRepo.get(c.id);
-          const row = ctx.stamp({ ...(ex ?? emptyState(c.id)), depth: 0, applicable: false, exclusion_reason: input.justification }, !ex);
+          const row = ctx.stamp(
+            {
+              ...(ex ?? emptyState(c.id)),
+              depth: 0,
+              applicable: false,
+              exclusion_reason: input.justification,
+            },
+            !ex,
+          );
           if (ex) await stateRepo.update(c.id, row);
           else await stateRepo.insert(row);
         }
@@ -520,11 +582,14 @@ export const frameworkOps = [
         const target = input.tag ?? input.nodeId ?? input.frameworkId ?? null;
         const rules = ctx.store.table("depth_rule");
         await rules.deleteWhere({ scope, target });
-        await rules.insert(ctx.stamp({ id: newId(), scope, target, depth: input.depth, priority: input.priority ?? 0 }, true));
+        await rules.insert(
+          ctx.stamp({ id: newId(), scope, target, depth: input.depth, priority: input.priority ?? 0 }, true),
+        );
         if (input.overrideExplicit)
           for (const c of plan.matched) {
             const ex = await stateRepo.get(c);
-            if (ex && ex.depth !== null) await stateRepo.update(c, ctx.stamp({ depth: null, applicable: true }));
+            if (ex && ex.depth !== null)
+              await stateRepo.update(c, ctx.stamp({ depth: null, applicable: true }));
           }
       }
       await ctx.audit("depth.bulk_apply", "depth_rule", null, { ...input, affected: plan.changes.length });
@@ -550,7 +615,11 @@ export const frameworkOps = [
         .table("checklist_item")
         .list(frameworkId ? { framework_id: frameworkId } : {}, { orderBy: [{ column: "sort" }] });
       const { resolveLinksBatch } = await import("./links.js");
-      const links = await resolveLinksBatch(ctx, "checklist", items.map((i) => String(i.key)));
+      const links = await resolveLinksBatch(
+        ctx,
+        "checklist",
+        items.map((i) => String(i.key)),
+      );
       return items.map((i) => {
         const l = links.get(String(i.key)) ?? [];
         return { ...i, links: l, satisfied: l.length > 0 };
@@ -586,14 +655,26 @@ async function bulkPlan(
     return false;
   };
   const matched = views.filter(
-    (v) => v.assessable && (!input.nodeId || isUnder(v, input.nodeId)) && (!input.tag || v.tags.includes(input.tag)),
+    (v) =>
+      v.assessable &&
+      (!input.nodeId || isUnder(v, input.nodeId)) &&
+      (!input.tag || v.tags.includes(input.tag)),
   );
   const changes = matched
     .map((v) => {
       const floor = v.kind === "clause" ? 1 : 0;
       const target = Math.max(floor, input.depth);
       const blockedByExplicit = input.depth > 0 && v.explicitDepth !== null && !input.overrideExplicit;
-      return { id: v.id, refId: v.refId, title: v.title, kind: v.kind, from: v.depth, to: blockedByExplicit ? v.depth : target, blockedByExplicit, hasLinks: v.linkCount > 0 };
+      return {
+        id: v.id,
+        refId: v.refId,
+        title: v.title,
+        kind: v.kind,
+        from: v.depth,
+        to: blockedByExplicit ? v.depth : target,
+        blockedByExplicit,
+        hasLinks: v.linkCount > 0,
+      };
     })
     .filter((c) => c.from !== c.to || c.blockedByExplicit);
   return {
@@ -626,11 +707,17 @@ export async function generateSoA(ctx: OpContext, frameworkId: string) {
   if (!fw) throw notFound("Framework");
   const views = await loadRequirements(ctx, frameworkId);
   const states = new Map((await ctx.store.table<StateRow>("requirement_state").list()).map((s) => [s.id, s]));
-  const users = new Map((await ctx.store.table("app_user").list()).map((u) => [u.id, String(u.display_name)]));
+  const users = new Map(
+    (await ctx.store.table("app_user").list()).map((u) => [u.id, String(u.display_name)]),
+  );
   const byId = new Map(views.map((v) => [v.id, v]));
   const { resolveLinksBatch } = await import("./links.js");
   const controls = views.filter((v) => v.kind === "control" && v.assessable);
-  const linksById = await resolveLinksBatch(ctx, "requirement", controls.map((v) => v.id));
+  const linksById = await resolveLinksBatch(
+    ctx,
+    "requirement",
+    controls.map((v) => v.id),
+  );
   const rows: SoARow[] = [];
   for (const v of controls) {
     const s = states.get(v.id);
@@ -674,9 +761,31 @@ export function soaToCsv(soa: { rows: SoARow[] }): string {
     const s = String(v ?? "");
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ["Ref", "Title", "Theme", "Applicable", "Justification", "Status", "Depth", "Owner", "Implementation", "Linked"];
+  const head = [
+    "Ref",
+    "Title",
+    "Theme",
+    "Applicable",
+    "Justification",
+    "Status",
+    "Depth",
+    "Owner",
+    "Implementation",
+    "Linked",
+  ];
   const lines = soa.rows.map((r) =>
-    [r.refId, r.title, r.theme, r.applicable ? "Yes" : "No", r.justification, r.status, r.depth, r.owner, r.implementation, r.linked.join(" | ")]
+    [
+      r.refId,
+      r.title,
+      r.theme,
+      r.applicable ? "Yes" : "No",
+      r.justification,
+      r.status,
+      r.depth,
+      r.owner,
+      r.implementation,
+      r.linked.join(" | "),
+    ]
       .map(esc)
       .join(","),
   );
