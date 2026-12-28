@@ -701,6 +701,14 @@ async function syncFromSource(ctx: OpContext) {
       503,
     );
   const { sboms, errors } = await source.fetch();
+  // What the source could not read (archlens: a private repository without a token, …) is in each SBOM's metadata.
+  for (const b of sboms) {
+    const meta = (b.sbom as { metadata?: { properties?: { name?: unknown; value?: unknown }[] } } | null)
+      ?.metadata;
+    for (const p of meta?.properties ?? [])
+      if (typeof p.name === "string" && /:(note|error)$/.test(p.name) && typeof p.value === "string")
+        errors.push(`${b.name}: ${p.value}`.slice(0, 500));
+  }
   const r = await ctx.kernel.invoke<Awaited<ReturnType<typeof applySbom>>>(
     "vulns.applySbom",
     { source: source.id, sourceName: source.name, landscapes: sboms },

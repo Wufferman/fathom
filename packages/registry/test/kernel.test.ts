@@ -307,6 +307,41 @@ describe("CVE watch with an architecture source (archlens)", () => {
     expect(summary.notify).toEqual(["webhook"]);
   }, 60000);
 
+  it("passes on what the source could not read (a private repository without a token)", async () => {
+    const k = await freshKernel({
+      vulnFeed: new DemoVulnFeed(),
+      sbomSource: {
+        id: "archlens",
+        name: "archlens (test)",
+        url: "https://arch.example",
+        fetch: async () => ({
+          sboms: [
+            {
+              id: "l1",
+              name: "Shop",
+              sbom: {
+                bomFormat: "CycloneDX",
+                metadata: {
+                  properties: [
+                    {
+                      name: "archlens:note",
+                      value: "API: could not read https://git.example/acme/api (404)",
+                    },
+                  ],
+                },
+                components: [],
+              },
+            },
+          ],
+          errors: [] as string[],
+        }),
+      },
+    });
+    await seedDemo(k);
+    const r = await runVulnerabilityWatch(k);
+    expect(r.sync?.errors).toEqual(["Shop: API: could not read https://git.example/acme/api (404)"]);
+  }, 60000);
+
   it("tracks CRA reporting deadlines for an exploited vulnerability in our product", async () => {
     const k = await freshKernel();
     await seedDemo(k);
