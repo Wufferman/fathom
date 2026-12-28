@@ -42,7 +42,11 @@ export interface EffectiveDepth {
 
 const clamp = (d: number): Depth => Math.max(0, Math.min(3, Math.round(d))) as Depth;
 
-export function effectiveDepth(node: DepthNode, rules: DepthRule[], explicit?: number | null): EffectiveDepth {
+export function effectiveDepth(
+  node: DepthNode,
+  rules: DepthRule[],
+  explicit?: number | null,
+): EffectiveDepth {
   const floor = node.kind === "clause" ? 1 : 0;
   const fin = (r: EffectiveDepth): EffectiveDepth => (r.depth < floor ? { ...r, depth: floor as Depth } : r);
   if (explicit !== null && explicit !== undefined) return fin({ depth: clamp(explicit), source: "explicit" });

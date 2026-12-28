@@ -2,7 +2,10 @@
   "tokenEnvs": ["GATEWAY_TOKEN"],
   "hmacSecretEnv": "GATEWAY_HMAC_SECRET",
   "gotenbergUrl": "http://gotenberg:3000",
-  "ismsWebhook": { "url": "http://fathom-postgres:8080/api/integrations/events", "secretEnv": "WEBHOOK_SECRET" },
+  "ismsWebhook": {
+    "url": "http://fathom-postgres:8080/api/integrations/events",
+    "secretEnv": "WEBHOOK_SECRET"
+  },
   "connectors": [
     {
       "kind": "seeddms",

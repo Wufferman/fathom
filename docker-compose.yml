@@ -84,14 +84,21 @@ services:
       MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-}"
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     volumes: ["mysql-data:/var/lib/mysql"]
-    healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"], interval: 5s, timeout: 5s, retries: 30 }
+    healthcheck:
+      { test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"], interval: 5s, timeout: 5s, retries: 30 }
 
   gotenberg:
     image: gotenberg/gotenberg:8
     profiles: ["preview"]
     restart: unless-stopped
     # internal only: reachable from the gateway, never published
-    command: ["gotenberg", "--chromium-disable-javascript=true", "--chromium-allow-list=file:///tmp/.*", "--api-timeout=60s"]
+    command:
+      [
+        "gotenberg",
+        "--chromium-disable-javascript=true",
+        "--chromium-allow-list=file:///tmp/.*",
+        "--api-timeout=60s",
+      ]
 
   connector-gateway:
     build: { context: ., target: gateway }

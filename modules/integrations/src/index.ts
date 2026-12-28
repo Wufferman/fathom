@@ -5,7 +5,8 @@ export const integrationsModule: ModuleManifest = {
   id: "integrations",
   version: "0.1.0",
   displayName: "Integrations (QMS / DMS)",
-  description: "Reference documents in your QMS/DMS (e.g. SeedDMS) by ID and version and preview them inline — never copy them.",
+  description:
+    "Reference documents in your QMS/DMS (e.g. SeedDMS) by ID and version and preview them inline — never copy them.",
   category: "integration",
   defaultEnabled: true,
   migrations: [],

@@ -26,13 +26,26 @@ export function cvss3BaseScore(vector: string): number | null {
   const c = W.CIA[v.C as keyof typeof W.CIA];
   const i = W.CIA[v.I as keyof typeof W.CIA];
   const a = W.CIA[v.A as keyof typeof W.CIA];
-  const pr = v.PR === "N" ? 0.85 : v.PR === "L" ? (scope === "C" ? 0.68 : 0.62) : v.PR === "H" ? (scope === "C" ? 0.5 : 0.27) : undefined;
+  const pr =
+    v.PR === "N"
+      ? 0.85
+      : v.PR === "L"
+        ? scope === "C"
+          ? 0.68
+          : 0.62
+        : v.PR === "H"
+          ? scope === "C"
+            ? 0.5
+            : 0.27
+          : undefined;
   if ([av, ac, ui, c, i, a, pr].some((x) => x === undefined) || (scope !== "U" && scope !== "C")) return null;
   const iss = 1 - (1 - c!) * (1 - i!) * (1 - a!);
   const impact = scope === "U" ? 6.42 * iss : 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15);
   const exploitability = 8.22 * av! * ac! * pr! * ui!;
   if (impact <= 0) return 0;
-  return scope === "U" ? roundUp(Math.min(impact + exploitability, 10)) : roundUp(Math.min(1.08 * (impact + exploitability), 10));
+  return scope === "U"
+    ? roundUp(Math.min(impact + exploitability, 10))
+    : roundUp(Math.min(1.08 * (impact + exploitability), 10));
 }
 
 export type Severity = "critical" | "high" | "medium" | "low" | "unknown";

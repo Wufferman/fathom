@@ -36,6 +36,9 @@ RUN mkdir -p /out/server && cd /out/server && \
 
 FROM node:${NODE_VERSION} AS server
 LABEL org.opencontainers.image.title="Fathom" org.opencontainers.image.licenses="Apache-2.0"
+# Memory: a small young generation (2 MB semi-spaces instead of 16) and two malloc arenas keep a quiet server
+# around 90-100 MB instead of peaking 30-40 MB higher; old-space (the real data) is not capped.
+ENV NODE_OPTIONS="--max-semi-space-size=2" MALLOC_ARENA_MAX=2
 ENV NODE_ENV=production PORT=8080 STATIC_DIR=/app/public DB_URL=sqlite:/data/fathom.db AUTO_MIGRATE=true
 WORKDIR /app
 RUN groupadd --system --gid 10001 fathom && useradd --system --uid 10001 --gid fathom --home /app fathom && \
@@ -49,6 +52,9 @@ CMD ["node", "dist/main.js"]
 
 FROM node:${NODE_VERSION} AS gateway
 LABEL org.opencontainers.image.title="Fathom connector gateway" org.opencontainers.image.licenses="Apache-2.0"
+# Memory: a small young generation (2 MB semi-spaces instead of 16) and two malloc arenas keep a quiet server
+# around 90-100 MB instead of peaking 30-40 MB higher; old-space (the real data) is not capped.
+ENV NODE_OPTIONS="--max-semi-space-size=2" MALLOC_ARENA_MAX=2
 ENV NODE_ENV=production PORT=8090
 WORKDIR /app
 RUN groupadd --system --gid 10001 fathom && useradd --system --uid 10001 --gid fathom --home /app fathom

@@ -9,7 +9,8 @@ export const frameworkMappingModule: ModuleManifest = {
   id: "framework-mapping",
   version: "0.1.0",
   displayName: "Framework mapping",
-  description: "Crosswalks between frameworks and a coverage heatmap: implement once, show coverage everywhere.",
+  description:
+    "Crosswalks between frameworks and a coverage heatmap: implement once, show coverage everywhere.",
   category: "governance",
   migrations: [],
   permissions: [{ id: "mapping.read", description: "View crosswalks and coverage" }],
@@ -42,7 +43,12 @@ export const frameworkMappingModule: ModuleManifest = {
               title: t.title,
               direct,
               viaMapping,
-              sources: sources.map((s) => ({ id: s.id, refId: s.refId, status: s.status, frameworkId: s.frameworkId })),
+              sources: sources.map((s) => ({
+                id: s.id,
+                refId: s.refId,
+                status: s.status,
+                frameworkId: s.frameworkId,
+              })),
             };
           });
           result.push({

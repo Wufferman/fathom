@@ -14,7 +14,14 @@ export const reviewEntity: EntityDef = {
     { name: "title", type: "text", label: "Review", required: true, list: true },
     { name: "held_at", type: "date", label: "Date", required: true, list: true },
     { name: "attendees", type: "text", label: "Attendees" },
-    { name: "status", type: "enum", label: "Status", options: ["planned", "held", "minutes_approved"], list: true, default: "planned" },
+    {
+      name: "status",
+      type: "enum",
+      label: "Status",
+      options: ["planned", "held", "minutes_approved"],
+      list: true,
+      default: "planned",
+    },
     { name: "decisions", type: "longtext", label: "Decisions on improvement and changes (9.3.3)" },
     { name: "actions", type: "longtext", label: "Actions" },
   ],
@@ -52,9 +59,22 @@ export const managementReviewModule = defineEntityModule({
     }),
   ],
   async nextActions(ctx) {
-    const last = (await ctx.store.table("management_review").list({}, { orderBy: [{ column: "held_at", direction: "desc" }], limit: 1 }))[0];
+    const last = (
+      await ctx.store
+        .table("management_review")
+        .list({}, { orderBy: [{ column: "held_at", direction: "desc" }], limit: 1 })
+    )[0];
     if (!last || Date.parse(String(last.held_at)) < Date.now() - 365 * 864e5)
-      return [{ id: "mr:due", title: "Hold a management review", detail: last ? `Last held ${String(last.held_at).slice(0, 10)}` : "None recorded yet", priority: 69, href: "/management-review", module: "management-review" }];
+      return [
+        {
+          id: "mr:due",
+          title: "Hold a management review",
+          detail: last ? `Last held ${String(last.held_at).slice(0, 10)}` : "None recorded yet",
+          priority: 69,
+          href: "/management-review",
+          module: "management-review",
+        },
+      ];
     return [];
   },
 });

@@ -14,14 +14,21 @@ describe("branding", () => {
   });
 
   it("keeps white text readable on the button shade for typical brand colours", () => {
-    for (const hex of ["#0f766e", "#0055a4", "#e11d48", "#7c3aed", "#16a34a"]) expect(contrastRatio(accentPalette(hex)[600], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    for (const hex of ["#0f766e", "#0055a4", "#e11d48", "#7c3aed", "#16a34a"])
+      expect(contrastRatio(accentPalette(hex)[600], "#ffffff")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("accepts image data URLs and rejects other logos", () => {
     const ok = { name: "Acme ISMS", tagline: null, accent: "#123456", logoDark: null, hidePoweredBy: true };
-    expect(brandingInputSchema.safeParse({ ...ok, logo: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=" }).success).toBe(true);
-    expect(brandingInputSchema.safeParse({ ...ok, logo: "https://evil.example/logo.png" }).success).toBe(false);
-    expect(brandingInputSchema.safeParse({ ...ok, logo: "data:text/html;base64,PHNjcmlwdD4=" }).success).toBe(false);
+    expect(
+      brandingInputSchema.safeParse({ ...ok, logo: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=" }).success,
+    ).toBe(true);
+    expect(brandingInputSchema.safeParse({ ...ok, logo: "https://evil.example/logo.png" }).success).toBe(
+      false,
+    );
+    expect(brandingInputSchema.safeParse({ ...ok, logo: "data:text/html;base64,PHNjcmlwdD4=" }).success).toBe(
+      false,
+    );
     expect(brandingInputSchema.safeParse({ ...ok, logo: null, accent: "teal" }).success).toBe(false);
   });
 });

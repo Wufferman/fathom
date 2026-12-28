@@ -2,19 +2,32 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
-const data = JSON.parse(execFileSync("pnpm", ["licenses", "list", "--prod", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
+const data = JSON.parse(
+  execFileSync("pnpm", ["licenses", "list", "--prod", "--json"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  }),
+);
 const notes = {
-  "lightningcss": "Build-time only (Tailwind CSS compiler); not shipped in the runtime bundle.",
-  "buffers": "No licence in package.json, README or files (reviewed in M12). Transitive via exceljs → unzipper → binary and included in the exceljs browser bundle. Open item before 1.0: licence statement from upstream or replacement.",
-  "jszip": "Used under the MIT option of its dual license.",
-  "dompurify": "Used under the Apache-2.0 option of its dual license.",
+  lightningcss: "Build-time only (Tailwind CSS compiler); not shipped in the runtime bundle.",
+  buffers:
+    "No licence in package.json, README or files (reviewed in M12). Transitive via exceljs → unzipper → binary and included in the exceljs browser bundle. Open item before 1.0: licence statement from upstream or replacement.",
+  jszip: "Used under the MIT option of its dual license.",
+  dompurify: "Used under the Apache-2.0 option of its dual license.",
 };
 const rows = [];
 for (const [license, pkgs] of Object.entries(data))
-  for (const p of pkgs) rows.push({ name: p.name, versions: p.versions.join(", "), license, homepage: p.homepage ?? "" });
+  for (const p of pkgs)
+    rows.push({ name: p.name, versions: p.versions.join(", "), license, homepage: p.homepage ?? "" });
 rows.sort((a, b) => a.name.localeCompare(b.name));
-const counts = Object.entries(data).map(([l, p]) => `| ${l} | ${p.length} |`).join("\n");
-const body = rows.map((r) => `| ${r.name} | ${r.versions} | ${r.license} | ${notes[r.name.replace(/-linux.*$/, "")] ?? ""} |`).join("\n");
+const counts = Object.entries(data)
+  .map(([l, p]) => `| ${l} | ${p.length} |`)
+  .join("\n");
+const body = rows
+  .map(
+    (r) => `| ${r.name} | ${r.versions} | ${r.license} | ${notes[r.name.replace(/-linux.*$/, "")] ?? ""} |`,
+  )
+  .join("\n");
 writeFileSync(
   "LICENSES-THIRD-PARTY.md",
   `# Third-party licenses

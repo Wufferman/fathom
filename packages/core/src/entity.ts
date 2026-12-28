@@ -50,7 +50,10 @@ export interface EntityDef {
   /** Default sort column. */
   sort?: { column: string; direction?: "asc" | "desc" };
   /** Computed values written on create/update. */
-  compute?(row: Record<string, unknown>, ctx: OpContext): Promise<Record<string, unknown>> | Record<string, unknown>;
+  compute?(
+    row: Record<string, unknown>,
+    ctx: OpContext,
+  ): Promise<Record<string, unknown>> | Record<string, unknown>;
   /** Extra validation; throw AppError to reject. */
   validate?(row: Record<string, unknown>, ctx: OpContext): Promise<void> | void;
   /** Extra columns computed but not user-editable. */
@@ -79,12 +82,22 @@ const columnTypeFor = (f: FieldDef): ColumnType => {
 
 const entityColumns = (def: EntityDef) => [
   ...def.fields.map((f) => ({ name: f.name, type: columnTypeFor(f), nullable: true, addedIn: f.addedIn })),
-  ...(def.computedColumns ?? []).map((c) => ({ name: c.name, type: c.type, nullable: true, addedIn: c.addedIn })),
+  ...(def.computedColumns ?? []).map((c) => ({
+    name: c.name,
+    type: c.type,
+    nullable: true,
+    addedIn: c.addedIn,
+  })),
 ];
 
 /** The entity's first table: every column not marked `addedIn`. */
 export function entityTable(def: EntityDef): TableSpec {
-  return { name: def.table, columns: entityColumns(def).filter((c) => !c.addedIn).map(({ addedIn: _a, ...c }) => c) };
+  return {
+    name: def.table,
+    columns: entityColumns(def)
+      .filter((c) => !c.addedIn)
+      .map(({ addedIn: _a, ...c }) => c),
+  };
 }
 
 export function entityMigration(name: string, defs: EntityDef[]): Migration {
@@ -164,7 +177,11 @@ export function entityOps(def: EntityDef): OpDef[] {
         );
         if (!q) return rows;
         const needle = q.toLowerCase();
-        return rows.filter((r) => String(r[def.titleField] ?? "").toLowerCase().includes(needle));
+        return rows.filter((r) =>
+          String(r[def.titleField] ?? "")
+            .toLowerCase()
+            .includes(needle),
+        );
       },
     }),
     defineOp({
@@ -230,7 +247,10 @@ export function entityOps(def: EntityDef): OpDef[] {
   ];
 }
 
-export interface EntityModuleOptions extends Omit<ModuleManifest, "migrations" | "permissions" | "linkTypes"> {
+export interface EntityModuleOptions extends Omit<
+  ModuleManifest,
+  "migrations" | "permissions" | "linkTypes"
+> {
   area: string;
   entities: EntityDef[];
   extraMigrations?: Migration[];
@@ -245,7 +265,9 @@ export function defineEntityModule(o: EntityModuleOptions): ModuleManifest & { e
     entities,
     migrations: [
       entityMigration(`0001_${o.id.replace(/-/g, "_")}`, entities),
-      ...[...entityColumnMigrations(entities), ...(extraMigrations ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+      ...[...entityColumnMigrations(entities), ...(extraMigrations ?? [])].sort((a, b) =>
+        a.name.localeCompare(b.name),
+      ),
     ],
     permissions: [
       { id: `${area}.read`, description: `View ${o.displayName}` },
@@ -253,7 +275,12 @@ export function defineEntityModule(o: EntityModuleOptions): ModuleManifest & { e
       ...(extraPermissions ?? []),
     ],
     ops: [...entities.flatMap(entityOps), ...(o.ops ?? [])],
-    linkTypes: entities.map((e) => ({ type: e.type, table: e.table, titleColumn: e.titleField, href: e.route })),
+    linkTypes: entities.map((e) => ({
+      type: e.type,
+      table: e.table,
+      titleColumn: e.titleField,
+      href: e.route,
+    })),
   };
 }
 

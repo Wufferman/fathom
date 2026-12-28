@@ -1,7 +1,20 @@
 import type { FrameworkPack, MappingPack, PackNode } from "@fathom/core";
 
-const ctl = (refId: string, title: string, tags: string[] = []): PackNode => ({ refId, title, kind: "control", assessable: true, tags });
-const sec = (refId: string, title: string, children: PackNode[], tags: string[] = []): PackNode => ({ refId, title, kind: "section", assessable: false, children, tags });
+const ctl = (refId: string, title: string, tags: string[] = []): PackNode => ({
+  refId,
+  title,
+  kind: "control",
+  assessable: true,
+  tags,
+});
+const sec = (refId: string, title: string, children: PackNode[], tags: string[] = []): PackNode => ({
+  refId,
+  title,
+  kind: "section",
+  assessable: false,
+  children,
+  tags,
+});
 
 /** NIST CSF 2.0 — US Government work (public domain). Functions and categories. */
 export const nistCsf2: FrameworkPack = {
@@ -12,7 +25,8 @@ export const nistCsf2: FrameworkPack = {
   version: "2.0",
   packVersion: "1.0.0",
   provider: "NIST",
-  copyright: "NIST CSF 2.0 is a work of the U.S. Government and is not subject to copyright protection in the United States.",
+  copyright:
+    "NIST CSF 2.0 is a work of the U.S. Government and is not subject to copyright protection in the United States.",
   license: "Public domain (US Government work)",
   contentPolicy: "full-text",
   description: "CSF 2.0 Core: 6 functions, 22 categories.",
@@ -37,14 +51,20 @@ export const nistCsf2: FrameworkPack = {
       ctl("PR.PS", "Platform Security", ["concept:protect"]),
       ctl("PR.IR", "Technology Infrastructure Resilience", ["concept:protect"]),
     ]),
-    sec("DE", "Detect", [ctl("DE.CM", "Continuous Monitoring", ["concept:detect"]), ctl("DE.AE", "Adverse Event Analysis", ["concept:detect"])]),
+    sec("DE", "Detect", [
+      ctl("DE.CM", "Continuous Monitoring", ["concept:detect"]),
+      ctl("DE.AE", "Adverse Event Analysis", ["concept:detect"]),
+    ]),
     sec("RS", "Respond", [
       ctl("RS.MA", "Incident Management", ["concept:respond"]),
       ctl("RS.AN", "Incident Analysis", ["concept:respond"]),
       ctl("RS.CO", "Incident Response Reporting and Communication", ["concept:respond"]),
       ctl("RS.MI", "Incident Mitigation", ["concept:respond"]),
     ]),
-    sec("RC", "Recover", [ctl("RC.RP", "Incident Recovery Plan Execution", ["concept:recover"]), ctl("RC.CO", "Incident Recovery Communication", ["concept:recover"])]),
+    sec("RC", "Recover", [
+      ctl("RC.RP", "Incident Recovery Plan Execution", ["concept:recover"]),
+      ctl("RC.CO", "Incident Recovery Communication", ["concept:recover"]),
+    ]),
   ],
 };
 
@@ -57,14 +77,26 @@ export const nis2: FrameworkPack = {
   version: "2022/2555",
   packVersion: "1.0.0",
   provider: "European Union",
-  copyright: "Based on Directive (EU) 2022/2555. EU legal texts may be reused (Commission Decision 2011/833/EU). Titles paraphrased; national transposition may add requirements.",
+  copyright:
+    "Based on Directive (EU) 2022/2555. EU legal texts may be reused (Commission Decision 2011/833/EU). Titles paraphrased; national transposition may add requirements.",
   license: "Reuse permitted with attribution",
   contentPolicy: "structure-only",
-  description: "Governance, cybersecurity risk-management measures (Art. 21) and reporting obligations (Art. 23).",
+  description:
+    "Governance, cybersecurity risk-management measures (Art. 21) and reporting obligations (Art. 23).",
   nodes: [
     sec("Art.20", "Governance", [
-      { refId: "Art.20(1)", title: "Management bodies approve and oversee measures", kind: "clause", assessable: true },
-      { refId: "Art.20(2)", title: "Management body cybersecurity training", kind: "clause", assessable: true },
+      {
+        refId: "Art.20(1)",
+        title: "Management bodies approve and oversee measures",
+        kind: "clause",
+        assessable: true,
+      },
+      {
+        refId: "Art.20(2)",
+        title: "Management body cybersecurity training",
+        kind: "clause",
+        assessable: true,
+      },
     ]),
     sec("Art.21", "Cybersecurity risk-management measures", [
       ctl("Art.21(2)(a)", "Risk analysis and security policies"),
@@ -95,12 +127,16 @@ export const iec81001: FrameworkPack = {
   version: "2021",
   packVersion: "1.0.0",
   provider: "IEC",
-  copyright: "Structure only. Full text available from the publisher (iec.ch). Verify clause references against your licensed copy.",
+  copyright:
+    "Structure only. Full text available from the publisher (iec.ch). Verify clause references against your licensed copy.",
   license: "Apache-2.0 (pack metadata only)",
   contentPolicy: "structure-only",
   description: "Security activities in the health software product lifecycle.",
   nodes: [
-    sec("4", "General requirements", [ctl("4.1", "Quality management for security"), ctl("4.2", "Security risk management framework")]),
+    sec("4", "General requirements", [
+      ctl("4.1", "Quality management for security"),
+      ctl("4.2", "Security risk management framework"),
+    ]),
     sec("5", "Software development process", [
       ctl("5.1", "Security in development planning"),
       ctl("5.2", "Security requirements analysis"),
@@ -111,7 +147,10 @@ export const iec81001: FrameworkPack = {
       ctl("5.7", "Security testing of the system"),
       ctl("5.8", "Secure release"),
     ]),
-    sec("6", "Software maintenance", [ctl("6.1", "Security in maintenance planning"), ctl("6.2", "Security updates and patches")]),
+    sec("6", "Software maintenance", [
+      ctl("6.1", "Security in maintenance planning"),
+      ctl("6.2", "Security updates and patches"),
+    ]),
     sec("7", "Security risk management", [ctl("7.1", "Security risk management process")]),
     sec("8", "Configuration management", [ctl("8.1", "Security-relevant configuration management")]),
     sec("9", "Problem resolution", [ctl("9.1", "Vulnerability and problem handling")]),
@@ -130,13 +169,25 @@ export const iso13485: FrameworkPack = {
   copyright: "Structure only. Full text available from the publisher (iso.org).",
   license: "Apache-2.0 (pack metadata only)",
   contentPolicy: "structure-only",
-  description: "Only the QMS processes an ISMS typically docks into: documents, records, review, audit, CAPA, suppliers.",
+  description:
+    "Only the QMS processes an ISMS typically docks into: documents, records, review, audit, CAPA, suppliers.",
   nodes: [
-    sec("4", "Quality management system", [ctl("4.1", "General QMS requirements"), ctl("4.2.4", "Controlling documents"), ctl("4.2.5", "Controlling records")]),
+    sec("4", "Quality management system", [
+      ctl("4.1", "General QMS requirements"),
+      ctl("4.2.4", "Controlling documents"),
+      ctl("4.2.5", "Controlling records"),
+    ]),
     sec("5", "Management responsibility", [ctl("5.6", "Management review")]),
     sec("6", "Resource management", [ctl("6.2", "Human resources and competence")]),
-    sec("7", "Product realisation", [ctl("7.3.9", "Controlling design changes"), ctl("7.4", "Purchasing and supplier control")]),
-    sec("8", "Measurement and improvement", [ctl("8.2.4", "Internal audit"), ctl("8.5.2", "Corrective action"), ctl("8.5.3", "Preventive action")]),
+    sec("7", "Product realisation", [
+      ctl("7.3.9", "Controlling design changes"),
+      ctl("7.4", "Purchasing and supplier control"),
+    ]),
+    sec("8", "Measurement and improvement", [
+      ctl("8.2.4", "Internal audit"),
+      ctl("8.5.2", "Corrective action"),
+      ctl("8.5.3", "Preventive action"),
+    ]),
   ],
 };
 
@@ -150,14 +201,29 @@ export const iso27001ToIso13485: MappingPack = {
   source: I,
   target: "urn:fathom:iso13485:2016",
   entries: [
-    { source: "7.5.3", target: "4.2.4", relationship: "intersect", note: "Single document-control process in the QMS" },
+    {
+      source: "7.5.3",
+      target: "4.2.4",
+      relationship: "intersect",
+      note: "Single document-control process in the QMS",
+    },
     { source: "7.5.3", target: "4.2.5", relationship: "intersect", note: "Records control" },
     { source: "A.5.33", target: "4.2.5", relationship: "intersect" },
-    { source: "9.3.1", target: "5.6", relationship: "intersect", note: "Combined management review possible" },
+    {
+      source: "9.3.1",
+      target: "5.6",
+      relationship: "intersect",
+      note: "Combined management review possible",
+    },
     { source: "7.2", target: "6.2", relationship: "intersect" },
     { source: "9.2.1", target: "8.2.4", relationship: "intersect", note: "Shared audit programme" },
     { source: "9.2.2", target: "8.2.4", relationship: "intersect" },
-    { source: "10.2", target: "8.5.2", relationship: "intersect", note: "Use the QMS CAPA process (external mode)" },
+    {
+      source: "10.2",
+      target: "8.5.2",
+      relationship: "intersect",
+      note: "Use the QMS CAPA process (external mode)",
+    },
     { source: "A.5.19", target: "7.4", relationship: "intersect" },
     { source: "A.5.22", target: "7.4", relationship: "intersect" },
     { source: "A.8.32", target: "7.3.9", relationship: "intersect" },

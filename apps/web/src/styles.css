@@ -49,13 +49,34 @@
   --ink-faint: #8792a0;
   color-scheme: dark;
 }
-html, body, #root { height: 100%; }
-body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid var(--color-accent-600); outline-offset: 2px; }
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent-600);
+  outline-offset: 2px;
+}
 
 @media print {
-  .no-print { display: none !important; }
-  body { background: white; }
-  .print-full { max-width: none !important; padding: 0 !important; }
-  table { font-size: 9pt; }
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .print-full {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  table {
+    font-size: 9pt;
+  }
 }

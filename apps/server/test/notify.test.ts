@@ -3,7 +3,13 @@ import { readConfig } from "../src/config.js";
 import { createRuntime } from "../src/runtime.js";
 import { ServerNotifier, webhookBody, webhookFormatFor } from "../src/notify.js";
 
-const note = { title: "2 new vulnerabilities to triage", lines: ["[high] CVE-1 in a", "[critical] CVE-2 in b"], href: "/vulnerabilities/watch", severity: "critical" as const, to: ["owner@example.com"] };
+const note = {
+  title: "2 new vulnerabilities to triage",
+  lines: ["[high] CVE-1 in a", "[critical] CVE-2 in b"],
+  href: "/vulnerabilities/watch",
+  severity: "critical" as const,
+  to: ["owner@example.com"],
+};
 
 describe("notifications", () => {
   it("chooses the webhook format from the URL", () => {
@@ -20,8 +26,17 @@ describe("notifications", () => {
     const teams = JSON.stringify(webhookBody(note, "teams", "Fathom", null));
     expect(teams).toContain("AdaptiveCard");
     expect(teams).not.toContain("Action.OpenUrl"); // without PUBLIC_URL there is no link to open
-    expect(webhookBody(note, "generic", "Fathom", null)).toMatchObject({ title: note.title, severity: "critical", url: null });
-    const long = webhookBody({ ...note, lines: Array.from({ length: 30 }, (_, i) => `line ${i}`) }, "slack", "F", null) as { text: string };
+    expect(webhookBody(note, "generic", "Fathom", null)).toMatchObject({
+      title: note.title,
+      severity: "critical",
+      url: null,
+    });
+    const long = webhookBody(
+      { ...note, lines: Array.from({ length: 30 }, (_, i) => `line ${i}`) },
+      "slack",
+      "F",
+      null,
+    ) as { text: string };
     expect(long.text).toContain("… and 10 more");
   });
 
@@ -29,26 +44,50 @@ describe("notifications", () => {
     const posts: { url: string; body: string }[] = [];
     const mails: Record<string, unknown>[] = [];
     const n = new ServerNotifier(
-      { webhookUrl: "https://hooks.slack.com/services/x", webhookFormat: "slack", smtpUrl: null, emailFrom: "isms@example.com", emailTo: ["security@example.com"] },
+      {
+        webhookUrl: "https://hooks.slack.com/services/x",
+        webhookFormat: "slack",
+        smtpUrl: null,
+        emailFrom: "isms@example.com",
+        emailTo: ["security@example.com"],
+      },
       {
         productName: "Fathom",
         publicUrl: "https://isms.example.com",
-        fetch: (async (url: string, init: RequestInit) => { posts.push({ url, body: String(init.body) }); return new Response("ok"); }) as unknown as typeof fetch,
+        fetch: (async (url: string, init: RequestInit) => {
+          posts.push({ url, body: String(init.body) });
+          return new Response("ok");
+        }) as unknown as typeof fetch,
         transport: { sendMail: async (m: Record<string, unknown>) => void mails.push(m) } as never,
       },
     );
     expect(n.channels).toEqual(["webhook", "email"]);
     await n.notify(note);
     expect(posts).toHaveLength(1);
-    expect(mails[0]).toMatchObject({ from: "isms@example.com", to: "security@example.com, owner@example.com", subject: "[Fathom] 2 new vulnerabilities to triage" });
+    expect(mails[0]).toMatchObject({
+      from: "isms@example.com",
+      to: "security@example.com, owner@example.com",
+      subject: "[Fathom] 2 new vulnerabilities to triage",
+    });
     expect(String(mails[0]!.text)).toContain("Open: https://isms.example.com/vulnerabilities/watch");
   });
 
   it("still e-mails when the webhook fails, then reports the failure", async () => {
     const mails: unknown[] = [];
     const n = new ServerNotifier(
-      { webhookUrl: "https://hooks.slack.com/services/x", webhookFormat: "slack", smtpUrl: null, emailFrom: "isms@example.com", emailTo: ["security@example.com"] },
-      { productName: "Fathom", publicUrl: null, fetch: (async () => new Response("no", { status: 500 })) as unknown as typeof fetch, transport: { sendMail: async (m: unknown) => void mails.push(m) } as never },
+      {
+        webhookUrl: "https://hooks.slack.com/services/x",
+        webhookFormat: "slack",
+        smtpUrl: null,
+        emailFrom: "isms@example.com",
+        emailTo: ["security@example.com"],
+      },
+      {
+        productName: "Fathom",
+        publicUrl: null,
+        fetch: (async () => new Response("no", { status: 500 })) as unknown as typeof fetch,
+        transport: { sendMail: async (m: unknown) => void mails.push(m) } as never,
+      },
     );
     await expect(n.notify(note)).rejects.toThrow("Webhook answered 500");
     expect(mails).toHaveLength(1);
@@ -57,20 +96,42 @@ describe("notifications", () => {
 
 describe("configuration for archlens, the NVD and notifications", () => {
   it("reads and validates the variables", () => {
-    const c = readConfig({ ARCHLENS_URL: "https://arch.example.com/", ARCHLENS_TOKEN: "t", ARCHLENS_LANDSCAPES: "Shop, Platform", NOTIFY_WEBHOOK_URL: "https://hooks.slack.com/services/x", SMTP_URL: "smtp://u:p@mail:587", NOTIFY_EMAIL_FROM: "isms@example.com", NOTIFY_EMAIL_TO: "a@example.com,b@example.com", NVD_API_KEY: "k" });
-    expect(c.archlens).toEqual({ url: "https://arch.example.com", token: "t", landscapes: ["Shop", "Platform"] });
+    const c = readConfig({
+      ARCHLENS_URL: "https://arch.example.com/",
+      ARCHLENS_TOKEN: "t",
+      ARCHLENS_LANDSCAPES: "Shop, Platform",
+      NOTIFY_WEBHOOK_URL: "https://hooks.slack.com/services/x",
+      SMTP_URL: "smtp://u:p@mail:587",
+      NOTIFY_EMAIL_FROM: "isms@example.com",
+      NOTIFY_EMAIL_TO: "a@example.com,b@example.com",
+      NVD_API_KEY: "k",
+    });
+    expect(c.archlens).toEqual({
+      url: "https://arch.example.com",
+      token: "t",
+      landscapes: ["Shop", "Platform"],
+    });
     expect(c.notify).toMatchObject({ webhookFormat: "slack", emailTo: ["a@example.com", "b@example.com"] });
     expect(c.vulnNvd).toBe(true);
     expect(c.nvdApiKey).toBe("k");
     expect(readConfig({}).archlens).toBeNull();
     expect(() => readConfig({ ARCHLENS_URL: "http://archlens:8080" })).toThrow(/ARCHLENS_ALLOW_HTTP/);
-    expect(readConfig({ ARCHLENS_URL: "http://archlens:8080", ARCHLENS_ALLOW_HTTP: "true" }).archlens?.url).toBe("http://archlens:8080");
+    expect(
+      readConfig({ ARCHLENS_URL: "http://archlens:8080", ARCHLENS_ALLOW_HTTP: "true" }).archlens?.url,
+    ).toBe("http://archlens:8080");
     expect(() => readConfig({ NOTIFY_WEBHOOK_URL: "http://x" })).toThrow(/https/);
     expect(() => readConfig({ SMTP_URL: "smtp://mail:25" })).toThrow(/NOTIFY_EMAIL_FROM/);
   });
 
   it("provides the archlens source and the notifier as kernel services", async () => {
-    const rt = await createRuntime(readConfig({ DB_URL: "sqlite::memory:", ARCHLENS_URL: "https://arch.example.com", NOTIFY_WEBHOOK_URL: "https://hooks.slack.com/services/x" }), () => undefined);
+    const rt = await createRuntime(
+      readConfig({
+        DB_URL: "sqlite::memory:",
+        ARCHLENS_URL: "https://arch.example.com",
+        NOTIFY_WEBHOOK_URL: "https://hooks.slack.com/services/x",
+      }),
+      () => undefined,
+    );
     try {
       expect(rt.kernel.service<{ id: string }>("sbomSource")?.id).toBe("archlens");
       expect(rt.kernel.service<{ channels: string[] }>("notifier")?.channels).toEqual(["webhook"]);

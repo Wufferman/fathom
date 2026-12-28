@@ -85,7 +85,9 @@ export interface ModuleManifest {
   nextActions?(ctx: OpContext): Promise<NextAction[]>;
   reviewInputs?(ctx: OpContext): Promise<ReviewInput[]>;
   /** Counts shown on the dashboard. */
-  metrics?(ctx: OpContext): Promise<{ key: string; label: string; value: number; tone?: "ok" | "warn" | "bad"; href?: string }[]>;
+  metrics?(
+    ctx: OpContext,
+  ): Promise<{ key: string; label: string; value: number; tone?: "ok" | "warn" | "bad"; href?: string }[]>;
 }
 
 export interface SeedContext {
@@ -173,7 +175,8 @@ export class Kernel {
       let row = existing.get(m.id);
       if (!row) {
         const enabled =
-          !!m.core || (firstBoot && this.initialEnabled ? this.initialEnabled.includes(m.id) : !!m.defaultEnabled);
+          !!m.core ||
+          (firstBoot && this.initialEnabled ? this.initialEnabled.includes(m.id) : !!m.defaultEnabled);
         row = { id: m.id, enabled, settings: null, created_at: nowIso(), updated_at: nowIso() };
         await states.insert(row);
       }
@@ -233,8 +236,15 @@ export class Kernel {
     if (this.isEnabled(moduleId) === enabled) return { changed };
     if (enabled) await this.migrator.apply(moduleId, m.migrations);
     await this.store.transaction(async (tx) => {
-      await tx.table<ModuleStateRow>("module_state").update(moduleId, { enabled, updated_at: nowIso(), updated_by: actor.userId });
-      await appendAudit(tx, { actor: actor.userId, action: enabled ? "module.enable" : "module.disable", entityType: "module", entityId: moduleId });
+      await tx
+        .table<ModuleStateRow>("module_state")
+        .update(moduleId, { enabled, updated_at: nowIso(), updated_by: actor.userId });
+      await appendAudit(tx, {
+        actor: actor.userId,
+        action: enabled ? "module.enable" : "module.disable",
+        entityType: "module",
+        entityId: moduleId,
+      });
     });
     this.enabled.set(moduleId, enabled);
     const ctx = this.context(this.store, actor);
@@ -251,7 +261,8 @@ export class Kernel {
     const out: string[] = [];
     for (const d of m.dependsOn ?? []) {
       if (d.optional || this.isEnabled(d.id)) continue;
-      if (!this.modules.has(d.id)) throw new AppError("unknown_dependency", `Unknown dependency ${d.id}`, 500);
+      if (!this.modules.has(d.id))
+        throw new AppError("unknown_dependency", `Unknown dependency ${d.id}`, 500);
       for (const x of this.missingDependencies(d.id, seen)) if (!out.includes(x)) out.push(x);
       if (!out.includes(d.id)) out.push(d.id);
     }
@@ -309,7 +320,13 @@ export class Kernel {
     const refs = new Map<string, string>();
     for (const m of this.modules.values()) {
       if (!this.isEnabled(m.id) || !m.seed) continue;
-      await m.seed({ store: this.store, kernel: this, actor, refs, call: (op, input) => this.invoke(op, input, actor) });
+      await m.seed({
+        store: this.store,
+        kernel: this,
+        actor,
+        refs,
+        call: (op, input) => this.invoke(op, input, actor),
+      });
     }
   }
 }

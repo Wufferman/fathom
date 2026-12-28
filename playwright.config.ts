@@ -22,8 +22,17 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { trace: "off", locale: "en-GB" },
   projects: [
-    { name: "local", testMatch: "demo.spec.ts", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${LOCAL}/` } },
-    { name: "server", testMatch: "server.spec.ts", fullyParallel: false, use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SERVER}/` } },
+    {
+      name: "local",
+      testMatch: "demo.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${LOCAL}/` },
+    },
+    {
+      name: "server",
+      testMatch: "server.spec.ts",
+      fullyParallel: false,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${SERVER}/` },
+    },
   ],
   webServer: [
     {

@@ -15,13 +15,20 @@ export function useApi(): ApiClient {
 }
 
 /** Query an operation. Key = [op, input]. */
-export function useOp<T = any>(op: string, input: Record<string, unknown> = {}, opts: Omit<UseQueryOptions<T>, "queryKey" | "queryFn"> = {}) {
+export function useOp<T = any>(
+  op: string,
+  input: Record<string, unknown> = {},
+  opts: Omit<UseQueryOptions<T>, "queryKey" | "queryFn"> = {},
+) {
   const api = useApi();
   return useQuery<T>({ queryKey: [op, input], queryFn: () => api.call<T>(op, input), ...opts });
 }
 
 /** Mutate through an operation; invalidates all queries on success (simple and always consistent). */
-export function useMutateOp<T = any>(op: string, opts: { onSuccess?: (r: T) => void; invalidate?: boolean } = {}) {
+export function useMutateOp<T = any>(
+  op: string,
+  opts: { onSuccess?: (r: T) => void; invalidate?: boolean } = {},
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation<T, Error & { code?: string; details?: unknown }, Record<string, unknown>>({
@@ -77,7 +84,11 @@ export function useEnabled() {
 }
 
 export function useUsers() {
-  return useOp<{ id: string; displayName: string; email: string; roles: string[]; active: boolean }[]>("users.list", {}, { staleTime: 60_000 });
+  return useOp<{ id: string; displayName: string; email: string; roles: string[]; active: boolean }[]>(
+    "users.list",
+    {},
+    { staleTime: 60_000 },
+  );
 }
 
 const EXP = { simple: 0, standard: 1, expert: 2 } as const;

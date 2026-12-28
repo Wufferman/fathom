@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { defineEntityModule, defineOp, overdueActions, type EntityDef, type OpContext } from "@fathom/module-sdk";
+import {
+  defineEntityModule,
+  defineOp,
+  overdueActions,
+  type EntityDef,
+  type OpContext,
+} from "@fathom/module-sdk";
 
 export const riskSettings = z.object({
   matrixSize: z.number().int().min(3).max(5).default(5),
@@ -25,12 +31,40 @@ export const riskEntity: EntityDef = {
     { name: "vulnerability", type: "text", label: "Vulnerability", minExperience: "standard" },
     { name: "likelihood", type: "number", label: "Likelihood", min: 1, max: 5, required: true, default: 3 },
     { name: "impact", type: "number", label: "Impact", min: 1, max: 5, required: true, default: 3 },
-    { name: "treatment", type: "enum", label: "Treatment", options: ["mitigate", "accept", "transfer", "avoid", "undecided"], list: true, default: "undecided" },
+    {
+      name: "treatment",
+      type: "enum",
+      label: "Treatment",
+      options: ["mitigate", "accept", "transfer", "avoid", "undecided"],
+      list: true,
+      default: "undecided",
+    },
     { name: "treatment_plan", type: "longtext", label: "Treatment plan" },
-    { name: "residual_likelihood", type: "number", label: "Residual likelihood", min: 1, max: 5, minExperience: "standard" },
-    { name: "residual_impact", type: "number", label: "Residual impact", min: 1, max: 5, minExperience: "standard" },
+    {
+      name: "residual_likelihood",
+      type: "number",
+      label: "Residual likelihood",
+      min: 1,
+      max: 5,
+      minExperience: "standard",
+    },
+    {
+      name: "residual_impact",
+      type: "number",
+      label: "Residual impact",
+      min: 1,
+      max: 5,
+      minExperience: "standard",
+    },
     { name: "owner_id", type: "user", label: "Risk owner", list: true },
-    { name: "status", type: "enum", label: "Status", options: ["open", "treating", "accepted", "closed"], list: true, default: "open" },
+    {
+      name: "status",
+      type: "enum",
+      label: "Status",
+      options: ["open", "treating", "accepted", "closed"],
+      list: true,
+      default: "open",
+    },
     { name: "accepted_by", type: "user", label: "Accepted by (risk owner)", minExperience: "expert" },
     { name: "next_review_at", type: "date", label: "Next review", minExperience: "standard" },
     { name: "description", type: "longtext", label: "Description" },
@@ -41,10 +75,20 @@ export const riskEntity: EntityDef = {
   ],
   async compute(row, ctx) {
     const s = await settings(ctx);
-    const clamp = (v: unknown) => (v === null || v === undefined || v === "" ? null : Math.max(1, Math.min(s.matrixSize, Number(v))));
-    const l = clamp(row.likelihood) ?? 1, i = clamp(row.impact) ?? 1;
-    const rl = clamp(row.residual_likelihood), ri = clamp(row.residual_impact);
-    return { likelihood: l, impact: i, residual_likelihood: rl, residual_impact: ri, inherent_score: l * i, residual_score: rl && ri ? rl * ri : null };
+    const clamp = (v: unknown) =>
+      v === null || v === undefined || v === "" ? null : Math.max(1, Math.min(s.matrixSize, Number(v)));
+    const l = clamp(row.likelihood) ?? 1,
+      i = clamp(row.impact) ?? 1;
+    const rl = clamp(row.residual_likelihood),
+      ri = clamp(row.residual_impact);
+    return {
+      likelihood: l,
+      impact: i,
+      residual_likelihood: rl,
+      residual_impact: ri,
+      inherent_score: l * i,
+      residual_score: rl && ri ? rl * ri : null,
+    };
   },
 };
 
@@ -58,7 +102,8 @@ export const risksModule = defineEntityModule({
   id: "risks",
   version: "0.1.0",
   displayName: "Risks",
-  description: "Risk register with configurable matrix, treatment and residual risk (6.1.2, 6.1.3, 8.2, 8.3).",
+  description:
+    "Risk register with configurable matrix, treatment and residual risk (6.1.2, 6.1.3, 8.2, 8.3).",
   category: "risk",
   area: "risks",
   defaultEnabled: true,
@@ -89,9 +134,22 @@ export const risksModule = defineEntityModule({
   async nextActions(ctx) {
     const s = await settings(ctx);
     const rows = await ctx.store.table("risk").list({ status: { ne: "closed" } });
-    const out = await overdueActions(ctx, riskEntity, "next_review_at", "risks", { label: "Review risk", priority: 62, openWhere: (r) => r.status !== "closed" });
-    for (const r of rows.filter((x) => effectiveScore(x) > s.appetite && (x.treatment === "undecided" || !x.treatment)).slice(0, 3))
-      out.push({ id: `risk:${r.id}:treat`, title: `Decide treatment for “${String(r.title)}”`, detail: `Score ${effectiveScore(r)} above appetite ${s.appetite}`, priority: 72, href: `/risks/${r.id}`, module: "risks" });
+    const out = await overdueActions(ctx, riskEntity, "next_review_at", "risks", {
+      label: "Review risk",
+      priority: 62,
+      openWhere: (r) => r.status !== "closed",
+    });
+    for (const r of rows
+      .filter((x) => effectiveScore(x) > s.appetite && (x.treatment === "undecided" || !x.treatment))
+      .slice(0, 3))
+      out.push({
+        id: `risk:${r.id}:treat`,
+        title: `Decide treatment for “${String(r.title)}”`,
+        detail: `Score ${effectiveScore(r)} above appetite ${s.appetite}`,
+        priority: 72,
+        href: `/risks/${r.id}`,
+        module: "risks",
+      });
     return out;
   },
   async metrics(ctx) {
@@ -100,7 +158,13 @@ export const risksModule = defineEntityModule({
     const above = rows.filter((r) => effectiveScore(r) > s.appetite).length;
     return [
       { key: "risks.open", label: "Open risks", value: rows.length, href: "/risks" },
-      { key: "risks.above", label: "Above appetite", value: above, tone: above ? "bad" : "ok", href: "/risks/matrix" },
+      {
+        key: "risks.above",
+        label: "Above appetite",
+        value: above,
+        tone: above ? "bad" : "ok",
+        href: "/risks/matrix",
+      },
     ];
   },
   async reviewInputs(ctx) {
@@ -112,7 +176,10 @@ export const risksModule = defineEntityModule({
         title: "Results of risk assessment and status of risk treatment",
         items: [
           { label: "Open risks", value: rows.filter((r) => r.status !== "closed").length },
-          { label: `Above appetite (> ${s.appetite})`, value: rows.filter((r) => r.status !== "closed" && effectiveScore(r) > s.appetite).length },
+          {
+            label: `Above appetite (> ${s.appetite})`,
+            value: rows.filter((r) => r.status !== "closed" && effectiveScore(r) > s.appetite).length,
+          },
           { label: "Treatment undecided", value: rows.filter((r) => r.treatment === "undecided").length },
           { label: "Accepted", value: rows.filter((r) => r.status === "accepted").length },
         ],

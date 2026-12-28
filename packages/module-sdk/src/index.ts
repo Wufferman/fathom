@@ -65,7 +65,9 @@ export interface ModuleUi {
 }
 
 /** Topologically order modules so dependencies come first. Throws on cycles. */
-export function resolveOrder<T extends { id: string; dependsOn?: { id: string; optional?: boolean }[] }>(mods: T[]): T[] {
+export function resolveOrder<T extends { id: string; dependsOn?: { id: string; optional?: boolean }[] }>(
+  mods: T[],
+): T[] {
   const byId = new Map(mods.map((m) => [m.id, m]));
   const out: T[] = [];
   const state = new Map<string, "visiting" | "done">();

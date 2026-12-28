@@ -14,7 +14,9 @@ describe("framework packs", () => {
     const controls = flat.filter((n) => n.kind === "control");
     expect(controls).toHaveLength(93);
     const count = (t: string) => controls.filter((c) => c.tags?.includes(`theme:${t}`)).length;
-    expect([count("organizational"), count("people"), count("physical"), count("technological")]).toEqual([37, 8, 14, 34]);
+    expect([count("organizational"), count("people"), count("physical"), count("technological")]).toEqual([
+      37, 8, 14, 34,
+    ]);
     expect(new Set(flat.map((n) => n.refId)).size).toBe(flat.length);
   });
   it("mapping entries reference existing nodes", () => {
@@ -29,7 +31,12 @@ describe("framework packs", () => {
     }
   });
   it("lint rejects long titles in structure-only packs", () => {
-    const bad = { ...iso27001, nodes: [{ refId: "X", title: "one two three four five six seven eight nine", kind: "control" as const }] };
+    const bad = {
+      ...iso27001,
+      nodes: [
+        { refId: "X", title: "one two three four five six seven eight nine", kind: "control" as const },
+      ],
+    };
     expect(lintPack(bad)).toHaveLength(1);
   });
 });

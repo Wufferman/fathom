@@ -52,7 +52,12 @@ export const coreApiModule: ModuleManifest = {
       permission: null,
       input: z.object({}),
       async handler(ctx) {
-        return [...ctx.kernel.ops.values()].map((o) => ({ name: o.name, method: o.method, path: o.path, module: o.module }));
+        return [...ctx.kernel.ops.values()].map((o) => ({
+          name: o.name,
+          method: o.method,
+          path: o.path,
+          module: o.module,
+        }));
       },
     }),
   ],

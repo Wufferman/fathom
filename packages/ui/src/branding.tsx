@@ -9,7 +9,12 @@ export interface BrandingInfo extends Branding {
   customised: boolean;
 }
 
-const fallback: BrandingInfo = { ...DEFAULT_BRANDING, palette: accentPalette(DEFAULT_BRANDING.accent), locked: false, customised: false };
+const fallback: BrandingInfo = {
+  ...DEFAULT_BRANDING,
+  palette: accentPalette(DEFAULT_BRANDING.accent),
+  locked: false,
+  customised: false,
+};
 const Ctx = createContext<BrandingInfo>(fallback);
 
 /** Current product name, colours and logo (white-labelling). */
@@ -19,7 +24,8 @@ export function useBranding(): BrandingInfo {
 
 /** The built-in mark: three depth lines on the accent colour. `fill` defaults to the live accent CSS variable. */
 export function defaultMarkSvg(fill = "var(--color-accent-700)"): string {
-  const wave = (y: number, o: number) => `<path d="M7 ${y}c3-2.6 6-2.6 9 0s6 2.6 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="${o}"/>`;
+  const wave = (y: number, o: number) =>
+    `<path d="M7 ${y}c3-2.6 6-2.6 9 0s6 2.6 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="${o}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fill}"/>${wave(11, 1)}${wave(17, 0.75)}${wave(23, 0.5)}</svg>`;
 }
 
@@ -58,15 +64,42 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 }
 
 /** Logo (custom image, with optional dark-mode variant) or the built-in mark. */
-export function BrandMark({ size = 28, className, preview }: { size?: number; className?: string; preview?: Pick<Branding, "logo" | "logoDark" | "name"> }) {
+export function BrandMark({
+  size = 28,
+  className,
+  preview,
+}: {
+  size?: number;
+  className?: string;
+  preview?: Pick<Branding, "logo" | "logoDark" | "name">;
+}) {
   const b = useBranding();
   const src = preview ?? b;
   if (src.logo)
     return (
       <span className={cx("inline-flex shrink-0 items-center", className)} style={{ height: size }}>
-        <img src={src.logo} alt={src.name} style={{ height: size, maxWidth: size * 5 }} className={cx("object-contain", src.logoDark && "dark:hidden")} />
-        {src.logoDark && <img src={src.logoDark} alt={src.name} style={{ height: size, maxWidth: size * 5 }} className="hidden object-contain dark:block" />}
+        <img
+          src={src.logo}
+          alt={src.name}
+          style={{ height: size, maxWidth: size * 5 }}
+          className={cx("object-contain", src.logoDark && "dark:hidden")}
+        />
+        {src.logoDark && (
+          <img
+            src={src.logoDark}
+            alt={src.name}
+            style={{ height: size, maxWidth: size * 5 }}
+            className="hidden object-contain dark:block"
+          />
+        )}
       </span>
     );
-  return <span aria-hidden className={cx("inline-block shrink-0", className)} style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: defaultMarkSvg() }} />;
+  return (
+    <span
+      aria-hidden
+      className={cx("inline-block shrink-0", className)}
+      style={{ width: size, height: size }}
+      dangerouslySetInnerHTML={{ __html: defaultMarkSvg() }}
+    />
+  );
 }

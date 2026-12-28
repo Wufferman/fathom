@@ -31,7 +31,11 @@ async function boot() {
   }
   const qc = new QueryClient({
     defaultOptions: {
-      queries: { retry: (n, e) => n < 1 && !(e as { status?: number }).status, refetchOnWindowFocus: client.runtime === "server", staleTime: 5_000 },
+      queries: {
+        retry: (n, e) => n < 1 && !(e as { status?: number }).status,
+        refetchOnWindowFocus: client.runtime === "server",
+        staleTime: 5_000,
+      },
     },
   });
   root.render(
@@ -49,7 +53,10 @@ async function boot() {
 
 boot().catch((e: Error) => {
   root.render(
-    <div role="alert" className="mx-auto mt-24 max-w-lg rounded-lg border border-red-300 bg-red-50 p-6 text-sm text-red-900">
+    <div
+      role="alert"
+      className="mx-auto mt-24 max-w-lg rounded-lg border border-red-300 bg-red-50 p-6 text-sm text-red-900"
+    >
       <h1 className="mb-2 text-base font-semibold">{document.title || "Fathom"} could not start</h1>
       <p>{e.message}</p>
     </div>,

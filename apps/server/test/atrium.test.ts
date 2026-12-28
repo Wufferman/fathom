@@ -54,20 +54,44 @@ describe("with ATRIUM_URL", () => {
       .setExpirationTime("5m")
       .sign(key);
   const mcp = async (bearer: string | null, body: unknown) =>
-    app.inject({ method: "POST", url: "/mcp", headers: bearer ? { authorization: `Bearer ${bearer}` } : {}, payload: body as object });
+    app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+      payload: body as object,
+    });
   const personToken = (email: string, roles: string[]) =>
-    token({ sub: "u-1", client_id: "atrium-mcp", act: { sub: "atrium-mcp" }, scope: "mcp", cap: "mcp", email, roles });
+    token({
+      sub: "u-1",
+      client_id: "atrium-mcp",
+      act: { sub: "atrium-mcp" },
+      scope: "mcp",
+      cap: "mcp",
+      email,
+      roles,
+    });
 
   beforeAll(async () => {
     const pair = await generateKeyPair("ML-DSA-65"); // what Atrium signs with for Fathom
     key = pair.privateKey as CryptoKey;
-    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid, alg: "ML-DSA-65", use: "sig" }] });
+    const jwks = createLocalJWKSet({
+      keys: [{ ...(await exportJWK(pair.publicKey)), kid, alg: "ML-DSA-65", use: "sig" }],
+    });
     const cfg = readConfig(env);
     const rt = await createRuntime(cfg, () => undefined);
     close = rt.close;
     kernel = rt.kernel;
     app = await buildApp(rt.kernel, cfg, { atrium: { jwks } });
-    await app.inject({ method: "POST", url: "/api/setup/bootstrap", payload: { email: "admin@example.com", displayName: "Admin", password: "correct horse battery", orgName: "ACME" } });
+    await app.inject({
+      method: "POST",
+      url: "/api/setup/bootstrap",
+      payload: {
+        email: "admin@example.com",
+        displayName: "Admin",
+        password: "correct horse battery",
+        orgName: "ACME",
+      },
+    });
   }, 60000);
   afterAll(async () => {
     await app.close();
@@ -78,8 +102,20 @@ describe("with ATRIUM_URL", () => {
     const r = await app.inject({ url: "/.well-known/atrium.json" });
     expect(r.statusCode).toBe(200);
     const m = r.json();
-    expect(m).toMatchObject({ atrium: 1, id: "fathom", baseUrl: "https://fathom.example.com", health: "/healthz", mcp: { url: "/mcp" } });
-    expect(m.roles.map((x: { id: string }) => x.id)).toEqual(["admin", "isms_manager", "contributor", "auditor", "viewer"]);
+    expect(m).toMatchObject({
+      atrium: 1,
+      id: "fathom",
+      baseUrl: "https://fathom.example.com",
+      health: "/healthz",
+      mcp: { url: "/mcp" },
+    });
+    expect(m.roles.map((x: { id: string }) => x.id)).toEqual([
+      "admin",
+      "isms_manager",
+      "contributor",
+      "auditor",
+      "viewer",
+    ]);
     expect(m.events.emits).toEqual(["fathom.cve.matched@1"]);
   });
 
@@ -91,7 +127,13 @@ describe("with ATRIUM_URL", () => {
 
   it("signs in through Atrium unless another issuer is set", () => {
     const cfg = readConfig(env);
-    expect(cfg.oidc).toMatchObject({ issuer: `${ATRIUM}/oidc`, clientId: "fathom", roleClaim: "roles", tokenAuth: "client_secret_basic", autoProvision: true });
+    expect(cfg.oidc).toMatchObject({
+      issuer: `${ATRIUM}/oidc`,
+      clientId: "fathom",
+      roleClaim: "roles",
+      tokenAuth: "client_secret_basic",
+      autoProvision: true,
+    });
     expect(cfg.oidc!.roleMap["isms_manager"]).toEqual(["isms_manager"]);
     expect(() => readConfig({ ...env, PUBLIC_URL: undefined })).toThrow(/PUBLIC_URL/);
   });
@@ -100,16 +142,40 @@ describe("with ATRIUM_URL", () => {
     const challenge = { atrium: ATRIUM, system: "fathom", nonce: "0123456789abcdef0123" };
     const ok = await app.inject({ method: "POST", url: "/.well-known/atrium-confirm", payload: challenge });
     expect(ok.json().proof).toBe(await confirmProof(await connectTokenHash(CONNECT), challenge));
-    const other = await app.inject({ method: "POST", url: "/.well-known/atrium-confirm", payload: { ...challenge, atrium: "https://evil.example.com" } });
+    const other = await app.inject({
+      method: "POST",
+      url: "/.well-known/atrium-confirm",
+      payload: { ...challenge, atrium: "https://evil.example.com" },
+    });
     expect(other.statusCode).toBe(403);
   });
 
   it("offers read-only MCP tools as the person, limited by their Fathom roles", async () => {
     expect((await mcp(null, { jsonrpc: "2.0", id: 1, method: "tools/list" })).statusCode).toBe(401);
-    expect((await mcp(await token({ sub: "x", client_id: "x", scope: "search", cap: "search@1" }), { jsonrpc: "2.0", id: 1, method: "tools/list" })).statusCode).toBe(401);
-    expect((await mcp(await personToken("nobody@example.com", ["viewer"]), { jsonrpc: "2.0", id: 1, method: "tools/list" })).statusCode).toBe(403);
+    expect(
+      (
+        await mcp(await token({ sub: "x", client_id: "x", scope: "search", cap: "search@1" }), {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await mcp(await personToken("nobody@example.com", ["viewer"]), {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+        })
+      ).statusCode,
+    ).toBe(403);
 
-    const list = await mcp(await personToken("admin@example.com", ["viewer"]), { jsonrpc: "2.0", id: 1, method: "tools/list" });
+    const list = await mcp(await personToken("admin@example.com", ["viewer"]), {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/list",
+    });
     const tools = list.json().result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
     const names = tools.map((t) => t.name);
     expect(names).toContain("risk_list");
@@ -117,29 +183,72 @@ describe("with ATRIUM_URL", () => {
     expect(names).not.toContain("auditLog_list"); // admin.audit: not for a viewer
     expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
 
-    const call = await mcp(await personToken("admin@example.com", ["viewer"]), { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "risk_list", arguments: {} } });
+    const call = await mcp(await personToken("admin@example.com", ["viewer"]), {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "risk_list", arguments: {} },
+    });
     const result = call.json().result;
     expect(result.isError).toBeUndefined();
-    expect(Array.isArray(JSON.parse(result.content[0].text).items ?? JSON.parse(result.content[0].text))).toBe(true);
+    expect(
+      Array.isArray(JSON.parse(result.content[0].text).items ?? JSON.parse(result.content[0].text)),
+    ).toBe(true);
   });
 
   it("accepts only events Atrium signed", async () => {
-    const event = JSON.stringify({ specversion: "1.0", id: "e1", type: "archlens.landscape.changed@1", source: "archlens", data: { landscape: "l1" } });
+    const event = JSON.stringify({
+      specversion: "1.0",
+      id: "e1",
+      type: "archlens.landscape.changed@1",
+      source: "archlens",
+      data: { landscape: "l1" },
+    });
     const sig = await token(
-      { sub: "archlens", event_id: "e1", event_type: "archlens.landscape.changed@1", body_sha256: createHash("sha256").update(event).digest("base64url") },
+      {
+        sub: "archlens",
+        event_id: "e1",
+        event_type: "archlens.landscape.changed@1",
+        body_sha256: createHash("sha256").update(event).digest("base64url"),
+      },
       "atrium-event+jwt",
     );
-    const ok = await app.inject({ method: "POST", url: "/api/atrium/events", headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" }, payload: event });
+    const ok = await app.inject({
+      method: "POST",
+      url: "/api/atrium/events",
+      headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" },
+      payload: event,
+    });
     expect(ok.statusCode).toBe(200);
-    const tampered = await app.inject({ method: "POST", url: "/api/atrium/events", headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" }, payload: event.replace("l1", "l2") });
+    const tampered = await app.inject({
+      method: "POST",
+      url: "/api/atrium/events",
+      headers: { authorization: `Bearer ${sig}`, "content-type": "application/json" },
+      payload: event.replace("l1", "l2"),
+    });
     expect(tampered.statusCode).toBe(401);
-    expect((await app.inject({ method: "POST", url: "/api/atrium/events", payload: event, headers: { "content-type": "application/json" } })).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/atrium/events",
+          payload: event,
+          headers: { "content-type": "application/json" },
+        })
+      ).statusCode,
+    ).toBe(401);
   });
 
   it("records incidents from other systems with incident.create@1, and keeps them current", async () => {
-    const systemToken = (scope: string) => token({ sub: "watchkeeper", client_id: "watchkeeper", scope, cap: "incident.create@1" });
+    const systemToken = (scope: string) =>
+      token({ sub: "watchkeeper", client_id: "watchkeeper", scope, cap: "incident.create@1" });
     const post = async (bearer: string | null, payload: object) =>
-      app.inject({ method: "POST", url: "/api/atrium/incidents", headers: bearer ? { authorization: `Bearer ${bearer}` } : {}, payload });
+      app.inject({
+        method: "POST",
+        url: "/api/atrium/incidents",
+        headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+        payload,
+      });
     const rec = {
       title: "Checkout is down",
       severity: "critical",
@@ -156,7 +265,9 @@ describe("with ATRIUM_URL", () => {
       await kernel.setEnabled("incidents", true, SYSTEM_ACTOR, { withDependencies: true });
     }
     expect((await post(await systemToken("inventory:read"), rec)).statusCode).toBe(401);
-    expect((await post(await systemToken("incident:write"), { ...rec, severity: "huge" })).json().error.message).toContain("severity");
+    expect(
+      (await post(await systemToken("incident:write"), { ...rec, severity: "huge" })).json().error.message,
+    ).toContain("severity");
 
     const first = await post(await systemToken("incident:write"), rec);
     expect(first.statusCode).toBe(201);
@@ -164,15 +275,31 @@ describe("with ATRIUM_URL", () => {
     expect(created).toBe(true);
     expect(url).toBe(`https://fathom.example.com/incidents/${id}`);
     const row = (await kernel.store.table("incident").get(id))!;
-    expect(row).toMatchObject({ title: "Checkout is down", severity: "critical", category: "availability", status: "new", source: "watchkeeper", source_ref: "inc-1", impact: "Affected: Checkout, Orders DB" });
+    expect(row).toMatchObject({
+      title: "Checkout is down",
+      severity: "critical",
+      category: "availability",
+      status: "new",
+      source: "watchkeeper",
+      source_ref: "inc-1",
+      impact: "Affected: Checkout, Orders DB",
+    });
     expect(String(row.timeline)).toContain("2026-12-24 10:00 UTC  Opened: Orders DB down");
 
     // A person moves it on; the resolution and postmortem arrive later and do not undo that.
     await kernel.store.table("incident").update(id, { status: "contained", description: "Edited by hand" });
-    const again = await post(await systemToken("incident:write"), { ...rec, resolvedAt: "2026-12-24T10:47:00Z", postmortem: "## Root cause\nDisk full" });
+    const again = await post(await systemToken("incident:write"), {
+      ...rec,
+      resolvedAt: "2026-12-24T10:47:00Z",
+      postmortem: "## Root cause\nDisk full",
+    });
     expect(again.statusCode).toBe(200);
     expect(again.json()).toMatchObject({ id, created: false });
-    expect(await kernel.store.table("incident").get(id)).toMatchObject({ status: "resolved", description: "Edited by hand", lessons_learned: "## Root cause\nDisk full" });
+    expect(await kernel.store.table("incident").get(id)).toMatchObject({
+      status: "resolved",
+      description: "Edited by hand",
+      lessons_learned: "## Root cause\nDisk full",
+    });
     expect(await kernel.store.table("incident").count({ source_ref: "inc-1" })).toBe(1);
   });
 });
@@ -183,10 +310,38 @@ describe("services from Atrium", () => {
     const fake = (async (input: URL | string, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
-      if (url.includes("/api/broker/providers")) return json({ providers: [{ id: "archlens", name: "archlens", baseUrl: "https://arch.example.com", href: "/api/atrium/sbom", scope: "inventory:read" }] });
-      if (url.endsWith("/api/broker/token")) return json({ access_token: "t", expires_in: 300, provider: { id: "archlens", name: "archlens", baseUrl: "https://arch.example.com", href: "/api/atrium/sbom", scope: "inventory:read" } });
-      if (url === "https://arch.example.com/api/atrium/sbom") return json({ bomFormat: "CycloneDX", specVersion: "1.6", components: [{ type: "library", name: "openssl", version: "3.0.1" }] });
+      const json = (v: unknown) =>
+        new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/api/broker/providers"))
+        return json({
+          providers: [
+            {
+              id: "archlens",
+              name: "archlens",
+              baseUrl: "https://arch.example.com",
+              href: "/api/atrium/sbom",
+              scope: "inventory:read",
+            },
+          ],
+        });
+      if (url.endsWith("/api/broker/token"))
+        return json({
+          access_token: "t",
+          expires_in: 300,
+          provider: {
+            id: "archlens",
+            name: "archlens",
+            baseUrl: "https://arch.example.com",
+            href: "/api/atrium/sbom",
+            scope: "inventory:read",
+          },
+        });
+      if (url === "https://arch.example.com/api/atrium/sbom")
+        return json({
+          bomFormat: "CycloneDX",
+          specVersion: "1.6",
+          components: [{ type: "library", name: "openssl", version: "3.0.1" }],
+        });
       if (url.endsWith("/api/capabilities/notify")) return json({ accepted: true, id: "n1" });
       if (url.endsWith("/api/events")) return json({ id: "ev1" });
       return new Response("{}", { status: 404 });
@@ -194,15 +349,33 @@ describe("services from Atrium", () => {
     const s = atriumServices(readConfig(env), { fetch: fake });
     const inv = await s.sbomSource!.fetch();
     expect(inv.errors).toEqual([]);
-    expect(inv.sboms).toEqual([{ id: "archlens", name: "archlens", sbom: expect.objectContaining({ bomFormat: "CycloneDX" }) }]);
+    expect(inv.sboms).toEqual([
+      { id: "archlens", name: "archlens", sbom: expect.objectContaining({ bomFormat: "CycloneDX" }) },
+    ]);
 
-    await s.notifier!.notify({ title: "1 known exploited vulnerability needs action", lines: ["CVE-1 in openssl"], severity: "critical", href: "/vulnerabilities/1" });
-    expect(calls.find((c) => c.url.endsWith("/api/capabilities/notify"))!.body).toMatchObject({ severity: "critical", link: "/vulnerabilities/1", body: "CVE-1 in openssl" });
+    await s.notifier!.notify({
+      title: "1 known exploited vulnerability needs action",
+      lines: ["CVE-1 in openssl"],
+      severity: "critical",
+      href: "/vulnerabilities/1",
+    });
+    expect(calls.find((c) => c.url.endsWith("/api/capabilities/notify"))!.body).toMatchObject({
+      severity: "critical",
+      link: "/vulnerabilities/1",
+      body: "CVE-1 in openssl",
+    });
 
     await s.events!.emit("cve.matched", { cve: "CVE-1" }, { id: "f1:new", subject: "CVE-1" });
-    expect(calls.find((c) => c.url.endsWith("/api/events"))!.body).toEqual({ type: "fathom.cve.matched@1", data: { cve: "CVE-1" }, id: "f1:new", subject: "CVE-1" });
+    expect(calls.find((c) => c.url.endsWith("/api/events"))!.body).toEqual({
+      type: "fathom.cve.matched@1",
+      data: { cve: "CVE-1" },
+      id: "f1:new",
+      subject: "CVE-1",
+    });
 
-    expect(atriumServices(readConfig({ ...env, ARCHLENS_URL: "https://arch.example.com" })).sbomSource).toBeUndefined();
+    expect(
+      atriumServices(readConfig({ ...env, ARCHLENS_URL: "https://arch.example.com" })).sbomSource,
+    ).toBeUndefined();
   });
 
   it("fans out to every notifier and fails only when all fail", async () => {

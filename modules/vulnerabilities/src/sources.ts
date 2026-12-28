@@ -39,7 +39,13 @@ export class ArchlensSource implements SbomSource {
   readonly url: string;
   private readonly f: FetchFn;
   constructor(
-    private readonly opts: { url: string; token?: string | null; landscapes?: string[]; fetch?: FetchFn; timeoutMs?: number },
+    private readonly opts: {
+      url: string;
+      token?: string | null;
+      landscapes?: string[];
+      fetch?: FetchFn;
+      timeoutMs?: number;
+    },
   ) {
     this.url = opts.url.replace(/\/+$/, "");
     this.name = `archlens (${new URL(this.url).host})`;
@@ -65,12 +71,18 @@ export class ArchlensSource implements SbomSource {
 
   async fetch(): Promise<{ sboms: SourcedSbom[]; errors: string[] }> {
     const all = await this.json<{ id: string; name: string }[]>("/api/landscapes");
-    const wanted = this.opts.landscapes?.length ? all.filter((l) => this.opts.landscapes!.includes(l.id) || this.opts.landscapes!.includes(l.name)) : all;
+    const wanted = this.opts.landscapes?.length
+      ? all.filter((l) => this.opts.landscapes!.includes(l.id) || this.opts.landscapes!.includes(l.name))
+      : all;
     const sboms: SourcedSbom[] = [];
     const errors: string[] = [];
     for (const l of wanted) {
       try {
-        sboms.push({ id: l.id, name: l.name, sbom: await this.json(`/api/landscapes/${encodeURIComponent(l.id)}/sbom`) });
+        sboms.push({
+          id: l.id,
+          name: l.name,
+          sbom: await this.json(`/api/landscapes/${encodeURIComponent(l.id)}/sbom`),
+        });
       } catch (e) {
         errors.push(`${l.name}: ${(e as Error).message}`);
       }
@@ -98,12 +110,44 @@ export class DemoSbomSource implements SbomSource {
       version: 1,
       metadata: { component: { type: "application", name: DemoSbomSource.LANDSCAPE } },
       components: [
-        { type: "library", group: "@audiometrics", name: "fitting-ui", version: "2.3.0", purl: "pkg:npm/%40audiometrics/fitting-ui@2.3.0", properties: obj("demo-portal", "Fitting portal", "app", "audiometrics/portal package-lock.json") },
-        { type: "library", name: "lodash", version: "4.17.20", purl: "pkg:npm/lodash@4.17.20", properties: obj("demo-portal", "Fitting portal", "app", "audiometrics/portal package-lock.json") },
-        { type: "container", group: "library", name: "node", version: "22.11.0", purl: "pkg:docker/library/node@22.11.0", cpe: "cpe:2.3:a:nodejs:node.js:22.11.0:*:*:*:*:*:*:*", properties: obj("demo-portal", "Fitting portal", "app", "audiometrics/portal Dockerfile:1") },
-        { type: "container", group: "library", name: "postgres", version: "16.2", purl: "pkg:docker/library/postgres@16.2", cpe: "cpe:2.3:a:postgresql:postgresql:16.2:*:*:*:*:*:*:*", properties: obj("demo-db", "Patient records DB", "store", "audiometrics/portal compose.yaml:12") },
+        {
+          type: "library",
+          group: "@audiometrics",
+          name: "fitting-ui",
+          version: "2.3.0",
+          purl: "pkg:npm/%40audiometrics/fitting-ui@2.3.0",
+          properties: obj("demo-portal", "Fitting portal", "app", "audiometrics/portal package-lock.json"),
+        },
+        {
+          type: "library",
+          name: "lodash",
+          version: "4.17.20",
+          purl: "pkg:npm/lodash@4.17.20",
+          properties: obj("demo-portal", "Fitting portal", "app", "audiometrics/portal package-lock.json"),
+        },
+        {
+          type: "container",
+          group: "library",
+          name: "node",
+          version: "22.11.0",
+          purl: "pkg:docker/library/node@22.11.0",
+          cpe: "cpe:2.3:a:nodejs:node.js:22.11.0:*:*:*:*:*:*:*",
+          properties: obj("demo-portal", "Fitting portal", "app", "audiometrics/portal Dockerfile:1"),
+        },
+        {
+          type: "container",
+          group: "library",
+          name: "postgres",
+          version: "16.2",
+          purl: "pkg:docker/library/postgres@16.2",
+          cpe: "cpe:2.3:a:postgresql:postgresql:16.2:*:*:*:*:*:*:*",
+          properties: obj("demo-db", "Patient records DB", "store", "audiometrics/portal compose.yaml:12"),
+        },
       ],
     };
-    return { sboms: [{ id: "demo-landscape", name: DemoSbomSource.LANDSCAPE, sbom }], errors: [] as string[] };
+    return {
+      sboms: [{ id: "demo-landscape", name: DemoSbomSource.LANDSCAPE, sbom }],
+      errors: [] as string[],
+    };
   }
 }

@@ -13,8 +13,22 @@ export interface LinkType {
 }
 
 export const CORE_LINK_TYPES: LinkType[] = [
-  { type: "requirement", table: "requirement_node", titleColumn: "short_title", href: "/requirements", label: "Requirement", module: "core" },
-  { type: "document", table: "document", titleColumn: "title", href: "/documents", label: "Document", module: "core" },
+  {
+    type: "requirement",
+    table: "requirement_node",
+    titleColumn: "short_title",
+    href: "/requirements",
+    label: "Requirement",
+    module: "core",
+  },
+  {
+    type: "document",
+    table: "document",
+    titleColumn: "title",
+    href: "/documents",
+    label: "Document",
+    module: "core",
+  },
   { type: "task", table: "task", titleColumn: "title", href: "/tasks", label: "Task", module: "core" },
 ];
 
@@ -22,7 +36,11 @@ export function linkTypes(ctx: OpContext): LinkType[] {
   const out = [...CORE_LINK_TYPES];
   for (const m of ctx.kernel.enabledModules())
     for (const t of m.linkTypes ?? [])
-      out.push({ ...t, label: t.type.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()), module: m.id });
+      out.push({
+        ...t,
+        label: t.type.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()),
+        module: m.id,
+      });
   return out;
 }
 
@@ -43,10 +61,18 @@ export async function resolveLinks(ctx: OpContext, type: string, id: string): Pr
 }
 
 const CHUNK = 500;
-async function listIn(ctx: OpContext, table: string, where: Record<string, unknown>, column: string, values: string[]) {
+async function listIn(
+  ctx: OpContext,
+  table: string,
+  where: Record<string, unknown>,
+  column: string,
+  values: string[],
+) {
   const out = [];
   for (let i = 0; i < values.length; i += CHUNK)
-    out.push(...(await ctx.store.table(table).list({ ...where, [column]: { in: values.slice(i, i + CHUNK) } })));
+    out.push(
+      ...(await ctx.store.table(table).list({ ...where, [column]: { in: values.slice(i, i + CHUNK) } })),
+    );
   return out;
 }
 
@@ -54,16 +80,21 @@ async function listIn(ctx: OpContext, table: string, where: Record<string, unkno
  * Resolves the links of many records of one type with a fixed number of queries per linked type
  * (instead of several per record), so large Statements of Applicability stay fast on networked databases.
  */
-export async function resolveLinksBatch(ctx: OpContext, type: string, ids: string[]): Promise<Map<string, ResolvedLink[]>> {
+export async function resolveLinksBatch(
+  ctx: OpContext,
+  type: string,
+  ids: string[],
+): Promise<Map<string, ResolvedLink[]>> {
   const unique = [...new Set(ids)];
   const result = new Map<string, ResolvedLink[]>(unique.map((id) => [id, []]));
   if (!unique.length) return result;
   const out = await listIn(ctx, "link", { from_type: type }, "from_id", unique);
   const inc = await listIn(ctx, "link", { to_type: type }, "to_id", unique);
   const types = new Map(linkTypes(ctx).map((t) => [t.type, t]));
-  const entries = [...out.map((l) => ({ l, dir: "out" as const })), ...inc.map((l) => ({ l, dir: "in" as const }))].sort((a, b) =>
-    a.dir === b.dir ? 0 : a.dir === "out" ? -1 : 1,
-  );
+  const entries = [
+    ...out.map((l) => ({ l, dir: "out" as const })),
+    ...inc.map((l) => ({ l, dir: "in" as const })),
+  ].sort((a, b) => (a.dir === b.dir ? 0 : a.dir === "out" ? -1 : 1));
   const wanted = new Map<string, Set<string>>();
   for (const { l, dir } of entries) {
     const otherType = String(dir === "out" ? l.to_type : l.from_type);
@@ -73,7 +104,8 @@ export async function resolveLinksBatch(ctx: OpContext, type: string, ids: strin
     set.add(String(dir === "out" ? l.to_id : l.from_id));
   }
   const rows = new Map<string, Map<string, Record<string, unknown>>>();
-  for (const [t, set] of wanted) rows.set(t, new Map((await listIn(ctx, types.get(t)!.table, {}, "id", [...set])).map((r) => [r.id, r])));
+  for (const [t, set] of wanted)
+    rows.set(t, new Map((await listIn(ctx, types.get(t)!.table, {}, "id", [...set])).map((r) => [r.id, r])));
   for (const { l, dir } of entries) {
     const selfId = String(dir === "out" ? l.from_id : l.to_id);
     const otherType = String(dir === "out" ? l.to_type : l.from_type);
@@ -86,7 +118,10 @@ export async function resolveLinksBatch(ctx: OpContext, type: string, ids: strin
       type: otherType,
       typeLabel: t.label,
       id: otherId,
-      title: otherType === "requirement" ? `${String(row.ref_id)} ${String(row[t.titleColumn])}` : String(row[t.titleColumn] ?? otherId),
+      title:
+        otherType === "requirement"
+          ? `${String(row.ref_id)} ${String(row[t.titleColumn])}`
+          : String(row[t.titleColumn] ?? otherId),
       href: `${t.href}/${otherId}`,
       relation: String(l.relation),
       direction: dir,
@@ -126,7 +161,10 @@ export const linkOps = [
       return rows
         .map((r) => ({
           id: r.id,
-          title: type === "requirement" ? `${String(r.ref_id)} ${String(r[t.titleColumn])}` : String(r[t.titleColumn] ?? r.id),
+          title:
+            type === "requirement"
+              ? `${String(r.ref_id)} ${String(r[t.titleColumn])}`
+              : String(r[t.titleColumn] ?? r.id),
         }))
         .filter((r) => !needle || r.title.toLowerCase().includes(needle))
         .slice(0, 50);
@@ -146,14 +184,29 @@ export const linkOps = [
     }),
     async handler(ctx, i) {
       const repo = ctx.store.table("link");
-      const dup = await repo.find({ from_type: i.fromType, from_id: i.fromId, to_type: i.toType, to_id: i.toId });
+      const dup = await repo.find({
+        from_type: i.fromType,
+        from_id: i.fromId,
+        to_type: i.toType,
+        to_id: i.toId,
+      });
       if (dup) return dup;
       const row = ctx.stamp(
-        { id: newId(), from_type: i.fromType, from_id: i.fromId, to_type: i.toType, to_id: i.toId, relation: i.relation },
+        {
+          id: newId(),
+          from_type: i.fromType,
+          from_id: i.fromId,
+          to_type: i.toType,
+          to_id: i.toId,
+          relation: i.relation,
+        },
         true,
       );
       await repo.insert(row);
-      await ctx.audit("link.create", i.fromType, i.fromId, { to: `${i.toType}:${i.toId}`, relation: i.relation });
+      await ctx.audit("link.create", i.fromType, i.fromId, {
+        to: `${i.toType}:${i.toId}`,
+        relation: i.relation,
+      });
       return row;
     },
   }),
@@ -168,7 +221,9 @@ export const linkOps = [
       const l = await repo.get(id);
       if (!l) return { ok: true };
       await repo.delete(id);
-      await ctx.audit("link.delete", String(l.from_type), String(l.from_id), { to: `${String(l.to_type)}:${String(l.to_id)}` });
+      await ctx.audit("link.delete", String(l.from_type), String(l.from_id), {
+        to: `${String(l.to_type)}:${String(l.to_id)}`,
+      });
       return { ok: true };
     },
   }),

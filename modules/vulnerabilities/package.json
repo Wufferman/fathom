@@ -21,6 +21,12 @@
     "wouter": "^3.7.0",
     "zod": "^4.1.0"
   },
-  "peerDependencies": { "react": "^19.0.0" },
-  "devDependencies": { "@types/react": "^19.0.0", "react": "^19.0.0", "vitest": "^4.0.0" }
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "vitest": "^4.0.0"
+  }
 }

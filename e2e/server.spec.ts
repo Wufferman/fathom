@@ -22,7 +22,9 @@ async function signOut(page: Page) {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 }
 
-test("M2 acceptance (server mode): sign in, create a record, it persists; wrong password is refused", async ({ page }) => {
+test("M2 acceptance (server mode): sign in, create a record, it persists; wrong password is refused", async ({
+  page,
+}) => {
   await page.goto("./");
   await page.getByLabel("Email").fill("lars@demo.example");
   await page.getByLabel("Password").fill("not-the-password");
@@ -84,7 +86,9 @@ test("two-step verification: enrol in the profile, then sign in with a code", as
 });
 
 test("single sign-on provisions a user from the identity provider", async ({ page, request }) => {
-  await request.post(`${IDP}/_next`, { data: { sub: "e2e-1", email: "nina@demo.example", email_verified: true, name: "Nina Sso" } });
+  await request.post(`${IDP}/_next`, {
+    data: { sub: "e2e-1", email: "nina@demo.example", email_verified: true, name: "Nina Sso" },
+  });
   await page.goto("./");
   await page.getByRole("link", { name: "Sign in with Demo SSO" }).click();
   await expect(page.getByRole("heading", { name: /Hello Nina/ })).toBeVisible();
@@ -92,17 +96,37 @@ test("single sign-on provisions a user from the identity provider", async ({ pag
   await expect(page.getByText("You sign in with single sign-on.")).toBeVisible();
   await signOut(page);
 
-  await request.post(`${IDP}/_next`, { data: { sub: "e2e-2", email: "nope@demo.example", email_verified: false, name: "Nope" } });
+  await request.post(`${IDP}/_next`, {
+    data: { sub: "e2e-2", email: "nope@demo.example", email_verified: false, name: "Nope" },
+  });
   await page.getByRole("link", { name: "Sign in with Demo SSO" }).click();
   await expect(page.getByRole("alert")).toContainText("did not confirm your email address");
 });
 
-test("no Content-Security-Policy violations or console errors across pages and document previews", async ({ page }) => {
+test("no Content-Security-Policy violations or console errors across pages and document previews", async ({
+  page,
+}) => {
   await signIn(page, "mette@demo.example"); // (the signed-out page's session probe answers 401 by design)
   const problems: string[] = [];
-  page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+  page.on("console", (m) => {
+    if (m.type() === "error") problems.push(m.text());
+  });
   page.on("pageerror", (e) => problems.push(e.message));
-  for (const path of ["./", "./requirements", "./soa", "./risks", "./assets", "./documents", "./tasks", "./reports", "./vulnerabilities", "./admin/modules", "./admin/users", "./admin/audit", "./profile"]) {
+  for (const path of [
+    "./",
+    "./requirements",
+    "./soa",
+    "./risks",
+    "./assets",
+    "./documents",
+    "./tasks",
+    "./reports",
+    "./vulnerabilities",
+    "./admin/modules",
+    "./admin/users",
+    "./admin/audit",
+    "./profile",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("main")).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -111,7 +135,10 @@ test("no Content-Security-Policy violations or console errors across pages and d
   await page.getByRole("link", { name: "Quality Manual (QMS)" }).click();
   await expect(page.locator("canvas").first()).toBeVisible();
   await page.goto("./documents");
-  await page.getByRole("link", { name: /Document Control/ }).first().click();
+  await page
+    .getByRole("link", { name: /Document Control/ })
+    .first()
+    .click();
   await expect(page.locator("iframe[sandbox='']")).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(problems).toEqual([]);

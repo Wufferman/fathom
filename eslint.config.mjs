@@ -4,7 +4,18 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/dist-server/**", "**/node_modules/**", "**/.turbo/**", "test-results/**", "playwright-report/**", "apps/web/public/**", "docs/.vitepress/cache/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/dist-server/**",
+      "**/node_modules/**",
+      "**/.turbo/**",
+      "test-results/**",
+      "playwright-report/**",
+      "apps/web/public/**",
+      "docs/.vitepress/cache/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -15,13 +26,18 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "warn",
       // Pragmatic defaults for a data-driven app: `any` appears at API boundaries
       "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" },
+      ],
       "@typescript-eslint/no-non-null-assertion": "off",
       "no-empty": ["error", { allowEmptyCatch: true }],
     },
   },
   {
     files: ["**/*.{js,mjs,cjs}"],
-    languageOptions: { globals: { process: "readonly", console: "readonly", require: "readonly", module: "writable" } },
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly", require: "readonly", module: "writable" },
+    },
   },
 );

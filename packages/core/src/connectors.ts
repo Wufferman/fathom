@@ -1,5 +1,6 @@
 /** Connector contract for external document sources (QMS/DMS). Re-exported by @fathom/connector-sdk. */
-export type ConnectorCapability = "browse" | "search" | "versions" | "content" | "thumbnail" | "rendition_pdf" | "changes" | "write";
+export type ConnectorCapability =
+  "browse" | "search" | "versions" | "content" | "thumbnail" | "rendition_pdf" | "changes" | "write";
 
 export interface ExternalItemRef {
   connectorId: string;
@@ -74,7 +75,10 @@ export interface DocumentSourceConnector {
   getDocument(externalId: string): Promise<ExternalDocument>;
   listVersions?(externalId: string): Promise<ExternalVersion[]>;
   getContent(ref: ExternalItemRef): Promise<ContentResult>;
-  getThumbnail?(ref: ExternalItemRef, size: "s" | "m" | "l"): Promise<{ stream: ReadableStream<Uint8Array>; mimeType: string }>;
+  getThumbnail?(
+    ref: ExternalItemRef,
+    size: "s" | "m" | "l",
+  ): Promise<{ stream: ReadableStream<Uint8Array>; mimeType: string }>;
   getRenditionPdf?(ref: ExternalItemRef): Promise<ContentResult>;
   getChanges?(sinceCursor?: string): Promise<{ events: ChangeEvent[]; nextCursor: string }>;
 }

@@ -7,9 +7,17 @@ import { extname } from "node:path";
 // White-labelling at build time (used by the in-browser build; the server reads BRAND_* at run time):
 // VITE_BRAND_NAME, VITE_BRAND_TAGLINE, VITE_BRAND_ACCENT (#rrggbb), VITE_BRAND_LOGO_FILE (png/svg/jpg/webp).
 process.env.VITE_BRAND_NAME ||= "Fathom";
-const LOGO_TYPES: Record<string, string> = { ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+const LOGO_TYPES: Record<string, string> = {
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
 const logoFile = process.env.VITE_BRAND_LOGO_FILE;
-const logo = logoFile ? `data:${LOGO_TYPES[extname(logoFile).toLowerCase()] ?? "image/png"};base64,${readFileSync(logoFile).toString("base64")}` : "";
+const logo = logoFile
+  ? `data:${LOGO_TYPES[extname(logoFile).toLowerCase()] ?? "image/png"};base64,${readFileSync(logoFile).toString("base64")}`
+  : "";
 
 // VITE_RUNTIME=local builds the zero-install demo (all data in IndexedDB); VITE_BASE sets the GitHub Pages sub-path.
 export default defineConfig({

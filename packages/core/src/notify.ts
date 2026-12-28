@@ -27,5 +27,9 @@ export interface Notifier {
  * absence. `type` is the module's own short name for the event, such as "cve.matched".
  */
 export interface EventSink {
-  emit(type: string, data: Record<string, unknown>, options?: { subject?: string; id?: string }): Promise<void>;
+  emit(
+    type: string,
+    data: Record<string, unknown>,
+    options?: { subject?: string; id?: string },
+  ): Promise<void>;
 }

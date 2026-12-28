@@ -10,7 +10,14 @@ export const trainingEntity: EntityDef = {
   route: "/training",
   fields: [
     { name: "title", type: "text", label: "Course / session", required: true, list: true },
-    { name: "training_type", type: "enum", label: "Type", options: ["awareness", "role_based", "onboarding", "phishing_simulation", "external"], list: true, default: "awareness" },
+    {
+      name: "training_type",
+      type: "enum",
+      label: "Type",
+      options: ["awareness", "role_based", "onboarding", "phishing_simulation", "external"],
+      list: true,
+      default: "awareness",
+    },
     { name: "held_at", type: "date", label: "Date", list: true },
     { name: "mandatory", type: "bool", label: "Mandatory", list: true },
     { name: "description", type: "longtext", label: "Content" },
@@ -30,7 +37,14 @@ export const trainingRecordEntity: EntityDef = {
     { name: "user_id", type: "user", label: "User account" },
     { name: "training_id", type: "ref", ref: "training", label: "Training", required: true, list: true },
     { name: "completed_at", type: "date", label: "Completed", list: true },
-    { name: "result", type: "enum", label: "Result", options: ["completed", "passed", "failed", "absent"], list: true, default: "completed" },
+    {
+      name: "result",
+      type: "enum",
+      label: "Result",
+      options: ["completed", "passed", "failed", "absent"],
+      list: true,
+      default: "completed",
+    },
   ],
 };
 
@@ -43,7 +57,14 @@ export const trainingModule = defineEntityModule({
   area: "training",
   entities: [trainingEntity, trainingRecordEntity],
   async metrics(ctx) {
-    return [{ key: "training.records", label: "Training records", value: await ctx.store.table("training_record").count(), href: "/training/records" }];
+    return [
+      {
+        key: "training.records",
+        label: "Training records",
+        value: await ctx.store.table("training_record").count(),
+        href: "/training/records",
+      },
+    ];
   },
 });
 export default trainingModule;

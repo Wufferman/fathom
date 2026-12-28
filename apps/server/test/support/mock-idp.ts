@@ -9,9 +9,17 @@ import Fastify from "fastify";
 import formbody from "@fastify/formbody";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
-export interface IdpUser { sub: string; email: string; email_verified: boolean; name: string; groups?: string[] }
+export interface IdpUser {
+  sub: string;
+  email: string;
+  email_verified: boolean;
+  name: string;
+  groups?: string[];
+}
 
-export async function startMockIdp(opts: { port?: number; clientId?: string; clientSecret?: string; host?: string } = {}) {
+export async function startMockIdp(
+  opts: { port?: number; clientId?: string; clientSecret?: string; host?: string } = {},
+) {
   const clientId = opts.clientId ?? "fathom";
   const clientSecret = opts.clientSecret ?? "s3cret";
   const { publicKey, privateKey } = await generateKeyPair("RS256");
@@ -19,7 +27,15 @@ export async function startMockIdp(opts: { port?: number; clientId?: string; cli
   const idp = Fastify();
   await idp.register(formbody);
   const codes = new Map<string, { nonce: string; challenge: string; redirect: string; user: IdpUser }>();
-  const state = { next: { sub: "u-default", email: "sso.user@demo.example", email_verified: true, name: "SSO User" } as IdpUser, nonceOverride: null as string | null };
+  const state = {
+    next: {
+      sub: "u-default",
+      email: "sso.user@demo.example",
+      email_verified: true,
+      name: "SSO User",
+    } as IdpUser,
+    nonceOverride: null as string | null,
+  };
   let base = "";
   idp.get("/.well-known/openid-configuration", async () => ({
     issuer: base,
@@ -41,20 +57,39 @@ export async function startMockIdp(opts: { port?: number; clientId?: string; cli
     const q = req.query as Record<string, string>;
     if (q.client_id !== clientId) return reply.code(400).send("unknown client");
     const code = randomUUID();
-    codes.set(code, { nonce: q.nonce!, challenge: q.code_challenge!, redirect: q.redirect_uri!, user: state.next });
+    codes.set(code, {
+      nonce: q.nonce!,
+      challenge: q.code_challenge!,
+      redirect: q.redirect_uri!,
+      user: state.next,
+    });
     return reply.redirect(`${q.redirect_uri}?code=${code}&state=${encodeURIComponent(q.state!)}`, 302);
   });
   idp.post("/token", async (req, reply) => {
     const b = req.body as Record<string, string>;
-    const basic = Buffer.from(String(req.headers.authorization ?? "").replace(/^Basic /, ""), "base64").toString();
-    const authed = basic === `${clientId}:${clientSecret}` || (b.client_id === clientId && b.client_secret === clientSecret);
+    const basic = Buffer.from(
+      String(req.headers.authorization ?? "").replace(/^Basic /, ""),
+      "base64",
+    ).toString();
+    const authed =
+      basic === `${clientId}:${clientSecret}` ||
+      (b.client_id === clientId && b.client_secret === clientSecret);
     if (!authed) return reply.code(401).send({ error: "invalid_client" });
     const c = codes.get(b.code!);
     codes.delete(b.code!);
-    const challenge = createHash("sha256").update(b.code_verifier ?? "").digest("base64url");
-    if (!c || c.challenge !== challenge || c.redirect !== b.redirect_uri) return reply.code(400).send({ error: "invalid_grant" });
+    const challenge = createHash("sha256")
+      .update(b.code_verifier ?? "")
+      .digest("base64url");
+    if (!c || c.challenge !== challenge || c.redirect !== b.redirect_uri)
+      return reply.code(400).send({ error: "invalid_grant" });
     const now = Math.floor(Date.now() / 1000);
-    const idToken = await new SignJWT({ nonce: state.nonceOverride ?? c.nonce, email: c.user.email, email_verified: c.user.email_verified, name: c.user.name, groups: c.user.groups })
+    const idToken = await new SignJWT({
+      nonce: state.nonceOverride ?? c.nonce,
+      email: c.user.email,
+      email_verified: c.user.email_verified,
+      name: c.user.name,
+      groups: c.user.groups,
+    })
       .setProtectedHeader({ alg: "RS256", kid: "k1" })
       .setIssuer(base)
       .setAudience(clientId)

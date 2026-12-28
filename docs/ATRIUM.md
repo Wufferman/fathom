@@ -31,15 +31,15 @@ session cookie works inside Atrium's frame.
 
 ## What it does
 
-| | |
-| --- | --- |
-| Pages | Overview, Risks, Vulnerabilities, Documents and Tasks appear in Atrium's navigation. Only Atrium's origin may frame Fathom (`frame-ancestors`); `X-Frame-Options` is then left out, as it cannot name another origin. |
-| Sign-in | With no `OIDC_ISSUER` of its own, Fathom signs people in through Atrium. Atrium sends each person's Fathom roles; accounts are created on first sign-in (`OIDC_AUTO_PROVISION=false` turns that off). Password sign-in stays available for administrators. |
-| Inventory | Without `ARCHLENS_URL`, the CVE watch takes its components from every system that provides `inventory.sbom@1` in Atrium, such as archlens. |
-| Incidents | Provides `incident.create@1` at `/api/atrium/incidents`: an uptime monitor such as Watchkeeper records an outage in the incident log (category availability, with the affected services, a timeline and a link back). Sending the same source again updates that incident: the timeline, the resolution and the postmortem (as lessons learned, if none were written). Nothing a person changed is undone. Needs the Incidents module; Fathom answers 409 while it is off. |
-| Notifications | Notifications about vulnerabilities also go to Atrium (`notify@1`), which delivers them to its notification centre and channels. `NOTIFY_*` and `SMTP_URL` keep working alongside. |
-| Events | Each new, newly exploited or reopened vulnerability is sent as `fathom.cve.matched@1`, for Atrium's automations and other systems. When archlens reports a changed landscape (`archlens.landscape.changed@1`), Fathom refreshes and checks the inventory within five minutes. |
-| MCP | `/mcp` offers Fathom's read operations as tools to AI clients through Atrium's MCP gateway. Tools run as the person asking, through their Fathom account (matched by e-mail) and with the roles Atrium gives them, and never change anything. |
+|               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages         | Overview, Risks, Vulnerabilities, Documents and Tasks appear in Atrium's navigation. Only Atrium's origin may frame Fathom (`frame-ancestors`); `X-Frame-Options` is then left out, as it cannot name another origin.                                                                                                                                                                                                                                                      |
+| Sign-in       | With no `OIDC_ISSUER` of its own, Fathom signs people in through Atrium. Atrium sends each person's Fathom roles; accounts are created on first sign-in (`OIDC_AUTO_PROVISION=false` turns that off). Password sign-in stays available for administrators.                                                                                                                                                                                                                 |
+| Inventory     | Without `ARCHLENS_URL`, the CVE watch takes its components from every system that provides `inventory.sbom@1` in Atrium, such as archlens.                                                                                                                                                                                                                                                                                                                                 |
+| Incidents     | Provides `incident.create@1` at `/api/atrium/incidents`: an uptime monitor such as Watchkeeper records an outage in the incident log (category availability, with the affected services, a timeline and a link back). Sending the same source again updates that incident: the timeline, the resolution and the postmortem (as lessons learned, if none were written). Nothing a person changed is undone. Needs the Incidents module; Fathom answers 409 while it is off. |
+| Notifications | Notifications about vulnerabilities also go to Atrium (`notify@1`), which delivers them to its notification centre and channels. `NOTIFY_*` and `SMTP_URL` keep working alongside.                                                                                                                                                                                                                                                                                         |
+| Events        | Each new, newly exploited or reopened vulnerability is sent as `fathom.cve.matched@1`, for Atrium's automations and other systems. When archlens reports a changed landscape (`archlens.landscape.changed@1`), Fathom refreshes and checks the inventory within five minutes.                                                                                                                                                                                              |
+| MCP           | `/mcp` offers Fathom's read operations as tools to AI clients through Atrium's MCP gateway. Tools run as the person asking, through their Fathom account (matched by e-mail) and with the roles Atrium gives them, and never change anything.                                                                                                                                                                                                                              |
 
 Atrium uses Fathom's own role ids (`admin`, `isms_manager`, `contributor`, `auditor`, `viewer`).
 
@@ -50,12 +50,12 @@ set. See Atrium's
 
 ## Settings
 
-| Variable | Meaning |
-| --- | --- |
-| `ATRIUM_URL` | Atrium's URL. Turns the integration on. https, or http for `localhost` and `*.localhost`. |
+| Variable               | Meaning                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `ATRIUM_URL`           | Atrium's URL. Turns the integration on. https, or http for `localhost` and `*.localhost`.                                  |
 | `ATRIUM_CONNECT_TOKEN` | The connect token from Atrium. Without it, Fathom does not register itself and does not answer Atrium's connect challenge. |
-| `ATRIUM_CLIENT_SECRET` | Optional: a client secret created in Atrium. Without it, Fathom uses the one that follows from its connect token. |
-| `PUBLIC_URL` | Required with `ATRIUM_URL`. |
+| `ATRIUM_CLIENT_SECRET` | Optional: a client secret created in Atrium. Without it, Fathom uses the one that follows from its connect token.          |
+| `PUBLIC_URL`           | Required with `ATRIUM_URL`.                                                                                                |
 
 ## Checking it
 

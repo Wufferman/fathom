@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { addMonths, AppError, defineEntityModule, defineOp, newId, notFound, nowIso, overdueActions, type EntityDef } from "@fathom/core";
+import {
+  addMonths,
+  AppError,
+  defineEntityModule,
+  defineOp,
+  newId,
+  notFound,
+  nowIso,
+  overdueActions,
+  type EntityDef,
+} from "@fathom/core";
 
 export const policyEntity: EntityDef = {
   type: "policy",
@@ -13,9 +23,29 @@ export const policyEntity: EntityDef = {
     { name: "title", type: "text", label: "Title", required: true, list: true },
     { name: "version_label", type: "text", label: "Version", list: true, default: "1.0" },
     { name: "owner_id", type: "user", label: "Owner", list: true },
-    { name: "status", type: "enum", label: "Status", options: ["draft", "in_review", "approved", "retired"], list: true, default: "draft" },
-    { name: "requires_acknowledgement", type: "bool", label: "Staff must acknowledge", minExperience: "standard" },
-    { name: "review_cycle_months", type: "number", label: "Review cycle (months)", min: 1, max: 60, minExperience: "standard", default: 12 },
+    {
+      name: "status",
+      type: "enum",
+      label: "Status",
+      options: ["draft", "in_review", "approved", "retired"],
+      list: true,
+      default: "draft",
+    },
+    {
+      name: "requires_acknowledgement",
+      type: "bool",
+      label: "Staff must acknowledge",
+      minExperience: "standard",
+    },
+    {
+      name: "review_cycle_months",
+      type: "number",
+      label: "Review cycle (months)",
+      min: 1,
+      max: 60,
+      minExperience: "standard",
+      default: 12,
+    },
     { name: "next_review_at", type: "date", label: "Next review", list: true },
     { name: "summary", type: "longtext", label: "Summary" },
     { name: "body", type: "longtext", label: "Policy text (Markdown)", minExperience: "standard" },
@@ -64,7 +94,12 @@ export const policiesModule = defineEntityModule({
         const p = await repo.get(id);
         if (!p) throw notFound("Policy");
         const cycle = Number(p.review_cycle_months ?? 12);
-        const patch = { status: "approved", approved_by: ctx.actor!.userId, approved_at: nowIso(), next_review_at: addMonths(nowIso(), cycle) };
+        const patch = {
+          status: "approved",
+          approved_by: ctx.actor!.userId,
+          approved_at: nowIso(),
+          next_review_at: addMonths(nowIso(), cycle),
+        };
         await repo.update(id, ctx.stamp(patch));
         await ctx.audit("policy.approve", "policy", id, { version: p.version_label });
         return { ...p, ...patch };
@@ -79,11 +114,25 @@ export const policiesModule = defineEntityModule({
       async handler(ctx, { id }) {
         const p = await ctx.store.table("policy").get(id);
         if (!p) throw notFound("Policy");
-        if (p.status !== "approved") throw new AppError("not_approved", "Only approved policies can be acknowledged", 400);
+        if (p.status !== "approved")
+          throw new AppError("not_approved", "Only approved policies can be acknowledged", 400);
         const repo = ctx.store.table("policy_ack");
-        const existing = await repo.find({ policy_id: id, user_id: ctx.actor!.userId, version_label: p.version_label });
+        const existing = await repo.find({
+          policy_id: id,
+          user_id: ctx.actor!.userId,
+          version_label: p.version_label,
+        });
         if (existing) return existing;
-        const row = ctx.stamp({ id: newId(), policy_id: id, user_id: ctx.actor!.userId, version_label: p.version_label, acknowledged_at: nowIso() }, true);
+        const row = ctx.stamp(
+          {
+            id: newId(),
+            policy_id: id,
+            user_id: ctx.actor!.userId,
+            version_label: p.version_label,
+            acknowledged_at: nowIso(),
+          },
+          true,
+        );
         await repo.insert(row);
         await ctx.audit("policy.acknowledge", "policy", id, { version: p.version_label });
         return row;
@@ -91,10 +140,25 @@ export const policiesModule = defineEntityModule({
     }),
   ],
   async nextActions(ctx) {
-    const out = await overdueActions(ctx, policyEntity, "next_review_at", "policies", { label: "Review policy", priority: 64, openWhere: (r) => r.status !== "retired" });
-    for (const p of await ctx.store.table("policy").list({ status: "approved", requires_acknowledgement: true })) {
-      const ack = await ctx.store.table("policy_ack").find({ policy_id: p.id, user_id: ctx.actor!.userId, version_label: p.version_label });
-      if (!ack) out.push({ id: `policy:${p.id}:ack`, title: `Read and acknowledge “${String(p.title)}”`, priority: 52, href: `/policies/${p.id}`, module: "policies" });
+    const out = await overdueActions(ctx, policyEntity, "next_review_at", "policies", {
+      label: "Review policy",
+      priority: 64,
+      openWhere: (r) => r.status !== "retired",
+    });
+    for (const p of await ctx.store
+      .table("policy")
+      .list({ status: "approved", requires_acknowledgement: true })) {
+      const ack = await ctx.store
+        .table("policy_ack")
+        .find({ policy_id: p.id, user_id: ctx.actor!.userId, version_label: p.version_label });
+      if (!ack)
+        out.push({
+          id: `policy:${p.id}:ack`,
+          title: `Read and acknowledge “${String(p.title)}”`,
+          priority: 52,
+          href: `/policies/${p.id}`,
+          module: "policies",
+        });
     }
     return out;
   },

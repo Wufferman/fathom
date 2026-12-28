@@ -38,9 +38,18 @@ export const frameworkPackSchema = z.object({
   description: z.string().optional(),
   nodes: z.array(packNodeSchema),
   checklist: z
-    .array(z.object({ key: z.string(), clause: z.string(), title: z.string(), suggestedDocType: z.string().optional() }))
+    .array(
+      z.object({
+        key: z.string(),
+        clause: z.string(),
+        title: z.string(),
+        suggestedDocType: z.string().optional(),
+      }),
+    )
     .optional(),
-  translations: z.record(z.string(), z.object({ name: z.string().optional(), titles: z.record(z.string(), z.string()) })).optional(),
+  translations: z
+    .record(z.string(), z.object({ name: z.string().optional(), titles: z.record(z.string(), z.string()) }))
+    .optional(),
 });
 export type FrameworkPack = z.infer<typeof frameworkPackSchema>;
 
@@ -90,6 +99,7 @@ export function lintPack(pack: FrameworkPack, maxWords = 8): string[] {
   }
   for (const [lang, t] of Object.entries(pack.translations ?? {}))
     for (const [ref, title] of Object.entries(t.titles))
-      if (title.trim().split(/\s+/).length > maxWords) problems.push(`${pack.urn} [${lang}] ${ref}: translated title too long`);
+      if (title.trim().split(/\s+/).length > maxWords)
+        problems.push(`${pack.urn} [${lang}] ${ref}: translated title too long`);
   return problems;
 }

@@ -2,14 +2,45 @@ import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { parse as parseYaml } from "yaml";
-import { Badge, Button, Card, ErrorBox, PageHeader, Progress, Select, Spinner, Table, useApi, useCan, useMutateOp, useOp } from "@fathom/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorBox,
+  PageHeader,
+  Progress,
+  Select,
+  Spinner,
+  Table,
+  useApi,
+  useCan,
+  useMutateOp,
+  useOp,
+} from "@fathom/ui";
 import { parseCsv } from "@fathom/preview";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFrameworks } from "./Requirements";
 
 interface Available {
-  frameworks: { urn: string; name: string; version: string; packVersion: string; description?: string; copyright?: string | null; contentPolicy?: string; imported: boolean; importedVersion: string | null }[];
-  mappings: { urn: string; name: string; source: string; target: string; entries: number; imported: boolean }[];
+  frameworks: {
+    urn: string;
+    name: string;
+    version: string;
+    packVersion: string;
+    description?: string;
+    copyright?: string | null;
+    contentPolicy?: string;
+    imported: boolean;
+    importedVersion: string | null;
+  }[];
+  mappings: {
+    urn: string;
+    name: string;
+    source: string;
+    target: string;
+    entries: number;
+    imported: boolean;
+  }[];
 }
 
 /** Parse an uploaded framework/mapping pack: JSON, YAML or CSV (ref_id,parent_ref,title,kind,tags). */
@@ -27,13 +58,35 @@ export function parsePackFile(name: string, text: string): unknown {
     const roots: N[] = [];
     for (const r of rows) {
       if (!r[ri!]) continue;
-      const n: N = { refId: r[ri!]!.trim(), title: r[ti!]!.trim(), kind: (ki! >= 0 && r[ki!]?.trim()) || "control", tags: gi! >= 0 && r[gi!] ? r[gi!]!.split(/[;|]/).map((s) => s.trim()).filter(Boolean) : undefined, children: [] };
+      const n: N = {
+        refId: r[ri!]!.trim(),
+        title: r[ti!]!.trim(),
+        kind: (ki! >= 0 && r[ki!]?.trim()) || "control",
+        tags:
+          gi! >= 0 && r[gi!]
+            ? r[gi!]!.split(/[;|]/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : undefined,
+        children: [],
+      };
       nodes.set(n.refId, n);
       const parent = pi! >= 0 && r[pi!] ? nodes.get(r[pi!]!.trim()) : undefined;
       (parent ? parent.children : roots).push(n);
     }
     const slug = base.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    return { type: "framework", urn: `urn:custom:${slug}`, refId: slug, name: base, version: "1", packVersion: "1", copyright: "Organisation-provided content", license: "proprietary", contentPolicy: "full-text", nodes: roots };
+    return {
+      type: "framework",
+      urn: `urn:custom:${slug}`,
+      refId: slug,
+      name: base,
+      version: "1",
+      packVersion: "1",
+      copyright: "Organisation-provided content",
+      license: "proprietary",
+      contentPolicy: "full-text",
+      nodes: roots,
+    };
   }
   throw new Error("Unsupported file type (use .json, .yaml or .csv)");
 }
@@ -50,7 +103,9 @@ async function readUserTextRows(file: File): Promise<{ refId: string; text: stri
   } else table = parseCsv(await file.text(), 100_000);
   const first = table[0]?.[0]?.toLowerCase().replace(/[^a-z]/g, "");
   if (first === "refid" || first === "ref" || first === "id") table = table.slice(1);
-  return table.filter((r) => r[0]?.trim() && r[1] !== undefined).map((r) => ({ refId: r[0]!.trim(), text: r[1]! }));
+  return table
+    .filter((r) => r[0]?.trim() && r[1] !== undefined)
+    .map((r) => ({ refId: r[0]!.trim(), text: r[1]! }));
 }
 
 export function Frameworks() {
@@ -71,21 +126,30 @@ export function Frameworks() {
   if (!fws.data || !avail.data) return <Spinner />;
 
   const uploadPack = async (f: File) => {
-    setErr(null); setMsg(null);
+    setErr(null);
+    setMsg(null);
     try {
       const pack = parsePackFile(f.name, await f.text());
       await api.call("frameworks.import", { pack });
       setMsg(t("frameworks.importedOk", { name: f.name }));
-    } catch (e) { setErr(e); }
+    } catch (e) {
+      setErr(e);
+    }
     await qc.invalidateQueries();
   };
   const uploadText = async (f: File) => {
-    setErr(null); setMsg(null);
+    setErr(null);
+    setMsg(null);
     try {
       const rows = await readUserTextRows(f);
-      const r = await api.call<{ updated: number; unknown: string[] }>("requirements.importUserText", { frameworkId: utFw || fws.data![0]!.id, rows });
+      const r = await api.call<{ updated: number; unknown: string[] }>("requirements.importUserText", {
+        frameworkId: utFw || fws.data![0]!.id,
+        rows,
+      });
       setMsg(t("frameworks.userTextOk", { updated: r.updated, unknown: r.unknown.length }));
-    } catch (e) { setErr(e); }
+    } catch (e) {
+      setErr(e);
+    }
     await qc.invalidateQueries();
   };
 
@@ -93,15 +157,46 @@ export function Frameworks() {
     <div className="space-y-4">
       <PageHeader title={t("nav.frameworks")} subtitle={t("frameworks.subtitle")} />
       <ErrorBox error={err ?? importBundled.error} />
-      {msg && <p role="status" className="rounded-md bg-accent-50 p-2 text-sm text-accent-800 dark:bg-accent-800/20 dark:text-accent-200">{msg}</p>}
+      {msg && (
+        <p
+          role="status"
+          className="rounded-md bg-accent-50 p-2 text-sm text-accent-800 dark:bg-accent-800/20 dark:text-accent-200"
+        >
+          {msg}
+        </p>
+      )}
       <Card title={t("frameworks.active")} padded={false}>
-        <Table head={[t("frameworks.name"), t("frameworks.version"), t("frameworks.progress"), t("frameworks.enabled")]}>
+        <Table
+          head={[
+            t("frameworks.name"),
+            t("frameworks.version"),
+            t("frameworks.progress"),
+            t("frameworks.enabled"),
+          ]}
+        >
           {fws.data.map((f) => (
             <tr key={f.id}>
-              <td className="px-3 py-2"><Link href={`/requirements?fw=${f.id}`} className="font-medium hover:underline">{f.name}</Link><div className="text-[11px] text-ink-faint">{(f as { copyright?: string }).copyright}</div></td>
-              <td className="px-3 py-2 text-xs">{(f as { version?: string }).version} · pack {(f as { pack_version?: string }).pack_version}</td>
-              <td className="w-48 px-3 py-2"><Progress value={f.implemented} total={f.total} /></td>
-              <td className="px-3 py-2"><input type="checkbox" aria-label={t("frameworks.enabled")} disabled={!admin} checked={f.enabled} onChange={(e) => setEnabled.mutate({ id: f.id, enabled: e.target.checked })} /></td>
+              <td className="px-3 py-2">
+                <Link href={`/requirements?fw=${f.id}`} className="font-medium hover:underline">
+                  {f.name}
+                </Link>
+                <div className="text-[11px] text-ink-faint">{(f as { copyright?: string }).copyright}</div>
+              </td>
+              <td className="px-3 py-2 text-xs">
+                {(f as { version?: string }).version} · pack {(f as { pack_version?: string }).pack_version}
+              </td>
+              <td className="w-48 px-3 py-2">
+                <Progress value={f.implemented} total={f.total} />
+              </td>
+              <td className="px-3 py-2">
+                <input
+                  type="checkbox"
+                  aria-label={t("frameworks.enabled")}
+                  disabled={!admin}
+                  checked={f.enabled}
+                  onChange={(e) => setEnabled.mutate({ id: f.id, enabled: e.target.checked })}
+                />
+              </td>
             </tr>
           ))}
         </Table>
@@ -114,10 +209,25 @@ export function Frameworks() {
               return (
                 <li key={p.urn} className="flex items-start gap-3 py-2">
                   <div className="flex-1">
-                    <div className="text-sm font-medium">{p.name} {p.contentPolicy === "structure-only" && <Badge tone="amber" title={t("frameworks.structureOnlyHelp")}>{t("frameworks.structureOnly")}</Badge>}</div>
+                    <div className="text-sm font-medium">
+                      {p.name}{" "}
+                      {p.contentPolicy === "structure-only" && (
+                        <Badge tone="amber" title={t("frameworks.structureOnlyHelp")}>
+                          {t("frameworks.structureOnly")}
+                        </Badge>
+                      )}
+                    </div>
                     {p.description && <div className="text-xs text-ink-muted">{p.description}</div>}
                   </div>
-                  {p.imported && !update ? <Badge tone="green">{t("frameworks.imported")}</Badge> : admin && <Button size="sm" onClick={() => importBundled.mutate({ urn: p.urn })}>{update ? t("frameworks.update") : t("frameworks.import")}</Button>}
+                  {p.imported && !update ? (
+                    <Badge tone="green">{t("frameworks.imported")}</Badge>
+                  ) : (
+                    admin && (
+                      <Button size="sm" onClick={() => importBundled.mutate({ urn: p.urn })}>
+                        {update ? t("frameworks.update") : t("frameworks.import")}
+                      </Button>
+                    )
+                  )}
                 </li>
               );
             })}
@@ -126,8 +236,18 @@ export function Frameworks() {
           <ul className="divide-y divide-line">
             {avail.data.mappings.map((m) => (
               <li key={m.urn} className="flex items-center gap-3 py-2 text-sm">
-                <span className="flex-1">{m.name} <span className="text-xs text-ink-faint">({m.entries})</span></span>
-                {m.imported ? <Badge tone="green">{t("frameworks.imported")}</Badge> : admin && <Button size="sm" onClick={() => importBundled.mutate({ urn: m.urn })}>{t("frameworks.import")}</Button>}
+                <span className="flex-1">
+                  {m.name} <span className="text-xs text-ink-faint">({m.entries})</span>
+                </span>
+                {m.imported ? (
+                  <Badge tone="green">{t("frameworks.imported")}</Badge>
+                ) : (
+                  admin && (
+                    <Button size="sm" onClick={() => importBundled.mutate({ urn: m.urn })}>
+                      {t("frameworks.import")}
+                    </Button>
+                  )
+                )}
               </li>
             ))}
           </ul>
@@ -136,14 +256,31 @@ export function Frameworks() {
           <div className="space-y-4">
             <Card title={t("frameworks.uploadPack")}>
               <p className="mb-2 text-sm text-ink-muted">{t("frameworks.uploadHelp")}</p>
-              <input ref={packInput} type="file" accept=".json,.yaml,.yml,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && void uploadPack(e.target.files[0])} />
+              <input
+                ref={packInput}
+                type="file"
+                accept=".json,.yaml,.yml,.csv"
+                className="hidden"
+                onChange={(e) => e.target.files?.[0] && void uploadPack(e.target.files[0])}
+              />
               <Button onClick={() => packInput.current?.click()}>{t("frameworks.chooseFile")}</Button>
             </Card>
             <Card title={t("frameworks.userText")}>
               <p className="mb-2 text-sm text-ink-muted">{t("frameworks.userTextHelp")}</p>
               <div className="flex gap-2">
-                <Select aria-label={t("frameworks.name")} value={utFw} onChange={(e) => setUtFw(e.target.value)} options={fws.data.map((f) => ({ value: f.id, label: f.name }))} />
-                <input ref={textInput} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && void uploadText(e.target.files[0])} />
+                <Select
+                  aria-label={t("frameworks.name")}
+                  value={utFw}
+                  onChange={(e) => setUtFw(e.target.value)}
+                  options={fws.data.map((f) => ({ value: f.id, label: f.name }))}
+                />
+                <input
+                  ref={textInput}
+                  type="file"
+                  accept=".csv,.xlsx"
+                  className="hidden"
+                  onChange={(e) => e.target.files?.[0] && void uploadText(e.target.files[0])}
+                />
                 <Button onClick={() => textInput.current?.click()}>{t("frameworks.chooseFile")}</Button>
               </div>
               <p className="mt-2 text-xs text-ink-faint">{t("explain.licenseNote")}</p>

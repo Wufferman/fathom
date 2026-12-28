@@ -25,7 +25,8 @@ export interface SeedDmsConfig {
   name?: string;
   /** e.g. https://nas.local/seeddms/restapi/index.php */
   baseUrl: string;
-  auth: { mode: "session"; user: string; password: string } | { mode: "apikey"; header: string; value: string };
+  auth:
+    { mode: "session"; user: string; password: string } | { mode: "apikey"; header: string; value: string };
   /** Only these folders (and their sub-folders) are visible. Default: ["1"] (SeedDMS root folder id is usually 1). */
   rootFolderIds?: string[];
   /** Deep link base for the SeedDMS UI; default derived from baseUrl. */
@@ -42,7 +43,15 @@ interface SeedResponse<T> {
 
 type SeedItem = Record<string, unknown> & { id: number | string; name: string; type?: string };
 
-const STATUS: Record<string, string> = { "2": "released", "0": "in review", "1": "awaiting approval", "-1": "rejected", "-2": "obsolete", "-3": "expired", "3": "in workflow" };
+const STATUS: Record<string, string> = {
+  "2": "released",
+  "0": "in review",
+  "1": "awaiting approval",
+  "-1": "rejected",
+  "-2": "obsolete",
+  "-3": "expired",
+  "3": "in workflow",
+};
 
 const toIso = (v: unknown): string | undefined => {
   if (v === undefined || v === null || v === "") return undefined;
@@ -80,11 +89,16 @@ export class SeedDmsConnector implements DocumentSourceConnector {
   private async login(): Promise<void> {
     if (this.c.auth.mode !== "session") return;
     const body = new URLSearchParams({ user: this.c.auth.user, pass: this.c.auth.password });
-    const res = await this.f(this.url("/login"), { method: "POST", body, headers: { "content-type": "application/x-www-form-urlencoded" } });
+    const res = await this.f(this.url("/login"), {
+      method: "POST",
+      body,
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    });
     const json = (await res.json().catch(() => null)) as SeedResponse<unknown> | null;
     const set = res.headers.get("set-cookie") ?? "";
     const m = /mydms_session=([^;]+)/.exec(set);
-    if (!res.ok || !json?.success || !m) throw new Error(`SeedDMS login failed: ${json?.message ?? res.status}`);
+    if (!res.ok || !json?.success || !m)
+      throw new Error(`SeedDMS login failed: ${json?.message ?? res.status}`);
     this.cookie = `mydms_session=${m[1]}`;
   }
 
@@ -125,7 +139,8 @@ export class SeedDmsConnector implements DocumentSourceConnector {
       createdAt: toIso(d.date),
       modifiedAt: toIso(d.version_date ?? d.date),
       owner: (d.owner as string) ?? (d.ownerid !== undefined ? String(d.ownerid) : undefined),
-      keywords: typeof d.keywords === "string" && d.keywords ? d.keywords.split(/[\s,]+/).filter(Boolean) : undefined,
+      keywords:
+        typeof d.keywords === "string" && d.keywords ? d.keywords.split(/[\s,]+/).filter(Boolean) : undefined,
       status,
       webUrl: `${this.uiBase()}/out/out.ViewDocument.php?documentid=${d.id}`,
     };
@@ -163,7 +178,14 @@ export class SeedDmsConnector implements DocumentSourceConnector {
     if (folderId === null) {
       // virtual root = allowlisted folders
       if (this.roots.length === 1) return this.listChildren(this.roots[0]!);
-      return { items: this.roots.map((r) => ({ kind: "folder" as const, externalId: r, name: `Folder ${r}`, parentId: null })) };
+      return {
+        items: this.roots.map((r) => ({
+          kind: "folder" as const,
+          externalId: r,
+          name: `Folder ${r}`,
+          parentId: null,
+        })),
+      };
     }
     await this.assertFolderAllowed(folderId);
     const items = await this.get<SeedItem[]>(`/folder/${folderId}/children`);
@@ -214,8 +236,17 @@ export class SeedDmsConnector implements DocumentSourceConnector {
         : `/document/${encodeURIComponent(ref.externalId)}/version/${encodeURIComponent(ref.versionId)}`;
     const res = await this.raw(path);
     const cd = res.headers.get("content-disposition") ?? "";
-    const fileName = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(cd)?.[1] ?? /filename="?([^";]+)"?/.exec(cd)?.[1] ?? `document-${ref.externalId}`);
-    return { stream: res.body!, mimeType: res.headers.get("content-type") ?? "application/octet-stream", fileName, sizeBytes: Number(res.headers.get("content-length")) || undefined };
+    const fileName = decodeURIComponent(
+      /filename\*=UTF-8''([^;]+)/.exec(cd)?.[1] ??
+        /filename="?([^";]+)"?/.exec(cd)?.[1] ??
+        `document-${ref.externalId}`,
+    );
+    return {
+      stream: res.body!,
+      mimeType: res.headers.get("content-type") ?? "application/octet-stream",
+      fileName,
+      sizeBytes: Number(res.headers.get("content-length")) || undefined,
+    };
   }
 
   /** Walk allowlisted folders and return id → "version|date" for every document. */
@@ -246,7 +277,8 @@ export class SeedDmsConnector implements DocumentSourceConnector {
     if (prev) {
       for (const [id, sig] of now) {
         const old = prev.get(id);
-        if (old === undefined) events.push({ type: "created", externalId: id, versionId: sig.split("|")[0], at });
+        if (old === undefined)
+          events.push({ type: "created", externalId: id, versionId: sig.split("|")[0], at });
         else if (old !== sig) {
           const [ov] = old.split("|");
           const [nv] = sig.split("|");
@@ -254,7 +286,9 @@ export class SeedDmsConnector implements DocumentSourceConnector {
         }
       }
       for (const id of prev.keys()) if (!now.has(id)) events.push({ type: "deleted", externalId: id, at });
-    } else for (const [id, sig] of now) events.push({ type: "created", externalId: id, versionId: sig.split("|")[0], at });
+    } else
+      for (const [id, sig] of now)
+        events.push({ type: "created", externalId: id, versionId: sig.split("|")[0], at });
     this.snapshot = now;
     return { events, nextCursor: encodeSnapshot(now) };
   }

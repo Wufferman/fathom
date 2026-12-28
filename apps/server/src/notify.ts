@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import type { Transporter } from "nodemailer";
 import type { Notification, Notifier } from "@fathom/core";
 
 export type WebhookFormat = "slack" | "teams" | "generic";
@@ -31,12 +31,22 @@ const absolute = (href: string | undefined, publicUrl: string | null) => {
 const ICON = { info: "ℹ️", warning: "⚠️", critical: "🚨" } as const;
 
 /** The JSON body for a chat webhook. Exported for tests. */
-export function webhookBody(n: Notification, format: WebhookFormat, productName: string, publicUrl: string | null): unknown {
+export function webhookBody(
+  n: Notification,
+  format: WebhookFormat,
+  productName: string,
+  publicUrl: string | null,
+): unknown {
   const link = absolute(n.href, publicUrl);
   const lines = n.lines.slice(0, MAX_LINES);
   const more = n.lines.length - lines.length;
   if (format === "slack") {
-    const text = [`${ICON[n.severity]} *${n.title}*`, ...lines.map((l) => `• ${l}`), ...(more > 0 ? [`… and ${more} more`] : []), ...(link ? [`<${link}|Open in ${productName}>`] : [])].join("\n");
+    const text = [
+      `${ICON[n.severity]} *${n.title}*`,
+      ...lines.map((l) => `• ${l}`),
+      ...(more > 0 ? [`… and ${more} more`] : []),
+      ...(link ? [`<${link}|Open in ${productName}>`] : []),
+    ].join("\n");
     return { text, content: text }; // Slack/Mattermost read `text`, Discord `content`
   }
   if (format === "teams")
@@ -51,7 +61,13 @@ export function webhookBody(n: Notification, format: WebhookFormat, productName:
             type: "AdaptiveCard",
             version: "1.4",
             body: [
-              { type: "TextBlock", text: `${ICON[n.severity]} ${n.title}`, weight: "Bolder", size: "Medium", wrap: true },
+              {
+                type: "TextBlock",
+                text: `${ICON[n.severity]} ${n.title}`,
+                weight: "Bolder",
+                size: "Medium",
+                wrap: true,
+              },
               ...lines.map((l) => ({ type: "TextBlock", text: `• ${l}`, wrap: true, spacing: "None" })),
               ...(more > 0 ? [{ type: "TextBlock", text: `… and ${more} more`, isSubtle: true }] : []),
             ],
@@ -66,17 +82,32 @@ export function webhookBody(n: Notification, format: WebhookFormat, productName:
 /** Chat webhook and/or e-mail. A failing channel does not stop the other; the first error is rethrown. */
 export class ServerNotifier implements Notifier {
   readonly channels: string[];
-  private readonly mailer: nodemailer.Transporter | null;
+  /** Loaded on the first mail: most installs never send one. */
+  private readonly mailer: Promise<Transporter> | null;
   constructor(
     private readonly cfg: NotifyConfig,
-    private readonly opts: { productName: string | (() => Promise<string> | string); publicUrl: string | null; fetch?: typeof fetch; transport?: nodemailer.Transporter },
+    private readonly opts: {
+      productName: string | (() => Promise<string> | string);
+      publicUrl: string | null;
+      fetch?: typeof fetch;
+      transport?: Transporter;
+    },
   ) {
-    this.mailer = opts.transport ?? (cfg.smtpUrl ? nodemailer.createTransport(cfg.smtpUrl) : null);
-    this.channels = [...(cfg.webhookUrl ? ["webhook"] : []), ...(this.mailer && cfg.emailFrom ? ["email"] : [])];
+    const url = cfg.smtpUrl;
+    this.mailer = opts.transport
+      ? Promise.resolve(opts.transport)
+      : url
+        ? import("nodemailer").then((m) => m.default.createTransport(url))
+        : null;
+    this.channels = [
+      ...(cfg.webhookUrl ? ["webhook"] : []),
+      ...(this.mailer && cfg.emailFrom ? ["email"] : []),
+    ];
   }
 
   async notify(n: Notification): Promise<void> {
-    const product = typeof this.opts.productName === "string" ? this.opts.productName : await this.opts.productName();
+    const product =
+      typeof this.opts.productName === "string" ? this.opts.productName : await this.opts.productName();
     const errors: Error[] = [];
     if (this.cfg.webhookUrl) {
       try {
@@ -96,11 +127,20 @@ export class ServerNotifier implements Notifier {
     if (this.mailer && this.cfg.emailFrom && to.length) {
       const link = absolute(n.href, this.opts.publicUrl);
       try {
-        await this.mailer.sendMail({
+        await (
+          await this.mailer
+        ).sendMail({
           from: this.cfg.emailFrom,
           to: to.join(", "),
           subject: `[${product}] ${n.title}`,
-          text: [n.title, "", ...n.lines.map((l) => `- ${l}`), ...(link ? ["", `Open: ${link}`] : []), "", `Sent by ${product}. Change who receives these in its configuration.`].join("\n"),
+          text: [
+            n.title,
+            "",
+            ...n.lines.map((l) => `- ${l}`),
+            ...(link ? ["", `Open: ${link}`] : []),
+            "",
+            `Sent by ${product}. Change who receives these in its configuration.`,
+          ].join("\n"),
         });
       } catch (e) {
         errors.push(e as Error);

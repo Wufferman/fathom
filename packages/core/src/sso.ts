@@ -28,11 +28,17 @@ export interface OidcClaims {
 /** "groupA=admin,groupB=auditor,groupB=contributor" → { groupA: ["admin"], groupB: ["auditor", "contributor"] } */
 export function parseRoleMap(spec: string | undefined): Record<string, Role[]> {
   const out: Record<string, Role[]> = {};
-  for (const part of (spec ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+  for (const part of (spec ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     const i = part.lastIndexOf("=");
     const value = part.slice(0, i).trim();
     const role = part.slice(i + 1).trim() as Role;
-    if (i <= 0 || !ROLES.includes(role)) throw new Error(`Invalid OIDC role mapping "${part}" (expected value=role, role one of ${ROLES.join(", ")})`);
+    if (i <= 0 || !ROLES.includes(role))
+      throw new Error(
+        `Invalid OIDC role mapping "${part}" (expected value=role, role one of ${ROLES.join(", ")})`,
+      );
     const list = (out[value] ??= []);
     if (!list.includes(role)) list.push(role);
   }
@@ -59,11 +65,22 @@ export async function oidcSignIn(ctx: OpContext, claims: OidcClaims, policy: Oid
   const verified = claims.email_verified === true || claims.email_verified === "true";
   let u = await users.find({ oidc_subject: subject });
   if (!u) {
-    if (!email || !verified) throw new AppError("sso_email_unverified", "The identity provider did not send a verified email address", 403);
+    if (!email || !verified)
+      throw new AppError(
+        "sso_email_unverified",
+        "The identity provider did not send a verified email address",
+        403,
+      );
     const domain = email.split("@")[1] ?? "";
-    if (policy.allowedDomains?.length && !policy.allowedDomains.includes(domain)) throw new AppError("sso_domain_not_allowed", "This email domain may not sign in", 403);
+    if (policy.allowedDomains?.length && !policy.allowedDomains.includes(domain))
+      throw new AppError("sso_domain_not_allowed", "This email domain may not sign in", 403);
     u = await users.find({ email });
-    if (u?.oidc_subject) throw new AppError("sso_subject_mismatch", "This account is linked to a different single sign-on identity", 403);
+    if (u?.oidc_subject)
+      throw new AppError(
+        "sso_subject_mismatch",
+        "This account is linked to a different single sign-on identity",
+        403,
+      );
     if (u) {
       await users.update(u.id, { oidc_subject: subject });
       u = { ...u, oidc_subject: subject };
@@ -87,11 +104,19 @@ export async function oidcSignIn(ctx: OpContext, claims: OidcClaims, policy: Oid
       await users.insert(row);
       await ctx.audit("user.create", "user", row.id, { email, roles: row.roles, via: "oidc" });
       u = row;
-    } else throw new AppError("sso_no_account", "No account exists for this email. Ask an administrator to create one.", 403);
+    } else
+      throw new AppError(
+        "sso_no_account",
+        "No account exists for this email. Ask an administrator to create one.",
+        403,
+      );
   }
   if (!u.active) throw new AppError("sso_inactive", "This account is deactivated", 403);
   const mapped = rolesFromClaims(claims, policy);
-  if (mapped.length && mapped.join(",") !== [...u.roles].sort((a, b) => ROLES.indexOf(a) - ROLES.indexOf(b)).join(",")) {
+  if (
+    mapped.length &&
+    mapped.join(",") !== [...u.roles].sort((a, b) => ROLES.indexOf(a) - ROLES.indexOf(b)).join(",")
+  ) {
     await users.update(u.id, { roles: mapped });
     await ctx.audit("user.update", "user", u.id, { roles: { from: u.roles, to: mapped }, via: "oidc" });
     u = { ...u, roles: mapped };

@@ -18,9 +18,30 @@ import integrationsUi from "@fathom/module-integrations/ui";
 import frameworkMappingUi from "@fathom/module-framework-mapping/ui";
 import vulnerabilitiesUi from "@fathom/module-vulnerabilities/ui";
 
-export const MODULE_UIS: ModuleUi[] = [assetsUi, risksUi, controlsUi, policiesUi, evidenceUi, incidentsUi, suppliersUi, auditsUi, capaUi, managementReviewUi, objectivesUi, trainingUi, reportingUi, integrationsUi, frameworkMappingUi, vulnerabilitiesUi];
+export const MODULE_UIS: ModuleUi[] = [
+  assetsUi,
+  risksUi,
+  controlsUi,
+  policiesUi,
+  evidenceUi,
+  incidentsUi,
+  suppliersUi,
+  auditsUi,
+  capaUi,
+  managementReviewUi,
+  objectivesUi,
+  trainingUi,
+  reportingUi,
+  integrationsUi,
+  frameworkMappingUi,
+  vulnerabilitiesUi,
+];
 
 /** Entity definitions by type, taken from the module manifests (shared with the server). */
 export const ENTITY_DEFS: Map<string, { def: EntityDef; moduleId: string }> = new Map(
-  OPTIONAL_MODULES.flatMap((m) => ((m as { entities?: EntityDef[] }).entities ?? []).map((d) => [d.type, { def: d, moduleId: m.id }] as const)),
+  OPTIONAL_MODULES.flatMap((m) =>
+    ((m as { entities?: EntityDef[] }).entities ?? []).map(
+      (d) => [d.type, { def: d, moduleId: m.id }] as const,
+    ),
+  ),
 );

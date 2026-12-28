@@ -24,10 +24,15 @@ describe("preview kinds", () => {
     expect(previewKind("application/pdf")).toBe("pdf");
     expect(previewKind("application/octet-stream", "a.DOCX")).toBe("docx");
     expect(previewKind("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).toBe("sheet");
-    expect(previewKind("application/vnd.openxmlformats-officedocument.presentationml.presentation")).toBe("office-other");
+    expect(previewKind("application/vnd.openxmlformats-officedocument.presentationml.presentation")).toBe(
+      "office-other",
+    );
     expect(previewKind("image/svg+xml")).toBe("unknown");
   });
   it("parses CSV with quotes", () => {
-    expect(parseCsv('a,"b,c","d""e"\r\n1,2,3')).toEqual([["a", "b,c", 'd"e'], ["1", "2", "3"]]);
+    expect(parseCsv('a,"b,c","d""e"\r\n1,2,3')).toEqual([
+      ["a", "b,c", 'd"e'],
+      ["1", "2", "3"],
+    ]);
   });
 });

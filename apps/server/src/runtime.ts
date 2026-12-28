@@ -2,7 +2,13 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 import { hash, verify } from "@node-rs/argon2";
-import { SchemaRegistry, StaticConnectorHub, coreMigrations, type Kernel, type PasswordHasher } from "@fathom/core";
+import {
+  SchemaRegistry,
+  StaticConnectorHub,
+  coreMigrations,
+  type Kernel,
+  type PasswordHasher,
+} from "@fathom/core";
 import { KyselyMigrationRunner, KyselyStore } from "@fathom/db";
 import { createNodeDb } from "@fathom/db/node";
 import { DemoConnector, connectGateway } from "@fathom/connector-sdk";
@@ -20,8 +26,12 @@ export const argon2Hasher: PasswordHasher = {
   verify: async (h, p) => verify(h, p).catch(() => false),
 };
 
-export async function createRuntime(cfg: ServerConfig, log: (msg: string) => void = console.log): Promise<{ kernel: Kernel; close(): Promise<void>; hub: StaticConnectorHub }> {
-  if (cfg.dbUrl.startsWith("sqlite:") && !cfg.dbUrl.includes(":memory:")) mkdirSync(dirname(cfg.dbUrl.slice(7)), { recursive: true });
+export async function createRuntime(
+  cfg: ServerConfig,
+  log: (msg: string) => void = console.log,
+): Promise<{ kernel: Kernel; close(): Promise<void>; hub: StaticConnectorHub }> {
+  if (cfg.dbUrl.startsWith("sqlite:") && !cfg.dbUrl.includes(":memory:"))
+    mkdirSync(dirname(cfg.dbUrl.slice(7)), { recursive: true });
   const { db, dialect } = await createNodeDb(cfg.dbUrl);
   const schema = new SchemaRegistry();
   schema.addMigrations(coreMigrations);
@@ -31,11 +41,13 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
   const hub = new StaticConnectorHub();
   if (cfg.demoConnector && cfg.staticDir) {
     const base = join(cfg.staticDir, "demo-files");
-    hub.add(new DemoConnector("demo-qms", async (file) => {
-      const p = normalize(join(base, file));
-      if (!p.startsWith(base)) throw new Error("Invalid path");
-      return new Blob([new Uint8Array(await readFile(p))]);
-    }));
+    hub.add(
+      new DemoConnector("demo-qms", async (file) => {
+        const p = normalize(join(base, file));
+        if (!p.startsWith(base)) throw new Error("Invalid path");
+        return new Blob([new Uint8Array(await readFile(p))]);
+      }),
+    );
   }
   if (!cfg.autoMigrate) {
     const applied = await migrator.applied("core");
@@ -45,13 +57,25 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
   const services: Record<string, unknown> = { ...vulnServices(cfg), brandingDefaults: cfg.branding };
   if (fromAtrium.events) services.events = fromAtrium.events;
   if (fromAtrium.sbomSource && !services.sbomSource) services.sbomSource = fromAtrium.sbomSource;
-  const kernel = await createIsmsKernel({ store, migrator, runtime: "server", passwordHasher: argon2Hasher, connectors: hub, services });
+  const kernel = await createIsmsKernel({
+    store,
+    migrator,
+    runtime: "server",
+    passwordHasher: argon2Hasher,
+    connectors: hub,
+    services,
+  });
   const notifier = new ServerNotifier(cfg.notify, {
     publicUrl: cfg.publicUrl,
-    productName: async () => (await kernel.invoke<{ name?: string }>("branding.get", {}, null).catch(() => null))?.name ?? "Fathom",
+    productName: async () =>
+      (await kernel.invoke<{ name?: string }>("branding.get", {}, null).catch(() => null))?.name ?? "Fathom",
   });
-  const notifiers = [...(notifier.channels.length ? [notifier] : []), ...(fromAtrium.notifier ? [fromAtrium.notifier] : [])];
-  if (notifiers.length) services.notifier = notifiers.length === 1 ? notifiers[0] : new FanOutNotifier(notifiers);
+  const notifiers = [
+    ...(notifier.channels.length ? [notifier] : []),
+    ...(fromAtrium.notifier ? [fromAtrium.notifier] : []),
+  ];
+  if (notifiers.length)
+    services.notifier = notifiers.length === 1 ? notifiers[0] : new FanOutNotifier(notifiers);
   if (cfg.seedDemo && (await store.table("app_user").count()) === 0) {
     log("Seeding demo data (Demo Audiometrics ApS)…");
     await seedDemo(kernel, { passwordHasher: argon2Hasher });
@@ -59,11 +83,16 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
   if (cfg.gatewayUrl && cfg.gatewayToken) {
     const attach = async (attempt = 1): Promise<void> => {
       try {
-        const cs = await connectGateway({ baseUrl: cfg.gatewayUrl!, token: cfg.gatewayToken!, hmacSecret: cfg.gatewayHmacSecret ?? undefined });
+        const cs = await connectGateway({
+          baseUrl: cfg.gatewayUrl!,
+          token: cfg.gatewayToken!,
+          hmacSecret: cfg.gatewayHmacSecret ?? undefined,
+        });
         for (const c of cs) hub.add(c);
         log(`Connector gateway: ${cs.map((c) => c.id).join(", ") || "no connectors"}`);
       } catch (e) {
-        if (attempt < 20) setTimeout(() => void attach(attempt + 1), Math.min(30000, 1000 * 2 ** attempt)).unref();
+        if (attempt < 20)
+          setTimeout(() => void attach(attempt + 1), Math.min(30000, 1000 * 2 ** attempt)).unref();
         else log(`Connector gateway unavailable: ${(e as Error).message}`);
       }
     };
@@ -77,13 +106,16 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
       if (!kernel.isEnabled("vulnerabilities")) return;
       runVulnerabilityWatch(kernel)
         .then(({ sync, check: r }) =>
-          log(`CVE watch: ${sync ? `${sync.created} new and ${sync.updated} changed components from archlens${sync.errors.length ? ` (${sync.errors.join("; ")})` : ""}; ` : ""}checked ${r.checked}, ${r.created} new, ${r.resolved} resolved, ${r.notified} notified${"notifyError" in r ? ` (notification failed: ${String(r.notifyError)})` : ""}`),
+          log(
+            `CVE watch: ${sync ? `${sync.created} new and ${sync.updated} changed components from archlens${sync.errors.length ? ` (${sync.errors.join("; ")})` : ""}; ` : ""}checked ${r.checked}, ${r.created} new, ${r.resolved} resolved, ${r.notified} notified${"notifyError" in r ? ` (notification failed: ${String(r.notifyError)})` : ""}`,
+          ),
         )
         .catch((e: Error) => log(`CVE watch failed: ${e.message}`));
     };
     vulnTimer = setInterval(round, cfg.vulnCheckIntervalSec * 1000);
     vulnTimer.unref();
-    if (services.sbomSource && !(services.sbomSource instanceof DemoSbomSource)) setTimeout(round, 60_000).unref();
+    if (services.sbomSource && !(services.sbomSource instanceof DemoSbomSource))
+      setTimeout(round, 60_000).unref();
   }
   return {
     kernel,
@@ -97,7 +129,10 @@ export async function createRuntime(cfg: ServerConfig, log: (msg: string) => voi
 
 function vulnServices(cfg: ServerConfig): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  if (cfg.vulnFeed === "osv") out.vulnFeed = cfg.vulnNvd ? new CombinedFeed([new OsvFeed(), new NvdFeed({ apiKey: cfg.nvdApiKey })]) : new OsvFeed();
+  if (cfg.vulnFeed === "osv")
+    out.vulnFeed = cfg.vulnNvd
+      ? new CombinedFeed([new OsvFeed(), new NvdFeed({ apiKey: cfg.nvdApiKey })])
+      : new OsvFeed();
   if (cfg.vulnFeed === "demo") out.vulnFeed = new DemoVulnFeed();
   if (cfg.archlens) out.sbomSource = new ArchlensSource(cfg.archlens);
   else if (cfg.vulnFeed === "demo" && cfg.seedDemo) out.sbomSource = new DemoSbomSource();
