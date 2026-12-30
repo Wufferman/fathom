@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from "react";
 import { Link, Route, Router, Switch, useLocation, useParams } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { useTranslation } from "react-i18next";
@@ -15,24 +15,35 @@ import {
 import { Shell } from "./Shell";
 import { ENTITY_DEFS, MODULE_UIS } from "./modules";
 import { Dashboard } from "./pages/Dashboard";
-import { SetupWizard } from "./pages/SetupWizard";
-import { Requirements } from "./pages/Requirements";
-import { RequirementDetail } from "./pages/RequirementDetail";
-import { Frameworks } from "./pages/Frameworks";
-import { Soa } from "./pages/Soa";
-import { Checklist } from "./pages/Checklist";
-import { Documents, DocumentDetail } from "./pages/Documents";
-import { Tasks, TaskDetail } from "./pages/Tasks";
-import { Reports } from "./pages/Reports";
-import { Profile } from "./pages/Profile";
 import { Login, Bootstrap } from "./pages/Login";
-import { ModulesAdmin } from "./pages/admin/Modules";
-import { UsersAdmin } from "./pages/admin/Users";
-import { AuditLog } from "./pages/admin/AuditLog";
-import { Organisation } from "./pages/admin/Organisation";
-import { Connectors } from "./pages/admin/Connectors";
-import { DataAdmin } from "./pages/admin/Data";
-import { BrandingAdmin } from "./pages/admin/Branding";
+
+// Pages other than the dashboard load when first opened: the first screen downloads and parses less (the YAML
+// reader goes with Frameworks, the QR code with Profile).
+const SetupWizard = lazy(() => import("./pages/SetupWizard").then((x) => ({ default: x.SetupWizard })));
+const Requirements = lazy(() => import("./pages/Requirements").then((x) => ({ default: x.Requirements })));
+const RequirementDetail = lazy(() =>
+  import("./pages/RequirementDetail").then((x) => ({ default: x.RequirementDetail })),
+);
+const Frameworks = lazy(() => import("./pages/Frameworks").then((x) => ({ default: x.Frameworks })));
+const Soa = lazy(() => import("./pages/Soa").then((x) => ({ default: x.Soa })));
+const Checklist = lazy(() => import("./pages/Checklist").then((x) => ({ default: x.Checklist })));
+const Documents = lazy(() => import("./pages/Documents").then((x) => ({ default: x.Documents })));
+const DocumentDetail = lazy(() => import("./pages/Documents").then((x) => ({ default: x.DocumentDetail })));
+const Tasks = lazy(() => import("./pages/Tasks").then((x) => ({ default: x.Tasks })));
+const TaskDetail = lazy(() => import("./pages/Tasks").then((x) => ({ default: x.TaskDetail })));
+const Reports = lazy(() => import("./pages/Reports").then((x) => ({ default: x.Reports })));
+const Profile = lazy(() => import("./pages/Profile").then((x) => ({ default: x.Profile })));
+const ModulesAdmin = lazy(() => import("./pages/admin/Modules").then((x) => ({ default: x.ModulesAdmin })));
+const UsersAdmin = lazy(() => import("./pages/admin/Users").then((x) => ({ default: x.UsersAdmin })));
+const AuditLog = lazy(() => import("./pages/admin/AuditLog").then((x) => ({ default: x.AuditLog })));
+const Organisation = lazy(() =>
+  import("./pages/admin/Organisation").then((x) => ({ default: x.Organisation })),
+);
+const Connectors = lazy(() => import("./pages/admin/Connectors").then((x) => ({ default: x.Connectors })));
+const DataAdmin = lazy(() => import("./pages/admin/Data").then((x) => ({ default: x.DataAdmin })));
+const BrandingAdmin = lazy(() =>
+  import("./pages/admin/Branding").then((x) => ({ default: x.BrandingAdmin })),
+);
 
 interface RouteDef {
   path: string;
