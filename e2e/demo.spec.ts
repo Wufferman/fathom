@@ -230,6 +230,8 @@ test("white-labelling: name and accent colour apply across the app and survive a
   await page.reload();
   await expect(page.getByText("Northwind Trust", { exact: true }).first()).toBeVisible();
   expect(await accentVars()).toEqual(vars);
+  // The branding page loads when opened: wait for it, not only the header.
+  await expect(page.getByTestId("palette").locator("span").first()).toBeVisible();
   const palette = await page
     .getByTestId("palette")
     .locator("span")

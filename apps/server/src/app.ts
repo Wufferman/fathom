@@ -261,6 +261,8 @@ export async function buildApp(
       root: cfg.staticDir,
       wildcard: false,
       index: ["index.html"],
+      // The build writes .br and .gz copies of scripts and styles; browsers that accept them get those.
+      preCompressed: true,
       cacheControl: false,
       // Hashed build assets never change; the HTML shell must always be revalidated.
       setHeaders: (res, path) =>
