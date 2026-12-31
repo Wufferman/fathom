@@ -54,7 +54,7 @@ describe("styled mail", () => {
     );
     expect(cleanHtml("<b>a</i></b></p> 1 < 2")).toBe("<b>a</b> 1 &#60; 2");
     expect(cleanHtml("<table><tr><td>a<td><p>b</table>c")).toContain("</table>\nc");
-    const t = performance.now();
+    // Milliseconds each; reading the rest again at every "<" would take many seconds.
     for (const x of [
       "<div>",
       "<p ",
@@ -68,9 +68,11 @@ describe("styled mail", () => {
       `<p '>`,
       `<p '><p ">`,
     ])
-      for (const end of ["", ">", `'>`])
+      for (const end of ["", ">", `'>`]) {
+        const t = performance.now();
         textOf(parseHtml(cleanHtml(x.repeat(100_000 / x.length) + end)).nodes);
-    expect(performance.now() - t).toBeLessThan(3000);
+        expect(performance.now() - t, x + end).toBeLessThan(1000);
+      }
   });
 
   it("writes the plain text from it", () => {
