@@ -144,3 +144,32 @@ test("no Content-Security-Policy violations or console errors across pages and d
   await page.waitForLoadState("networkidle");
   expect(problems).toEqual([]);
 });
+
+test("an administrator sets up the mail server; the link in a training mail works without signing in", async ({
+  page,
+}) => {
+  await page.goto("./m/00000000000000000000000000000000");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toContainText("This link is no longer in use");
+
+  await signIn(page, "mette@demo.example");
+  await page.goto("./admin/mail");
+  await expect(page.getByText("Mail is not set up yet")).toBeVisible();
+  await page.getByLabel("Mail server", { exact: true }).fill("127.0.0.1");
+  await page.getByLabel("Port").fill("9");
+  await page.getByLabel("Username").fill("ann");
+  await page.getByLabel("Password").fill("smtp-secret");
+  await page.getByLabel("Sender").fill("Fathom <isms@demo.example>");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await expect(page.getByLabel("Password")).toHaveValue("");
+  await expect(page.getByLabel("Password")).toHaveAttribute("placeholder", /Saved/);
+  // Nothing listens there: the reason is shown.
+  await page.getByRole("button", { name: /Send a test to mette@demo.example/ }).click();
+  await expect(page.getByRole("alert")).toContainText(/ECONNREFUSED|127\.0\.0\.1/);
+  // Another server never gets the saved password.
+  await page.getByLabel("Mail server", { exact: true }).fill("127.0.0.2");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert").first()).toContainText("Type the password again");
+});

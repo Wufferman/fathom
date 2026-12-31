@@ -17,6 +17,7 @@ import reportingUi from "@fathom/module-reporting/ui";
 import integrationsUi from "@fathom/module-integrations/ui";
 import frameworkMappingUi from "@fathom/module-framework-mapping/ui";
 import vulnerabilitiesUi from "@fathom/module-vulnerabilities/ui";
+import phishingUi from "@fathom/module-phishing/ui";
 
 export const MODULE_UIS: ModuleUi[] = [
   risksUi,
@@ -35,6 +36,7 @@ export const MODULE_UIS: ModuleUi[] = [
   integrationsUi,
   frameworkMappingUi,
   vulnerabilitiesUi,
+  phishingUi,
 ];
 
 /** Entity definitions by type, taken from the module manifests (shared with the server). */

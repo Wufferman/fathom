@@ -31,6 +31,8 @@ export interface OpDef<I = any, O = any> {
   /** null = public (no session required); undefined = any logged-in user. */
   permission?: string | null;
   mutates?: boolean;
+  /** Calls a minute from one address over HTTP, where the general limit is too generous (public operations). */
+  rateLimit?: number;
   /** Filled in by the kernel from the owning manifest. */
   module?: string;
   summary?: string;

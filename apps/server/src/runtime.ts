@@ -18,6 +18,7 @@ import { ALL_MODULES, createIsmsKernel, seedDemo } from "@fathom/registry";
 import { CombinedFeed, DemoVulnFeed, NvdFeed, OsvFeed } from "@fathom/module-vulnerabilities/feeds";
 import { ArchlensSource, DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
+import { runPhishing } from "@fathom/module-phishing";
 import { mailService } from "./mail-service.js";
 import { ServerNotifier } from "./notify.js";
 import { hashPassword, verifyPassword } from "./password.js";
@@ -121,10 +122,24 @@ export async function createRuntime(
     if (services.sbomSource && !(services.sbomSource instanceof DemoSbomSource))
       setTimeout(round, 60_000).unref();
   }
+  // Phishing training: sends the mails that are due and ends rounds, one pass at a time.
+  let sending = false;
+  const phishingTimer = setInterval(() => {
+    if (sending) return;
+    sending = true;
+    runPhishing(kernel)
+      .then((r) => {
+        if (r.sent || r.failed) log(`Phishing training: ${r.sent} mails sent, ${r.failed} failed`);
+      })
+      .catch((e: Error) => log(`Phishing training failed: ${e.message}`))
+      .finally(() => (sending = false));
+  }, 60_000);
+  phishingTimer.unref();
   return {
     kernel,
     hub,
     close: async () => {
+      clearInterval(phishingTimer);
       if (vulnTimer) clearInterval(vulnTimer);
       await db.destroy();
     },

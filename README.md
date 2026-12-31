@@ -85,6 +85,7 @@ The documentation is also published as a site next to the demo (GitHub Pages, `/
 | QMS connectors, gateway and SeedDMS      | [docs/CONNECTORS.md](docs/CONNECTORS.md)           |
 | Deployment and configuration             | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)           |
 | Two-step verification and single sign-on | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md)   |
+| Phishing training                        | [docs/PHISHING.md](docs/PHISHING.md)               |
 | CVE watch, archlens and notifications    | [docs/VULNERABILITIES.md](docs/VULNERABILITIES.md) |
 | Name, colours and logo (white-labelling) | [docs/WHITE-LABELLING.md](docs/WHITE-LABELLING.md) |
 | Joining Atrium                           | [docs/ATRIUM.md](docs/ATRIUM.md)                   |

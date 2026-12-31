@@ -24,6 +24,7 @@ import reporting from "@fathom/module-reporting";
 import integrations from "@fathom/module-integrations";
 import frameworkMapping from "@fathom/module-framework-mapping";
 import vulnerabilities from "@fathom/module-vulnerabilities";
+import phishing from "@fathom/module-phishing";
 import { setupModule } from "./setup-module.js";
 
 export const OPTIONAL_MODULES: ModuleManifest[] = [
@@ -43,6 +44,7 @@ export const OPTIONAL_MODULES: ModuleManifest[] = [
   integrations,
   frameworkMapping,
   vulnerabilities,
+  phishing,
 ];
 
 export const ALL_MODULES: ModuleManifest[] = resolveOrder([coreApiModule, setupModule, ...OPTIONAL_MODULES]);

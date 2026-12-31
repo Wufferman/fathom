@@ -210,9 +210,21 @@ function Gate() {
   return <Authenticated />;
 }
 
+const PUBLIC_ROUTES: RouteDef[] = MODULE_UIS.flatMap((ui) =>
+  (ui.publicPages ?? []).map((p) => ({
+    path: p.path,
+    render: (params) => {
+      const C = p.component as ComponentType<{ params: Record<string, string> }>;
+      return <C params={params} />;
+    },
+  })),
+);
+
 export function App() {
   const api = useApi();
-  const content = <Gate />;
+  const content = (
+    <Routes routes={PUBLIC_ROUTES} render={(r, params) => <>{r.render(params)}</>} fallback={<Gate />} />
+  );
   return api.runtime === "local" ? (
     <Router hash>{content}</Router>
   ) : (

@@ -61,6 +61,7 @@ export default defineConfig({
           { text: "Deployment", link: "/DEPLOYMENT" },
           { text: "Authentication", link: "/AUTHENTICATION" },
           { text: "CVE watch", link: "/VULNERABILITIES" },
+          { text: "Phishing training", link: "/PHISHING" },
           { text: "White-labelling", link: "/WHITE-LABELLING" },
           { text: "Security headers", link: "/SECURITY-HEADERS" },
           { text: "Atrium", link: "/ATRIUM" },

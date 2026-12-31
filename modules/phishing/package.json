@@ -1,0 +1,30 @@
+{
+  "name": "@fathom/module-phishing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ui": "./src/ui.tsx",
+    "./examples": "./src/examples.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fathom/core": "workspace:*",
+    "@fathom/module-sdk": "workspace:*",
+    "@fathom/ui": "workspace:*",
+    "react-i18next": "^18.0.4",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "vitest": "^4.1.12"
+  }
+}

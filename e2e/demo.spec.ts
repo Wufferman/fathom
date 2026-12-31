@@ -286,3 +286,39 @@ test("Ctrl+K finds pages and records and goes there", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
 });
+
+test("phishing training: start a round, click its link, report a mail", async ({ page }) => {
+  await boot(page, "/phishing");
+  await page.getByRole("link", { name: "A document is shared with you" }).click();
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText("0 of 5 followed the link")).toBeVisible();
+  // The mail in the demo's inbox has no marks; its link leads to a page without the menu.
+  await page.getByRole("link", { name: "Demo inbox" }).click();
+  await expect(page.locator("mark")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open the document" }).click();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "This was a training mail" })).toBeVisible();
+  await expect(page.locator("mark").first()).toBeVisible();
+
+  const report = async (subject: string) => {
+    await page.evaluate(() => (location.hash = "#/report-mail"));
+    await page.getByLabel("The mail's subject").fill(subject);
+    await page.getByRole("button", { name: "Report the mail" }).click();
+  };
+  await report("Fwd: A document was shared with you: Salary adjustments Demo Audiometrics ApS");
+  await expect(page.getByRole("heading", { name: /Well spotted/ })).toBeVisible();
+  await page.getByRole("button", { name: "Report another mail" }).click();
+  await report("You have won a prize");
+  await expect(page.getByRole("heading", { name: "Thank you, the mail is reported" })).toBeVisible();
+  await page.evaluate(() => (location.hash = "#/incidents"));
+  await expect(page.getByText("Suspicious mail: You have won a prize").first()).toBeVisible();
+
+  await page.evaluate(() => (location.hash = "#/phishing"));
+  await page.getByRole("link", { name: "A document is shared with you" }).click();
+  await expect(page.getByText("1 of 5 followed the link")).toBeVisible();
+  await expect(page.getByText("1 of 5 spotted it and said so")).toBeVisible();
+  await page.getByRole("button", { name: "Show names" }).click();
+  await expect(page.getByRole("cell", { name: "Mette Holm" })).toBeVisible();
+});
