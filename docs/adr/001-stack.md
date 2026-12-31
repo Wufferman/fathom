@@ -9,9 +9,9 @@ small organisations to self-host and easy for contributors to extend with module
 
 ## Decision
 
-- TypeScript everywhere (strict), Node 22, pnpm workspaces + Turborepo; packages export TypeScript source and are
+- TypeScript everywhere (strict), Node 24, pnpm workspaces + Turborepo; packages export TypeScript source and are
   bundled by Vite (web) or `tsc` (server).
-- Server: Fastify 5, Zod for input validation and OpenAPI generation, `@node-rs/argon2` for password hashing.
+- Server: Fastify 5, Zod for input validation and OpenAPI generation, Node's own Argon2id for password hashing.
 - Data: Kysely as the query builder for all four targets.
 - Web: React 19, Vite 7, Tailwind CSS v4, TanStack Query, i18next.
 - Tests: Vitest for units and the repository conformance suite, Playwright for end-to-end tests.

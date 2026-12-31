@@ -51,7 +51,7 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Develop
 
-Requirements: Node 22 (24.7 or later for quantum-safe tokens from Atrium), pnpm 10.
+Requirements: Node 24.7 or later, pnpm 10.
 
 ```bash
 pnpm install

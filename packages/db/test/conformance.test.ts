@@ -4,7 +4,7 @@ import { KyselyMigrationRunner, KyselyStore } from "../src/index.js";
 import { createNodeDb } from "../src/node.js";
 
 for (const [name, url] of [
-  ["sqlite (better-sqlite3)", "sqlite::memory:"],
+  ["sqlite (node:sqlite)", "sqlite::memory:"],
   ["postgres", process.env.TEST_PG_URL],
   ["mysql", process.env.TEST_MYSQL_URL],
 ] as const) {

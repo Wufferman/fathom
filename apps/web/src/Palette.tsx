@@ -1,8 +1,7 @@
 /** Ctrl+K, ⌘K or "/" from anywhere: jump to a page or a record by typing a few letters of it. */
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { cx, useOp } from "@fathom/ui";
+import { cx, useOp, useLocation } from "@fathom/ui";
 import type { RecordHit } from "@fathom/core";
 
 export interface Place {

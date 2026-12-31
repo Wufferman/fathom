@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   BrandMark,
@@ -12,6 +11,8 @@ import {
   useMe,
   useMutateOp,
   useOp,
+  Link,
+  useLocation,
 } from "@fathom/ui";
 import type { NavItem } from "@fathom/module-sdk";
 import { MODULE_UIS } from "./modules";

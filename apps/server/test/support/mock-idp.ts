@@ -6,7 +6,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import Fastify from "fastify";
-import formbody from "@fastify/formbody";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
 export interface IdpUser {
@@ -25,7 +24,11 @@ export async function startMockIdp(
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "RS256", use: "sig" };
   const idp = Fastify();
-  await idp.register(formbody);
+  idp.addContentTypeParser(
+    "application/x-www-form-urlencoded",
+    { parseAs: "string" },
+    async (_req: unknown, body: string | Buffer) => Object.fromEntries(new URLSearchParams(String(body))),
+  );
   const codes = new Map<string, { nonce: string; challenge: string; redirect: string; user: IdpUser }>();
   const state = {
     next: {

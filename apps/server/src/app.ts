@@ -1,9 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import cookie from "@fastify/cookie";
-import helmet from "@fastify/helmet";
-import rateLimit from "@fastify/rate-limit";
-import fastifyStatic from "@fastify/static";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { z } from "zod";
 import { verifySignature } from "@fathom/connector-sdk";
@@ -21,6 +18,7 @@ import {
 import type { ServerConfig } from "./config.js";
 import { registerOidc } from "./oidc.js";
 import { registerAtrium } from "./atrium.js";
+import { cacheAssets, cookies, rateLimits, securityHeaders, staticFiles } from "./web.js";
 
 /** Session cookie name; with HTTPS the __Host- prefix pins it to this host, path "/" and Secure. */
 export const sessionCookieName = (secure: boolean) => (secure ? "__Host-fathom_session" : "fathom_session");
@@ -71,45 +69,37 @@ export async function buildApp(
 
   const COOKIE = sessionCookieName(cfg.cookieSecure);
   // See docs/SECURITY-HEADERS.md for the reasoning behind each header.
-  await app.register(helmet, {
-    contentSecurityPolicy: {
-      useDefaults: false,
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:"],
-        fontSrc: ["'self'", "data:"],
-        connectSrc: ["'self'"],
-        workerSrc: ["'self'", "blob:"],
-        frameSrc: ["'self'", "blob:"],
-        objectSrc: ["'none'"],
-        baseUri: ["'self'"],
-        // Only Atrium (the parent application, when ATRIUM_URL is set) may show Fathom in a frame.
-        frameAncestors: cfg.atrium.origin ? ["'self'", cfg.atrium.origin] : ["'none'"],
-        formAction: ["'self'"],
-        scriptSrcAttr: ["'none'"],
-        manifestSrc: ["'self'"],
-        mediaSrc: ["'self'", "blob:"],
-        // Only when served over HTTPS: on a plain-HTTP evaluation install it would break every asset request.
-        ...(cfg.cookieSecure ? { upgradeInsecureRequests: [] } : {}),
-      },
+  securityHeaders(app, {
+    csp: {
+      "default-src": ["'self'"],
+      "script-src": ["'self'", "'wasm-unsafe-eval'"],
+      "script-src-attr": ["'none'"],
+      "style-src": ["'self'", "'unsafe-inline'"],
+      "img-src": ["'self'", "data:", "blob:"],
+      "font-src": ["'self'", "data:"],
+      "media-src": ["'self'", "blob:"],
+      "connect-src": ["'self'"],
+      "worker-src": ["'self'", "blob:"],
+      "manifest-src": ["'self'"],
+      "frame-src": ["'self'", "blob:"],
+      // Only Atrium (the parent application, when ATRIUM_URL is set) may show Fathom in a frame.
+      "frame-ancestors": cfg.atrium.origin ? ["'self'", cfg.atrium.origin] : ["'none'"],
+      "form-action": ["'self'"],
+      "object-src": ["'none'"],
+      "base-uri": ["'self'"],
+      // Only when served over HTTPS: on a plain-HTTP evaluation install it would break every asset request.
+      ...(cfg.cookieSecure ? { "upgrade-insecure-requests": [] } : {}),
     },
-    // COEP require-corp would block blob: previews in some browsers and buys nothing without SharedArrayBuffer use.
-    crossOriginEmbedderPolicy: false,
     // X-Frame-Options cannot name another origin; with Atrium, frame-ancestors alone decides.
-    frameguard: cfg.atrium.origin ? false : { action: "deny" },
-    // No HSTS: the reverse proxy in front decides about HTTPS. Sent from here it pins the host to HTTPS in
-    // every browser for two years, and a host that later serves plain http (or another port) becomes unreachable.
-    strictTransportSecurity: false,
+    frame: cfg.atrium.origin ? null : "DENY",
   });
   app.addHook("onSend", async (req, reply) => {
     reply.header("permissions-policy", PERMISSIONS_POLICY);
     if (req.url.startsWith("/api/") && !reply.hasHeader("cache-control"))
       reply.header("cache-control", "no-store");
   });
-  await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  cookies(app);
+  rateLimits(app);
 
   app.decorateRequest("actor", null);
   app.decorateRequest("sessionToken", null);
@@ -263,25 +253,13 @@ export async function buildApp(
     await registerAtrium(app, kernel, cfg, { backupFailure: opts.backupFailure, ...opts.atrium });
 
   if (cfg.staticDir && existsSync(cfg.staticDir)) {
-    await app.register(fastifyStatic, {
-      root: cfg.staticDir,
-      wildcard: false,
-      index: ["index.html"],
-      // The build writes .br and .gz copies of scripts and styles; browsers that accept them get those.
-      preCompressed: true,
-      cacheControl: false,
-      // Hashed build assets never change; the HTML shell must always be revalidated.
-      setHeaders: (res, path) =>
-        res.setHeader(
-          "cache-control",
-          /[\\/]assets[\\/]/.test(path) ? "public, max-age=31536000, immutable" : "no-cache",
-        ),
-    });
+    staticFiles(app, cfg.staticDir, cacheAssets);
+    const page = readFileSync(join(cfg.staticDir, "index.html"), "utf8");
     app.setNotFoundHandler((req, reply) => {
       const path = req.url.split("?")[0]!;
-      if (path.startsWith("/api/") || /\.[a-z0-9]+$/i.test(path))
+      if (path.startsWith("/api/") || (/\.[a-z0-9]+$/i.test(path) && path !== "/index.html"))
         return reply.code(404).send({ error: { code: "not_found", message: "Not found" } });
-      return reply.header("cache-control", "no-cache").sendFile("index.html");
+      return reply.type("text/html; charset=utf-8").header("cache-control", "no-cache").send(page);
     });
   }
   return app;

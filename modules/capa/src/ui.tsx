@@ -1,6 +1,5 @@
-import { Link } from "wouter";
 import type { ModuleUi } from "@fathom/module-sdk";
-import { Card, StatusBadge, useOp } from "@fathom/ui";
+import { Card, StatusBadge, useOp, Link } from "@fathom/ui";
 
 function Actions({ id }: { id: string }) {
   const rows = (useOp<any[]>("corrective_action.list", {}).data ?? []).filter(

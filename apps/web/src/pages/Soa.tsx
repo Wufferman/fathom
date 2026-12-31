@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
+import type { TableSheet } from "@fathom/formats";
 import {
   Badge,
   Button,
@@ -15,6 +15,7 @@ import {
   useBranding,
   usePaged,
   useOp,
+  Link,
 } from "@fathom/ui";
 import { soaToCsv, type SoARow } from "@fathom/core";
 import { useFrameworks } from "./Requirements";
@@ -34,18 +35,14 @@ interface Soa {
 }
 
 async function toXlsx(soa: Soa, orgName: string, product: string): Promise<Blob> {
-  const ExcelJS = (await import("exceljs")).default;
-  const wb = new ExcelJS.Workbook();
-  wb.creator = product;
-  const ws = wb.addWorksheet("Statement of Applicability");
-  ws.addRow([`${orgName} — Statement of Applicability — ${soa.framework.name}`]).font = {
-    bold: true,
-    size: 14,
-  };
-  ws.addRow([`Generated ${soa.generatedAt.slice(0, 10)}`]);
-  if (soa.framework.copyright) ws.addRow([soa.framework.copyright]).font = { italic: true, size: 8 };
-  ws.addRow([]);
-  const head = ws.addRow([
+  const { writeXlsx, XLSX_TYPE } = await import("@fathom/formats");
+  const above: TableSheet["rows"] = [
+    { look: "title", cells: [`${orgName} — Statement of Applicability — ${soa.framework.name}`] },
+    [`Generated ${soa.generatedAt.slice(0, 10)}`],
+    ...(soa.framework.copyright ? [{ look: "note" as const, cells: [soa.framework.copyright] }] : []),
+    [],
+  ];
+  const head = [
     "Ref",
     "Title",
     "Theme",
@@ -57,29 +54,27 @@ async function toXlsx(soa: Soa, orgName: string, product: string): Promise<Blob>
     "Implementation",
     "Linked",
     "Approved",
+  ];
+  const rows = soa.rows.map((r) => [
+    r.refId,
+    r.title,
+    r.theme,
+    r.applicable ? "Yes" : "No",
+    r.justification,
+    r.status,
+    r.depth,
+    r.owner,
+    r.implementation,
+    r.linked.join("\n"),
+    r.approved ? "Yes" : "",
   ]);
-  head.font = { bold: true };
-  head.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6F2F1" } }));
-  for (const r of soa.rows)
-    ws.addRow([
-      r.refId,
-      r.title,
-      r.theme,
-      r.applicable ? "Yes" : "No",
-      r.justification,
-      r.status,
-      r.depth,
-      r.owner,
-      r.implementation,
-      r.linked.join("\n"),
-      r.approved ? "Yes" : "",
-    ]);
-  [10, 45, 25, 11, 40, 14, 7, 20, 40, 40, 9].forEach((w, i) => (ws.getColumn(i + 1).width = w));
-  ws.views = [{ state: "frozen", ySplit: head.number }];
-  ws.autoFilter = { from: { row: head.number, column: 1 }, to: { row: head.number, column: 11 } };
-  return new Blob([await wb.xlsx.writeBuffer()], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  const sheet = {
+    name: "Statement of Applicability",
+    rows: [...above, { look: "head" as const, cells: head }, ...rows],
+    headRow: above.length + 1,
+    widths: [10, 45, 25, 11, 40, 14, 7, 20, 40, 40, 9],
+  };
+  return new Blob([await writeXlsx([sheet], { creator: product })], { type: XLSX_TYPE });
 }
 
 export function Soa() {

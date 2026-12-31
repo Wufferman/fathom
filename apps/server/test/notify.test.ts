@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readConfig } from "../src/config.js";
 import { createRuntime } from "../src/runtime.js";
+import type { Mail } from "../src/mail.js";
 import { ServerNotifier, webhookBody, webhookFormatFor } from "../src/notify.js";
 
 const note = {
@@ -42,7 +43,7 @@ describe("notifications", () => {
 
   it("sends to the webhook and by e-mail to the mailbox and the owners", async () => {
     const posts: { url: string; body: string }[] = [];
-    const mails: Record<string, unknown>[] = [];
+    const mails: Mail[] = [];
     const n = new ServerNotifier(
       {
         webhookUrl: "https://hooks.slack.com/services/x",
@@ -58,7 +59,7 @@ describe("notifications", () => {
           posts.push({ url, body: String(init.body) });
           return new Response("ok");
         }) as unknown as typeof fetch,
-        transport: { sendMail: async (m: Record<string, unknown>) => void mails.push(m) } as never,
+        sendMail: async (m) => void mails.push(m),
       },
     );
     expect(n.channels).toEqual(["webhook", "email"]);
@@ -73,7 +74,7 @@ describe("notifications", () => {
   });
 
   it("still e-mails when the webhook fails, then reports the failure", async () => {
-    const mails: unknown[] = [];
+    const mails: Mail[] = [];
     const n = new ServerNotifier(
       {
         webhookUrl: "https://hooks.slack.com/services/x",
@@ -86,7 +87,7 @@ describe("notifications", () => {
         productName: "Fathom",
         publicUrl: null,
         fetch: (async () => new Response("no", { status: 500 })) as unknown as typeof fetch,
-        transport: { sendMail: async (m: unknown) => void mails.push(m) } as never,
+        sendMail: async (m) => void mails.push(m),
       },
     );
     await expect(n.notify(note)).rejects.toThrow("Webhook answered 500");

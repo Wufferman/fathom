@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Multi-stage build. Targets: `server` (API + SPA, default) and `gateway` (QMS connector gateway).
-ARG NODE_VERSION=24-bookworm-slim
+ARG NODE_VERSION=24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 FROM node:${NODE_VERSION} AS deps
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1
@@ -26,10 +26,9 @@ COPY . .
 RUN pnpm --filter @fathom/web run build && \
     pnpm --filter @fathom/server run build && \
     pnpm --filter @fathom/connector-gateway run build
-# runtime-only native/driver dependencies (kept external by esbuild)
+# The bundles hold everything they need: nothing is installed here.
 RUN mkdir -p /out/server && cd /out/server && \
-    node -e "const p=require('/src/apps/server/package.json');const keep=['better-sqlite3','@node-rs/argon2','pg','mysql2'];const d={};for(const k of keep)d[k]=p.dependencies[k];require('fs').writeFileSync('package.json',JSON.stringify({name:'fathom-server-runtime',private:true,type:'module',dependencies:d},null,2))" && \
-    npm install --omit=dev --no-audit --no-fund && \
+    echo '{"name":"fathom-server","private":true,"type":"module"}' > package.json && \
     cp -r /src/apps/server/dist ./dist && cp -r /src/apps/web/dist ./public && \
     mkdir -p /out/gateway && cp -r /src/apps/connector-gateway/dist /out/gateway/dist && \
     echo '{"type":"module"}' > /out/gateway/package.json

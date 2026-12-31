@@ -1,5 +1,4 @@
 import { Fragment, useState } from "react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -13,6 +12,7 @@ import {
   formatDate,
   useEnabled,
   useOp,
+  Link,
 } from "@fathom/ui";
 import { downloadBlob } from "./DemoBanner";
 
@@ -31,9 +31,7 @@ interface Dash {
 type Row = Record<string, unknown> & { id: string };
 
 async function riskXlsx(rows: Row[]) {
-  const ExcelJS = (await import("exceljs")).default;
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Risk register");
+  const { writeXlsx, XLSX_TYPE } = await import("@fathom/formats");
   const cols = [
     "title",
     "treatment",
@@ -44,12 +42,13 @@ async function riskXlsx(rows: Row[]) {
     "residual_score",
     "next_review_at",
   ];
-  ws.addRow(cols.map((c) => c.replace(/_/g, " "))).font = { bold: true };
-  for (const r of rows) ws.addRow(cols.map((c) => r[c] ?? ""));
-  ws.columns.forEach((c, i) => (c.width = i === 0 ? 45 : 14));
-  return new Blob([await wb.xlsx.writeBuffer()], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  const head = { look: "bold" as const, cells: cols.map((c) => c.replace(/_/g, " ")) };
+  const sheet = {
+    name: "Risk register",
+    rows: [head, ...rows.map((r) => cols.map((c) => r[c] as string | number | null))],
+    widths: cols.map((_, i) => (i === 0 ? 45 : 14)),
+  };
+  return new Blob([await writeXlsx([sheet])], { type: XLSX_TYPE });
 }
 
 export function Reports() {

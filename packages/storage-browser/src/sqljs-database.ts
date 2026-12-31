@@ -1,7 +1,7 @@
 import type { Database as SqlJsDatabase, SqlValue } from "sql.js";
 
 /**
- * Adapts a sql.js (SQLite compiled to WASM) database to the better-sqlite3-like
+ * Adapts a sql.js (SQLite compiled to WASM) database to the statement
  * interface expected by Kysely's built-in SqliteDialect. This lets the browser demo
  * run exactly the same Kysely queries and migrations as the server.
  */

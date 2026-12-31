@@ -13,13 +13,13 @@
   "dependencies": {
     "@fathom/connector-sdk": "workspace:*",
     "@fathom/core": "workspace:*",
-    "fastify": "^5.6.0",
-    "zod": "^4.1.0"
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "esbuild": "^0.27.0",
-    "vitest": "^4.0.0",
-    "tsx": "^4.20.0",
-    "@types/node": "^22.19.0"
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "vitest": "^4.1.12"
   }
 }

@@ -13,18 +13,16 @@
   },
   "dependencies": {
     "@fathom/core": "workspace:*",
-    "kysely": "^0.29.0"
+    "kysely": "^0.29.10"
   },
   "optionalDependencies": {
-    "better-sqlite3": "^12.4.0",
-    "mysql2": "^3.15.0",
-    "pg": "^8.16.0"
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@fathom/storage-browser": "workspace:*",
     "@fathom/testing": "workspace:*",
-    "@types/better-sqlite3": "^7.6.13",
-    "@types/pg": "^8.15.0",
-    "vitest": "^4.0.0",
-    "@fathom/storage-browser": "workspace:*"
+    "@types/pg": "^8.23.1",
+    "vitest": "^4.1.12"
   }
 }

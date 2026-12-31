@@ -1,7 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
-import { hash, verify } from "@node-rs/argon2";
 import {
   SchemaRegistry,
   StaticConnectorHub,
@@ -17,13 +16,13 @@ import { CombinedFeed, DemoVulnFeed, NvdFeed, OsvFeed } from "@fathom/module-vul
 import { ArchlensSource, DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
 import { ServerNotifier } from "./notify.js";
+import { hashPassword, verifyPassword } from "./password.js";
 import { FanOutNotifier, atriumServices } from "./atrium.js";
 import type { ServerConfig } from "./config.js";
 
 export const argon2Hasher: PasswordHasher = {
-  // OWASP-recommended argon2id parameters (19 MiB, t=2, p=1)
-  hash: (p) => hash(p, { memoryCost: 19456, timeCost: 2, parallelism: 1, algorithm: 2 }),
-  verify: async (h, p) => verify(h, p).catch(() => false),
+  hash: hashPassword,
+  verify: verifyPassword,
 };
 
 export async function createRuntime(

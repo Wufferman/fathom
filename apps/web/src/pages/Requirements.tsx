@@ -1,5 +1,4 @@
 import { useDeferredValue, useMemo, useState } from "react";
-import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   Badge,
@@ -23,6 +22,8 @@ import {
   useMutateOp,
   useOp,
   usePaged,
+  Link,
+  useSearch,
 } from "@fathom/ui";
 import type { RequirementView } from "@fathom/core";
 

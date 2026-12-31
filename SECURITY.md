@@ -22,7 +22,7 @@ Only the latest release receives security fixes while the project is pre-1.0.
 - Authorisation: role-based permissions enforced in the service layer for every operation, not only in the UI.
 - Login and bootstrap are rate limited. The bootstrap endpoint only works while no user exists.
 - Audit log: append-only, SHA-256 hash chain over canonical JSON; `node dist/cli.js verify-audit` detects tampering.
-- HTTP: strict Content-Security-Policy (no inline scripts, `frame-ancestors 'none'`), HSTS and
+- HTTP: strict Content-Security-Policy (no inline scripts, `frame-ancestors 'none'`),
   `upgrade-insecure-requests` when served over HTTPS, `X-Frame-Options: DENY`, nosniff, `Referrer-Policy: no-referrer`,
   COOP/CORP, a restrictive Permissions-Policy and `Cache-Control: no-store` on the API. The review is in
   `docs/SECURITY-HEADERS.md`. External document content is streamed with `Content-Security-Policy: sandbox` and never
@@ -37,3 +37,21 @@ Only the latest release receives security fixes while the project is pre-1.0.
 - Supply chain: release images are signed with cosign (keyless) and carry CycloneDX SBOM and SLSA provenance
   attestations; Dependabot watches npm, Docker and Actions dependencies. Verification commands are in
   `docs/DEPLOYMENT.md`.
+
+## Dependencies
+
+Every package in the image is code somebody else can change, so there are as few as possible. What Node has built in
+(SQLite, Argon2id) or takes little code (cookies, security headers, rate limits, serving files, sending mail, Excel files, QR codes, moving between pages) is not taken from a
+package. Kept are the parts where a mistake of our own would be worse than the dependency: signing in and tokens (jose), the drivers for PostgreSQL and MySQL, showing PDF and Word files, cleaning HTML (DOMPurify), and the frameworks (Fastify, React).
+
+The server is one bundle: its image has no `node_modules`, and building it installs nothing that is not in the lockfile.
+
+For those that remain:
+
+- `pnpm-lock.yaml` fixes the exact version and hash of every package, in development, CI and the Docker image, and
+  `packageManager` in `package.json` the hash of pnpm itself.
+- A release is not installed until it is a week old (`minimumReleaseAge`): hijacked ones are mostly found within days.
+  For an urgent security fix, list the package under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`.
+- pnpm refuses a release with weaker proof of who published it than earlier ones (`trustPolicy`), dependencies from git
+  or a web address (`blockExoticSubdeps`), and install scripts of packages not listed in `onlyBuiltDependencies`.
+- GitHub Actions are fixed to a commit and Docker base images to a digest. Dependabot proposes the updates.
