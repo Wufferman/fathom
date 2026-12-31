@@ -111,11 +111,19 @@ export async function buildApp(
     if (!s) return;
     req.actor = s.actor;
     req.sessionToken = token;
-    // CSRF: cookie-authenticated state-changing requests must echo the session's CSRF token.
+    // CSRF: cookie-authenticated state-changing requests must echo the session's CSRF token. Decide from the
+    // decoded path, as the router does: a percent-encoded address such as /%61pi/ still reaches the op, so it
+    // must not skip this check.
+    let path = req.url.split("?")[0]!;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      /* a malformed escape only fails to match /api/ below */
+    }
     if (
       !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
-      req.url.startsWith("/api/") &&
-      !req.url.startsWith("/api/auth/login")
+      path.startsWith("/api/") &&
+      !path.startsWith("/api/auth/login")
     ) {
       if (req.headers["x-csrf-token"] !== s.csrf)
         throw new AppError("csrf", "Missing or invalid CSRF token", 403);
@@ -146,16 +154,47 @@ export async function buildApp(
       maxAge: SESSION_TTL_MS / 1000,
     });
 
+  // Per-account sign-in throttle. The per-address rate limit keys on req.ip, which behind a trusted proxy is the
+  // caller's X-Forwarded-For and so can be rotated; this caps failed guesses against one account regardless.
+  const loginFails = new Map<string, { n: number; until: number }>();
+  const loginEmail = (body: unknown) => {
+    const e = (body as { email?: unknown } | null)?.email;
+    return typeof e === "string" ? e.toLowerCase() : "";
+  };
+  const loginBlocked = (email: string) => {
+    const e = loginFails.get(email);
+    return !!email && !!e && e.until > Date.now() && e.n >= 10;
+  };
+  const recordLoginFailure = (email: string) => {
+    if (!email) return;
+    const now = Date.now();
+    const e = loginFails.get(email);
+    if (!e || e.until < now) {
+      if (loginFails.size > 10_000) for (const [k, v] of loginFails) if (v.until < now) loginFails.delete(k);
+      loginFails.set(email, { n: 1, until: now + 900_000 });
+    } else e.n++;
+  };
+
   // Login/logout need cookie handling; all other ops are mapped generically.
   app.post(
     "/api/auth/login",
     { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
     async (req, reply) => {
-      const r = await kernel.invoke<{ token: string; csrf: string; user: unknown }>(
-        "auth.login",
-        req.body,
-        null,
-      );
+      const email = loginEmail(req.body);
+      if (loginBlocked(email))
+        throw new AppError(
+          "too_many_attempts",
+          "Too many sign-in attempts for this account. Try again in 15 minutes.",
+          429,
+        );
+      let r: { token: string; csrf: string; user: unknown };
+      try {
+        r = await kernel.invoke<{ token: string; csrf: string; user: unknown }>("auth.login", req.body, null);
+      } catch (err) {
+        recordLoginFailure(email);
+        throw err;
+      }
+      loginFails.delete(email);
       setSessionCookie(reply, r.token);
       return { csrf: r.csrf, user: r.user };
     },

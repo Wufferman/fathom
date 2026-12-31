@@ -73,7 +73,40 @@ describe("server API (sqlite in-memory)", () => {
       headers: { cookie },
     });
     expect(noCsrf.statusCode).toBe(403);
+    // A percent-encoded path must not slip past the CSRF check: /%6frg (the router reads it as /org) still needs
+    // the token, even though the raw address does not start with /api/.
+    const encodedNoCsrf = await app.inject({
+      method: "PUT",
+      url: "/%61pi/org",
+      payload: { name: "X" },
+      headers: { cookie },
+    });
+    expect(encodedNoCsrf.statusCode).toBe(403);
     expect((await req("PUT", "/api/org", { name: "ACME ApS" })).statusCode).toBe(200);
+  });
+
+  it("throttles sign-in per account, whatever address the caller claims", async () => {
+    // Behind a trusted proxy the per-address limit keys on the caller's X-Forwarded-For, so a fresh address each
+    // time slips past it. A separate app with trustProxy on reproduces that: only the per-account cap should hold.
+    const cfg2 = { ...readConfig({ TRUST_PROXY: "true" }), dbUrl: "sqlite::memory:", seedDemo: false };
+    const rt2 = await createRuntime(cfg2, () => undefined);
+    const app2 = await buildApp(rt2.kernel, cfg2);
+    try {
+      const guess = (xff: string) =>
+        app2.inject({
+          method: "POST",
+          url: "/api/auth/login",
+          headers: { "x-forwarded-for": xff },
+          payload: { email: "nobody@example.com", password: "wrong-password" },
+        });
+      // Ten wrong guesses from ten different addresses each dodge the per-address limit and reach the password
+      // check; the eleventh is refused for the account, so rotating the address buys no extra guesses.
+      for (let i = 0; i < 10; i++) expect((await guess(`203.0.113.${i}`)).statusCode).toBe(401);
+      expect((await guess("203.0.113.99")).statusCode).toBe(429);
+    } finally {
+      await app2.close();
+      await rt2.close();
+    }
   });
 
   it("runs the setup wizard and serves the SoA over REST", async () => {
