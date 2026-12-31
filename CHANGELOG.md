@@ -43,6 +43,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **A calmer interface.** The menu has nine entries instead of over thirty; related pages are tabs. Experience mode,
+  language and dark mode moved into the account menu. Lists mark only what stands out.
+- The dashboard shows only the numbers that need action, each with its reason, and one line per framework.
+- A risk opens with a sentence about how bad it is; empty fields are hidden; history reads as sentences with names
+  instead of ids. Coverage names every requirement, with its colours explained at the top.
+- For module authors: a nav item has an `area` instead of a `group`, and `entitySummaries` sums a record up.
 - `TRUST_PROXY` now defaults to believing proxies on private networks about the caller's address, which a caller from
   the internet cannot forge; name proxies on public addresses there.
 - Far fewer packages from others (see "Dependencies" in [SECURITY.md](SECURITY.md)): SQLite and password hashing are Node's own,

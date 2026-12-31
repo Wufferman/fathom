@@ -27,6 +27,8 @@ export function Dashboard() {
   const [all, setAll] = useState(false);
   if (!d.data) return <Spinner />;
   const actions = all ? d.data.actions : d.data.actions.slice(0, 5);
+  // Only what is off: how many assets or risks there are is on their own pages.
+  const problems = d.data.metrics.filter((m) => m.value && (m.tone === "warn" || m.tone === "bad"));
   return (
     <div>
       <PageHeader
@@ -107,53 +109,64 @@ export function Dashboard() {
           )}
         </div>
       </div>
-      {d.data.metrics.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {d.data.metrics.map((m) => (
-            <Stat
-              key={m.key}
-              label={t(`metric.${m.key}`, { defaultValue: m.label })}
-              value={m.value}
-              tone={m.tone}
-              href={m.href}
-            />
-          ))}
-        </div>
+      {problems.length > 0 && (
+        <section className="mt-4" aria-label={t("dashboard.outside")}>
+          <h2 className="mb-2 text-sm font-semibold">{t("dashboard.outside")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="metrics">
+            {problems.map((m) => (
+              <Stat
+                key={m.key}
+                label={t(`metric.${m.key}`, { defaultValue: m.label })}
+                value={m.value}
+                tone={m.tone}
+                href={m.href}
+                why={t(`metricWhy.${m.key}`, { defaultValue: "" })}
+              />
+            ))}
+          </div>
+        </section>
       )}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        {d.data.progress
-          .filter((p) => p.themes.length)
-          .map((p) => (
-            <Card
-              key={p.framework.id}
-              title={p.framework.name}
-              actions={
-                <Link
-                  href={`/requirements?fw=${p.framework.id}`}
-                  className="text-xs text-accent-700 hover:underline dark:text-accent-300"
-                >
-                  {t("common.open")}
-                </Link>
-              }
-            >
-              <ul className="space-y-2">
-                {p.themes
-                  .flatMap((th) => [th])
-                  .map((th) => (
-                    <li key={th.id}>
-                      <div className="mb-0.5 flex justify-between text-xs">
-                        <span className="truncate">{th.title}</span>
-                        <span className="tabular-nums text-ink-muted">
-                          {th.implemented}/{th.total}
-                        </span>
-                      </div>
-                      <Progress value={th.implemented} total={th.total} />
-                    </li>
-                  ))}
-              </ul>
-            </Card>
-          ))}
-      </div>
+      <Card title={t("dashboard.progress")} className="mt-4">
+        <ul className="divide-y divide-line">
+          {d.data.progress
+            .filter((p) => p.themes.length)
+            .map((p) => {
+              const sum = (k: "implemented" | "total") => p.themes.reduce((n, th) => n + th[k], 0);
+              return (
+                <li key={p.framework.id}>
+                  <details>
+                    <summary className="flex cursor-pointer items-center gap-3 py-2 text-sm">
+                      <span className="min-w-0 flex-1 truncate font-medium">{p.framework.name}</span>
+                      <span className="text-xs tabular-nums text-ink-muted">
+                        {sum("implemented")}/{sum("total")}
+                      </span>
+                      <Progress value={sum("implemented")} total={sum("total")} className="w-32 sm:w-56" />
+                    </summary>
+                    <ul className="space-y-1.5 pb-3 pl-4">
+                      {p.themes.map((th) => (
+                        <li key={th.id} className="flex items-center gap-3 text-xs">
+                          <span className="min-w-0 flex-1 truncate">{th.title}</span>
+                          <span className="tabular-nums text-ink-muted">
+                            {th.implemented}/{th.total}
+                          </span>
+                          <Progress value={th.implemented} total={th.total} className="w-32 sm:w-56" />
+                        </li>
+                      ))}
+                      <li>
+                        <Link
+                          href={`/requirements?fw=${p.framework.id}`}
+                          className="text-xs text-accent-700 hover:underline dark:text-accent-300"
+                        >
+                          {t("common.open")}
+                        </Link>
+                      </li>
+                    </ul>
+                  </details>
+                </li>
+              );
+            })}
+        </ul>
+      </Card>
     </div>
   );
 }

@@ -6,7 +6,7 @@ export const integrationsUi: ModuleUi = {
       to: "/admin/connectors",
       label: "nav.connectors",
       icon: "⇌",
-      group: "admin",
+      area: "admin",
       minExperience: "standard",
     },
   ],

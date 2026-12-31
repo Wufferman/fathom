@@ -58,7 +58,7 @@ function Inputs({ id, row }: { id: string; row: Record<string, unknown> }) {
 
 export const managementReviewUi: ModuleUi = {
   moduleId: "management-review",
-  nav: [{ to: "/management-review", label: "nav.managementReview", icon: "◎", group: "assurance" }],
+  nav: [{ to: "/management-review", label: "nav.managementReview", icon: "◎", area: "audits" }],
   entityPages: ["management_review"],
   entityExtras: { management_review: ({ id, row }) => <Inputs id={id} row={row} /> },
 };

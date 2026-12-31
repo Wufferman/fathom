@@ -35,6 +35,69 @@ export function Button({
   );
 }
 
+/** A button that opens a small menu: a page's rarer actions ("⋯"), or choices that belong together. */
+export function Menu({
+  label = "⋯",
+  title,
+  className,
+  children,
+}: {
+  label?: ReactNode;
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menu.current?.contains(e.target as Node))
+        menu.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+  return (
+    <details ref={menu} className="relative print:hidden">
+      <summary
+        aria-label={title}
+        title={title}
+        className={cx(
+          "flex h-9 cursor-pointer list-none items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-subtle",
+          className ?? "border border-line bg-surface",
+        )}
+      >
+        {label}
+      </summary>
+      <div
+        className="absolute right-0 z-20 mt-1 min-w-48 rounded-lg border border-line bg-surface py-1.5 shadow-lg"
+        onClick={(e) =>
+          (e.target as HTMLElement).closest("button, a") && menu.current?.removeAttribute("open")
+        }
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/** One choice in a menu. */
+export function MenuItem({ className, ...p }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...p}
+      className={cx(
+        "block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm hover:bg-subtle disabled:opacity-50",
+        className,
+      )}
+    />
+  );
+}
+
 export function Card({
   title,
   actions,
@@ -125,12 +188,15 @@ export function Field({
 }
 
 const inputCls =
-  "block w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 disabled:bg-subtle";
+  "block rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 disabled:bg-subtle";
+/** Full width unless the class says how wide: two widths on one element would leave the winner to the stylesheet. */
+const field = (className?: string) =>
+  cx(inputCls, !/(^|\s)(w-|flex-1)/.test(className ?? "") && "w-full", className);
 export function Input(p: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cx(inputCls, p.className)} />;
+  return <input {...p} className={field(p.className)} />;
 }
 export function Textarea(p: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={4} {...p} className={cx(inputCls, p.className)} />;
+  return <textarea rows={4} {...p} className={field(p.className)} />;
 }
 export function Select({
   options,
@@ -141,7 +207,7 @@ export function Select({
   placeholder?: string;
 }) {
   return (
-    <select {...p} className={cx(inputCls, "pr-8", p.className)}>
+    <select {...p} className={field(cx("pr-8", p.className))}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -278,14 +344,17 @@ export function Stat({
   value,
   tone,
   href,
+  why,
 }: {
   label: ReactNode;
   value: ReactNode;
+  /** What the number means, or what to do about it. */
+  why?: ReactNode;
   tone?: "ok" | "warn" | "bad";
   href?: string;
 }) {
   const inner = (
-    <div className="rounded-lg border border-line bg-surface px-4 py-3">
+    <div className="h-full rounded-lg border border-line bg-surface px-4 py-3">
       <div className="text-xs text-ink-muted">{label}</div>
       <div
         className={cx(
@@ -295,6 +364,7 @@ export function Stat({
       >
         {value}
       </div>
+      {why && <div className="mt-1 text-xs text-ink-muted">{why}</div>}
     </div>
   );
   return href ? (

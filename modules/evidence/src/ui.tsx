@@ -3,7 +3,7 @@ import { LinksPanel } from "@fathom/ui";
 
 export const evidenceUi: ModuleUi = {
   moduleId: "evidence",
-  nav: [{ to: "/evidence", label: "nav.evidence", icon: "⎘", group: "assurance" }],
+  nav: [{ to: "/evidence", label: "nav.evidence", icon: "⎘", area: "controls" }],
   entityPages: ["evidence"],
   requirementPanels: [
     {

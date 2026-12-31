@@ -116,27 +116,52 @@ export function RiskMatrix() {
   );
 }
 
+/** The scores as a sentence: how bad it is, what treatment does to it, and whether that is good enough. */
+export function RiskSummary({ row }: { row: Record<string, unknown> }) {
+  const { t } = useTranslation();
+  const m = useOp<Matrix>("risks.matrix", {});
+  if (!m.data) return null;
+  const { appetite, likelihoodLabels, impactLabels } = m.data.settings;
+  const level = (score: number) =>
+    score > appetite * 1.8 ? "veryHigh" : score > appetite ? "high" : score > appetite / 2 ? "medium" : "low";
+  const before = Number(row.inherent_score);
+  const after = row.residual_score ? Number(row.residual_score) : null;
+  const ok = (after ?? before) <= appetite;
+  const at = (labels: string[], v: unknown) => (labels[Number(v) - 1] ?? String(v)).toLowerCase();
+  return (
+    <div
+      data-testid="summary"
+      className={cx(
+        "rounded-lg border border-l-4 border-line bg-surface px-4 py-3",
+        ok ? "border-l-emerald-500" : "border-l-red-500",
+      )}
+    >
+      <p className="font-medium">
+        {t(`risks.level.${level(before)}`, { score: before })}
+        {after !== null && `, ${t("risks.after", { score: after })}`}
+        {". "}
+        {t(ok ? "risks.within" : "risks.over", { limit: appetite })}
+      </p>
+      <p className="mt-0.5 text-sm text-ink-muted">
+        {t("risks.because", {
+          likelihood: at(likelihoodLabels, row.likelihood),
+          impact: at(impactLabels, row.impact),
+        })}
+        {after === null && ` ${t("risks.noAfter")}`}
+      </p>
+    </div>
+  );
+}
+
 export const risksUi: ModuleUi = {
   moduleId: "risks",
   nav: [
-    { to: "/risks", label: "nav.risks", icon: "⚠", group: "work" },
-    { to: "/risks/matrix", label: "nav.riskMatrix", icon: "▦", group: "work", minExperience: "standard" },
+    { to: "/risks", label: "nav.risks", icon: "⚠", area: "risks" },
+    { to: "/risks/matrix", label: "nav.riskMatrix", icon: "▦", area: "risks", minExperience: "standard" },
   ],
   pages: [{ path: "/risks/matrix", component: () => <RiskMatrix /> }],
   entityPages: ["risk"],
-  entityExtras: {
-    risk: ({ id }) => (
-      <Card>
-        <LinksPanel
-          type="risk"
-          id={id}
-          allow={["requirement", "control", "asset"]}
-          title="Controls & requirements"
-          writePerm="risks.write"
-        />
-      </Card>
-    ),
-  },
+  entitySummaries: { risk: ({ row }) => <RiskSummary row={row} /> },
   requirementPanels: [
     {
       id: "risks",

@@ -20,12 +20,16 @@ export {
 
 export type ExperienceLevel = "simple" | "standard" | "expert";
 
+export type NavArea =
+  "home" | "tasks" | "requirements" | "documents" | "risks" | "controls" | "incidents" | "audits" | "admin";
+
 export interface NavItem {
   to: string;
   label: string;
   /** Emoji or short icon name rendered by the shell. */
   icon?: string;
-  group?: "work" | "assurance" | "admin";
+  /** The menu entry it belongs to; pages of one area are tabs of each other. */
+  area: NavArea;
   minExperience?: ExperienceLevel;
 }
 
@@ -60,6 +64,8 @@ export interface ModuleUi {
   requirementPanels?: RequirementPanelDef[];
   /** Entity types for which generic list/detail/form pages are generated. */
   entityPages?: string[];
+  /** What a record says in a sentence or two, per entity type (above its fields, instead of its computed ones). */
+  entitySummaries?: Record<string, (props: { row: Record<string, unknown> }) => unknown>;
   /** Custom detail-page extras per entity type (rendered under the generic form). */
   entityExtras?: Record<string, (props: { id: string; row: Record<string, unknown> }) => unknown>;
 }

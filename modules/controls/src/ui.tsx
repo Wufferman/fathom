@@ -61,12 +61,12 @@ function RequirementTests({ requirementId }: { requirementId: string }) {
 export const controlsUi: ModuleUi = {
   moduleId: "controls",
   nav: [
-    { to: "/controls", label: "nav.controls", icon: "⛨", group: "work" },
+    { to: "/controls", label: "nav.controls", icon: "⛨", area: "controls" },
     {
       to: "/controls/tests",
       label: "nav.controlTests",
       icon: "✓",
-      group: "assurance",
+      area: "controls",
       minExperience: "standard",
     },
   ],

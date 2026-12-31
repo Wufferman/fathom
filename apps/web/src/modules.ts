@@ -19,8 +19,8 @@ import frameworkMappingUi from "@fathom/module-framework-mapping/ui";
 import vulnerabilitiesUi from "@fathom/module-vulnerabilities/ui";
 
 export const MODULE_UIS: ModuleUi[] = [
-  assetsUi,
   risksUi,
+  assetsUi,
   controlsUi,
   policiesUi,
   evidenceUi,

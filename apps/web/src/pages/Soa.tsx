@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { TableSheet } from "@fathom/formats";
 import {
   Badge,
-  Button,
+  Menu,
+  MenuItem,
   Card,
-  DepthBadge,
   PageHeader,
   Select,
   Spinner,
@@ -116,23 +116,23 @@ export function Soa() {
         subtitle={t("soa.subtitle")}
         actions={
           soa.data && (
-            <div className="flex gap-2 print:hidden">
-              <Button
+            <Menu label={`${t("common.export")} ▾`} title={t("common.export")}>
+              <MenuItem
                 onClick={async () =>
                   downloadBlob(await toXlsx(soa.data!, org.data?.name ?? "", brand.name), `${file}.xlsx`)
                 }
               >
                 XLSX
-              </Button>
-              <Button
+              </MenuItem>
+              <MenuItem
                 onClick={() =>
                   downloadBlob(new Blob([soaToCsv(soa.data!)], { type: "text/csv" }), `${file}.csv`)
                 }
               >
                 CSV
-              </Button>
-              <Button onClick={() => window.print()}>{t("common.print")}</Button>
-            </div>
+              </MenuItem>
+              <MenuItem onClick={() => window.print()}>{t("common.print")}</MenuItem>
+            </Menu>
           )
         }
       />
@@ -142,6 +142,7 @@ export function Soa() {
           value={frameworkId}
           onChange={(e) => setFw(e.target.value)}
           options={fws.data.filter((f) => f.enabled).map((f) => ({ value: f.id, label: f.name }))}
+          className="w-auto"
         />
         <Select
           aria-label={t("common.filter")}
@@ -153,6 +154,7 @@ export function Soa() {
             { value: "excluded", label: t("soa.excluded") },
             { value: "missing", label: t("soa.missing") },
           ]}
+          className="w-auto"
         />
       </div>
       {!soa.data ? (
@@ -196,9 +198,9 @@ export function Soa() {
                   <td className="px-3 py-2 text-sm">{r.title}</td>
                   <td className="px-3 py-2">
                     {r.applicable ? (
-                      <Badge tone="green">{t("common.yes")}</Badge>
+                      <span className="text-xs text-ink-faint">{t("common.yes")}</span>
                     ) : (
-                      <Badge>{t("common.no")}</Badge>
+                      <Badge tone="amber">{t("common.no")}</Badge>
                     )}
                   </td>
                   <td className="px-3 py-2 text-xs">
@@ -208,7 +210,7 @@ export function Soa() {
                     <StatusBadge status={r.status} />
                   </td>
                   <td className="px-3 py-2">
-                    <DepthBadge depth={r.depth} />
+                    <span className="text-xs text-ink-muted">{t(`depth.${r.depth}`)}</span>
                   </td>
                   <td className="px-3 py-2 text-xs">{r.owner}</td>
                   <td className="px-3 py-2 text-xs text-ink-muted">

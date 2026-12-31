@@ -5,6 +5,7 @@ import { ROLES, type Actor, type ExperienceMode, type Role } from "../rbac.js";
 import type { Row } from "../store.js";
 import { AppError, newId, notFound, nowIso } from "../util.js";
 import { hashRecoveryCode, newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from "../totp.js";
+import { namesIn } from "./links.js";
 
 export interface UserRow extends Row {
   email: string;
@@ -77,21 +78,19 @@ export async function createSession(
 ): Promise<{ token: string; csrf: string; user: ReturnType<typeof publicUser> }> {
   const token = randomToken();
   const csrf = randomToken(16);
-  await ctx.store
-    .table("app_session")
-    .insert(
-      ctx.stamp(
-        {
-          id: newId(),
-          user_id: u.id,
-          token_hash: sha256Hex(token),
-          csrf_token: csrf,
-          auth_method: method,
-          expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
-        },
-        true,
-      ),
-    );
+  await ctx.store.table("app_session").insert(
+    ctx.stamp(
+      {
+        id: newId(),
+        user_id: u.id,
+        token_hash: sha256Hex(token),
+        csrf_token: csrf,
+        auth_method: method,
+        expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
+      },
+      true,
+    ),
+  );
   await ctx.store.table("app_session").deleteWhere({ user_id: u.id, expires_at: { lt: nowIso() } } as never);
   await ctx.store.table("app_user").update(u.id, { last_login_at: nowIso() });
   await ctx.audit("auth.login", "user", u.id, { method });
@@ -282,16 +281,14 @@ export const authOps = [
       if (step === null)
         throw new AppError("invalid_mfa_code", "The code is not valid. Check the time on your phone.", 400);
       const codes = newRecoveryCodes();
-      await ctx.store
-        .table("app_user")
-        .update(
-          u.id,
-          ctx.stamp({
-            totp_enabled: true,
-            totp_last_step: step,
-            recovery_codes: codes.map(hashRecoveryCode),
-          }),
-        );
+      await ctx.store.table("app_user").update(
+        u.id,
+        ctx.stamp({
+          totp_enabled: true,
+          totp_last_step: step,
+          recovery_codes: codes.map(hashRecoveryCode),
+        }),
+      );
       await ctx.audit("user.mfa_enable", "user", u.id);
       return { recoveryCodes: codes };
     },
@@ -654,9 +651,13 @@ export const auditOps = [
       const users = new Map(
         (await ctx.store.table("app_user").list()).map((u) => [u.id, String(u.display_name)]),
       );
-      return rows.map((r) => ({
+      // Values name records by id; the history on a page shows their titles.
+      const texts = rows.map((r) => (typeof r.diff === "string" ? r.diff : JSON.stringify(r.diff ?? "")));
+      const names = await namesIn(ctx, texts);
+      return rows.map((r, n) => ({
         ...r,
         actorName: r.actor ? (users.get(String(r.actor)) ?? "System") : "Anonymous",
+        names: Object.fromEntries(Object.entries(names).filter(([id]) => texts[n]!.includes(id))),
       }));
     },
   }),

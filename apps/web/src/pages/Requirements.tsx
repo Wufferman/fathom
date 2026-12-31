@@ -90,6 +90,12 @@ export function Requirements() {
       .filter((r) => (filtering ? match(r) : !hiddenByCollapse(r)))
       .map((r) => ({ r, level: filtering ? 0 : level(r) }));
   }, [reqs.data, dq, status, depth, tag, collapsed, filtering]);
+  // Marking what most requirements are would mark every row; only the depth that stands out gets a badge.
+  const usualDepth = useMemo(() => {
+    const n = [0, 0, 0, 0];
+    for (const r of reqs.data ?? []) if (r.assessable) n[r.depth]!++;
+    return n.indexOf(Math.max(...n));
+  }, [reqs.data]);
   const { pageRows, pager } = usePaged(visible, `${frameworkId}|${dq}|${status}|${depth}|${tag}`);
 
   const toggle = (id: string) =>
@@ -115,14 +121,14 @@ export function Requirements() {
           value={frameworkId}
           onChange={(e) => setFw(e.target.value)}
           options={enabled.map((f) => ({ value: f.id, label: f.name }))}
-          className="w-auto"
+          className="w-auto max-w-56"
         />
         <Input
           aria-label={t("common.search")}
           placeholder={t("requirements.search")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="w-56"
+          className="w-48 flex-1"
         />
         <Select
           aria-label={t("requirements.status")}
@@ -133,7 +139,7 @@ export function Requirements() {
             value: s,
             label: t(`status.${s}`),
           }))}
-          className="w-auto"
+          className="w-auto max-w-56"
         />
         <Select
           aria-label={t("requirements.depth")}
@@ -141,7 +147,7 @@ export function Requirements() {
           onChange={(e) => setDepth(e.target.value)}
           placeholder={t("requirements.anyDepth")}
           options={[0, 1, 2, 3].map((d) => ({ value: String(d), label: t(`depth.${d}`) }))}
-          className="w-auto"
+          className="w-auto max-w-56"
         />
         <Select
           aria-label={t("requirements.tag")}
@@ -149,7 +155,7 @@ export function Requirements() {
           onChange={(e) => setTag(e.target.value)}
           placeholder={t("requirements.anyTag")}
           options={tags.map((x) => ({ value: x, label: x }))}
-          className="w-auto"
+          className="w-auto max-w-56"
         />
       </div>
       {reqs.isLoading || fws.isLoading ? (
@@ -176,14 +182,13 @@ export function Requirements() {
                           <span className="mr-2 font-mono text-xs text-ink-muted">{r.refId}</span>
                           {r.title}
                         </Link>
-                        {r.kind === "clause" && (
-                          <Badge tone="violet" title={t("requirements.mandatoryHint")}>
-                            {t("requirements.mandatory")}
-                          </Badge>
-                        )}
                       </td>
                       <td className="px-3 py-1.5">
-                        <DepthBadge depth={r.depth} />
+                        {r.depth === usualDepth ? (
+                          <span className="text-xs text-ink-faint">{t(`depth.${r.depth}`)}</span>
+                        ) : (
+                          <DepthBadge depth={r.depth} />
+                        )}
                       </td>
                       <td className="px-3 py-1.5">
                         <StatusBadge status={r.status} />

@@ -82,7 +82,8 @@ export const myModule: ModuleManifest = {
 ```
 
 The UI half (`./ui`, a `ModuleUi` from `@fathom/module-sdk`) contributes nav items, pages, requirement panels
-(`minDepth`, optional `appliesTo`) and entity detail extras.
+(`minDepth`, optional `appliesTo`), a sentence that sums a record up (`entitySummaries`) and entity detail extras.
+A nav item names its `area`: the menu shows areas, and the pages of one area are tabs of each other.
 
 Most record types use `defineEntityModule` (from `@fathom/core`) (fields, list columns, computed columns, validation), which generates the
 CRUD operations `<type>.list/get/create/update/delete`, list and detail pages, and history. Register the module in

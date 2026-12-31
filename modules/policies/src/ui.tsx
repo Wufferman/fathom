@@ -74,7 +74,7 @@ function PolicyActions({ id, row }: { id: string; row: Record<string, unknown> }
 
 export const policiesUi: ModuleUi = {
   moduleId: "policies",
-  nav: [{ to: "/policies", label: "nav.policies", icon: "§", group: "work" }],
+  nav: [{ to: "/policies", label: "nav.policies", icon: "§", area: "documents" }],
   entityPages: ["policy"],
   entityExtras: { policy: ({ id, row }) => <PolicyActions id={id} row={row} /> },
   requirementPanels: [

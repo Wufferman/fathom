@@ -2,12 +2,12 @@ import type { ModuleUi } from "@fathom/module-sdk";
 export const trainingUi: ModuleUi = {
   moduleId: "training",
   nav: [
-    { to: "/training", label: "nav.training", icon: "✎", group: "work" },
+    { to: "/training", label: "nav.training", icon: "✎", area: "controls" },
     {
       to: "/training/records",
       label: "nav.trainingRecords",
       icon: "☰",
-      group: "work",
+      area: "controls",
       minExperience: "standard",
     },
   ],
