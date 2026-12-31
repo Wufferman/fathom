@@ -56,7 +56,12 @@ declare module "fastify" {
 export async function buildApp(
   kernel: Kernel,
   cfg: ServerConfig,
-  opts: { logger?: boolean; atrium?: Parameters<typeof registerAtrium>[3] } = {},
+  opts: {
+    logger?: boolean;
+    atrium?: Parameters<typeof registerAtrium>[3];
+    /** Why the last nightly backup failed, or null. */
+    backupFailure?: () => string | null;
+  } = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger ?? false,
@@ -254,7 +259,8 @@ export async function buildApp(
   app.get("/api/docs", async (_req, reply) => reply.type("text/html").send(docsHtml(kernel)));
   // { ok } for existing monitors; status and version follow Atrium's health@1.
   app.get("/healthz", async () => ({ ok: true, status: "ok", version: process.env.APP_VERSION ?? "0.1.0" }));
-  if (cfg.atrium.enabled) await registerAtrium(app, kernel, cfg, opts.atrium);
+  if (cfg.atrium.enabled)
+    await registerAtrium(app, kernel, cfg, { backupFailure: opts.backupFailure, ...opts.atrium });
 
   if (cfg.staticDir && existsSync(cfg.staticDir)) {
     await app.register(fastifyStatic, {

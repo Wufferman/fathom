@@ -15,6 +15,7 @@ import {
 } from "@fathom/ui";
 import type { NavItem } from "@fathom/module-sdk";
 import { MODULE_UIS } from "./modules";
+import { Palette, showPalette } from "./Palette";
 import { DemoBanner } from "./pages/DemoBanner";
 
 const CORE_NAV: (NavItem & { perm?: string })[] = [
@@ -78,6 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const best = items.filter((i) => active(i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to;
   return (
     <div className="flex min-h-full flex-col">
+      <Palette places={items.map((i) => ({ to: i.to, label: t(i.label), icon: i.icon }))} />
       {api.runtime === "local" && <DemoBanner />}
       <div className="flex flex-1">
         <aside
@@ -167,6 +169,26 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
       </a>
       <button className="rounded p-1.5 hover:bg-subtle lg:hidden" aria-label={t("nav.menu")} onClick={onMenu}>
         ☰
+      </button>
+      <button
+        onClick={showPalette}
+        title={`${t("palette.title")} (Ctrl+K)`}
+        aria-label={t("palette.title")}
+        className="flex items-center gap-2 rounded border border-line px-2 py-1 text-xs text-ink-muted hover:bg-subtle"
+      >
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className="size-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="m10.5 10.5 3.5 3.5" strokeLinecap="round" />
+        </svg>
+        <span className="hidden sm:inline">{t("palette.search")}</span>
+        <kbd className="hidden text-[10px] text-ink-faint sm:inline">Ctrl K</kbd>
       </button>
       <div className="flex-1" />
       <label className="flex items-center gap-1 text-xs text-ink-muted">

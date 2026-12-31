@@ -43,6 +43,14 @@ export const en = {
     menu: "Menu",
     skip: "Skip to content",
   },
+  palette: {
+    title: "Search and jump",
+    search: "Search",
+    placeholder: "Find a risk, document, task or page",
+    pages: "Pages",
+    records: "Records",
+    nothing: "Nothing found",
+  },
   common: {
     all: "All",
     back: "Back",

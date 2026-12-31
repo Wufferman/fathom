@@ -45,6 +45,14 @@ export const da: Messages = {
     menu: "Menu",
     skip: "Spring til indhold",
   },
+  palette: {
+    title: "Søg og hop til",
+    search: "Søg",
+    placeholder: "Find en risiko, et dokument, en opgave eller en side",
+    pages: "Sider",
+    records: "Poster",
+    nothing: "Intet fundet",
+  },
   common: {
     all: "Alle",
     back: "Tilbage",
