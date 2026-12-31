@@ -33,31 +33,32 @@ docker compose exec fathom-postgres node dist/cli.js verify-audit
 ```
 
 Back up the database volume (or `/data` for SQLite). Run behind a TLS-terminating reverse proxy and set
-`COOKIE_SECURE=true` and `TRUST_PROXY=true`.
+`COOKIE_SECURE=true`. A proxy on a private address (another container, the same network) is believed about who is
+calling; for one on a public address, set `TRUST_PROXY` to that address.
 
 ## Server configuration
 
-| Variable                                                               | Default                                  |                                                                                                    |
-| ---------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `DB_URL`                                                               | `sqlite:./.data/fathom.db`               | `sqlite:<path>`, `postgres://…`, `mysql://…`                                                       |
-| `BACKUP_HOUR`, `BACKUP_KEEP`, `BACKUP_DIR`                             | `2`, `7`, `backups` next to the database | SQLite is backed up every night at this hour (server time; `off` to stop), see [Backups](#backups) |
-| `PORT` / `HOST`                                                        | `8080` / `0.0.0.0`                       |                                                                                                    |
-| `AUTO_MIGRATE`                                                         | `true`                                   | Run migrations at start                                                                            |
-| `SEED_DEMO`                                                            | `false`                                  | Seed Demo Audiometrics ApS into an empty database                                                  |
-| `STATIC_DIR`                                                           | —                                        | Directory of the built SPA to serve                                                                |
-| `COOKIE_SECURE`                                                        | `true` in production                     | Secure session cookies                                                                             |
-| `TRUST_PROXY`                                                          | `false`                                  | Trust `X-Forwarded-*`                                                                              |
-| `GATEWAY_URL`, `GATEWAY_TOKEN`, `GATEWAY_HMAC_SECRET`                  | —                                        | Connector gateway                                                                                  |
-| `GATEWAY_ALLOWED_HOSTS`                                                | host of `GATEWAY_URL`                    | Outbound allowlist for the gateway URL                                                             |
-| `WEBHOOK_SECRET`                                                       | —                                        | Verifies change events from the gateway                                                            |
-| `DEMO_CONNECTOR`                                                       | `false`                                  | Built-in mock QMS for evaluation                                                                   |
-| `REFRESH_INTERVAL_SEC`                                                 | `900`                                    | Reference refresh interval                                                                         |
-| `VULN_FEED`                                                            | `osv`                                    | CVE watch feed: `osv`, `demo`, `off`                                                               |
-| `VULN_CHECK_INTERVAL_SEC`                                              | `86400`                                  | CVE check interval (minimum 3600)                                                                  |
-| `ARCHLENS_URL`, `ARCHLENS_TOKEN`                                       | —                                        | Take the component inventory from archlens                                                         |
-| `NOTIFY_WEBHOOK_URL`, `SMTP_URL`                                       | —                                        | Where notifications about new findings go                                                          |
-| `PUBLIC_URL`                                                           | —                                        | External URL users open; required for SSO                                                          |
-| `ATRIUM_URL`, `ATRIUM_CONNECT_TOKEN` (`ATRIUM_CLIENT_SECRET` optional) | —                                        | Join an Atrium ([ATRIUM.md](ATRIUM.md))                                                            |
+| Variable                                                               | Default                                  |                                                                                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `DB_URL`                                                               | `sqlite:./.data/fathom.db`               | `sqlite:<path>`, `postgres://…`, `mysql://…`                                                                           |
+| `BACKUP_HOUR`, `BACKUP_KEEP`, `BACKUP_DIR`                             | `2`, `7`, `backups` next to the database | SQLite is backed up every night at this hour (server time; `off` to stop), see [Backups](#backups)                     |
+| `PORT` / `HOST`                                                        | `8080` / `0.0.0.0`                       |                                                                                                                        |
+| `AUTO_MIGRATE`                                                         | `true`                                   | Run migrations at start                                                                                                |
+| `SEED_DEMO`                                                            | `false`                                  | Seed Demo Audiometrics ApS into an empty database                                                                      |
+| `STATIC_DIR`                                                           | —                                        | Directory of the built SPA to serve                                                                                    |
+| `COOKIE_SECURE`                                                        | `true` in production                     | Secure session cookies                                                                                                 |
+| `TRUST_PROXY`                                                          | private networks                         | Proxies believed about a caller's address: their addresses, `false`, or `true` if the proxy replaces `X-Forwarded-For` |
+| `GATEWAY_URL`, `GATEWAY_TOKEN`, `GATEWAY_HMAC_SECRET`                  | —                                        | Connector gateway                                                                                                      |
+| `GATEWAY_ALLOWED_HOSTS`                                                | host of `GATEWAY_URL`                    | Outbound allowlist for the gateway URL                                                                                 |
+| `WEBHOOK_SECRET`                                                       | —                                        | Verifies change events from the gateway                                                                                |
+| `DEMO_CONNECTOR`                                                       | `false`                                  | Built-in mock QMS for evaluation                                                                                       |
+| `REFRESH_INTERVAL_SEC`                                                 | `900`                                    | Reference refresh interval                                                                                             |
+| `VULN_FEED`                                                            | `osv`                                    | CVE watch feed: `osv`, `demo`, `off`                                                                                   |
+| `VULN_CHECK_INTERVAL_SEC`                                              | `86400`                                  | CVE check interval (minimum 3600)                                                                                      |
+| `ARCHLENS_URL`, `ARCHLENS_TOKEN`                                       | —                                        | Take the component inventory from archlens                                                                             |
+| `NOTIFY_WEBHOOK_URL`, `SMTP_URL`                                       | —                                        | Where notifications about new findings go                                                                              |
+| `PUBLIC_URL`                                                           | —                                        | External URL users open; required for SSO                                                                              |
+| `ATRIUM_URL`, `ATRIUM_CONNECT_TOKEN` (`ATRIUM_CLIENT_SECRET` optional) | —                                        | Join an Atrium ([ATRIUM.md](ATRIUM.md))                                                                                |
 
 The CVE watch variables (archlens, NVD, webhook and e-mail) are described in [CVE watch](VULNERABILITIES.md).
 Single sign-on (`OIDC_*`) and branding (`BRAND_*`) variables are listed in [Authentication](AUTHENTICATION.md) and
