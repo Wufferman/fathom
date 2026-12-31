@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link } from "./router.js";
 import {
   useEffect,
   useId,

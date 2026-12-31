@@ -23,7 +23,7 @@ GitHub or Gitea. Server products (PostgreSQL, nginx) have no package identifier,
   and matches version ranges locally, spaced to the public rate limit. `CombinedFeed` merges it with OSV. A
   component a feed did not answer for is not counted as checked, so a failed lookup never closes findings.
 - **Kernel service `notifier`.** Modules describe what happened (`Notification`); the server sends it to a chat
-  webhook (Slack, Teams workflow or generic JSON) and/or by SMTP (nodemailer). The CVE watch notifies after the
+  webhook (Slack, Teams workflow or generic JSON) and/or by SMTP (`apps/server/src/mail.ts`). The CVE watch notifies after the
   transaction, about new findings from a configurable severity, newly known-exploited ones and reopened ones.
 - **Fields added to existing entities** are declared with `addedIn: "<migration>"`; the entity kit leaves them out
   of the first table and generates `addColumn` migrations, so upgrades and fresh installs end with the same schema.

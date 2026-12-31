@@ -66,7 +66,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          react: ["react", "react-dom", "@tanstack/react-query", "wouter", "i18next", "react-i18next"],
+          react: ["react", "react-dom", "@tanstack/react-query", "i18next", "react-i18next"],
         },
       },
     },

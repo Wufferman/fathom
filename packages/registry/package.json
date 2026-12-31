@@ -13,29 +13,29 @@
   "dependencies": {
     "@fathom/core": "workspace:*",
     "@fathom/framework-packs": "workspace:*",
-    "@fathom/module-sdk": "workspace:*",
     "@fathom/module-assets": "workspace:*",
-    "@fathom/module-risks": "workspace:*",
-    "@fathom/module-controls": "workspace:*",
-    "@fathom/module-policies": "workspace:*",
-    "@fathom/module-evidence": "workspace:*",
-    "@fathom/module-incidents": "workspace:*",
-    "@fathom/module-suppliers": "workspace:*",
     "@fathom/module-audits": "workspace:*",
     "@fathom/module-capa": "workspace:*",
+    "@fathom/module-controls": "workspace:*",
+    "@fathom/module-evidence": "workspace:*",
+    "@fathom/module-framework-mapping": "workspace:*",
+    "@fathom/module-incidents": "workspace:*",
+    "@fathom/module-integrations": "workspace:*",
     "@fathom/module-management-review": "workspace:*",
     "@fathom/module-objectives": "workspace:*",
-    "@fathom/module-training": "workspace:*",
+    "@fathom/module-policies": "workspace:*",
     "@fathom/module-reporting": "workspace:*",
-    "@fathom/module-integrations": "workspace:*",
-    "@fathom/module-framework-mapping": "workspace:*",
-    "zod": "^4.1.0",
-    "@fathom/module-vulnerabilities": "workspace:*"
+    "@fathom/module-risks": "workspace:*",
+    "@fathom/module-sdk": "workspace:*",
+    "@fathom/module-suppliers": "workspace:*",
+    "@fathom/module-training": "workspace:*",
+    "@fathom/module-vulnerabilities": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "vitest": "^4.0.0",
+    "@fathom/connector-sdk": "workspace:*",
     "@fathom/db": "workspace:*",
     "@fathom/storage-browser": "workspace:*",
-    "@fathom/connector-sdk": "workspace:*"
+    "vitest": "^4.1.12"
   }
 }

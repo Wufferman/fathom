@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   Badge,
@@ -26,6 +25,8 @@ import {
   useCan,
   useMutateOp,
   useOp,
+  Link,
+  useLocation,
 } from "@fathom/ui";
 import { DocumentPreview } from "@fathom/preview";
 import { DOC_TYPES, type ExternalDocument, type ExternalFolder, type ExternalVersion } from "@fathom/core";

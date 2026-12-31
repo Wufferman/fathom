@@ -13,7 +13,7 @@ The GitHub Pages demo must persist data across reloads without a server, using t
 - No Web Worker and no Dexie fallback in this release: the demo data set is small (a few thousand rows), exports take
   milliseconds, and a worker would add a message-passing layer around every operation. IndexedDB is available in all
   supported browsers.
-- Server dialects: SQLite (better-sqlite3), PostgreSQL (pg), MySQL 8 (mysql2). A shared conformance suite runs the
+- Server dialects: SQLite (Node's own, `node:sqlite`), PostgreSQL (pg), MySQL 8 (mysql2). A shared conformance suite runs the
   same repository tests against all four targets in CI.
 
 ## Consequences

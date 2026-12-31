@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link } from "./router.js";
 import { useTranslation } from "react-i18next";
 import { useCan, useMutateOp, useOp, useUsers } from "./api.js";
 import { Badge, Button, ErrorBox, Input, Modal, Select, Spinner, type Tone } from "./components.js";

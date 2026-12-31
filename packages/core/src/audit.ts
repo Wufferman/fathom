@@ -1,5 +1,4 @@
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { sha256Hex } from "./sha256.js";
 import type { Store } from "./store.js";
 import { canonicalJson, newId, nowIso } from "./util.js";
 
@@ -19,9 +18,7 @@ export interface AuditEntry {
   hash: string;
 }
 
-export function sha256Hex(input: string): string {
-  return bytesToHex(sha256(utf8ToBytes(input)));
-}
+export { sha256Hex };
 
 export function hashEntry(e: Omit<AuditEntry, "hash" | "id">): string {
   return sha256Hex(

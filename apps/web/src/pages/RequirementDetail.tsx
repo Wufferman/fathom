@@ -1,5 +1,4 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   Badge,
@@ -26,6 +25,7 @@ import {
   useEnabled,
   useMutateOp,
   useOp,
+  Link,
 } from "@fathom/ui";
 import { ApiError, type RequirementView, type StateRow } from "@fathom/core";
 import { useQueryClient } from "@tanstack/react-query";

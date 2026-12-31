@@ -17,7 +17,7 @@ import {
   TextRun,
   WidthType,
 } from "docx";
-import ExcelJS from "exceljs";
+import { writeXlsx } from "@fathom/formats";
 import { PNG } from "pngjs";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "demo-files");
@@ -116,12 +116,6 @@ async function docx(file: string, title: string, version: string, steps: string[
 }
 
 async function xlsx(file: string) {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = ORG;
-  wb.created = new Date("2026-01-05T00:00:00Z");
-  const ws = wb.addWorksheet("Training matrix");
-  ws.addRow(["Employee", "Role", "ISMS awareness", "Phishing simulation", "Secure development", "Due"]).font =
-    { bold: true };
   const people = [
     ["Mette Holm", "CEO"],
     ["Anders Kjær", "ISMS manager"],
@@ -131,29 +125,41 @@ async function xlsx(file: string) {
     ["Lars Friis", "IT"],
     ["Emma Dahl", "Support"],
   ];
-  people.forEach(([n, r], i) =>
-    ws.addRow([
-      n,
-      r,
-      "✓",
-      i % 3 === 0 ? "pending" : "✓",
-      r === "Developer" ? "✓" : "n/a",
-      new Date(Date.UTC(2026, 2 + i, 1)),
-    ]),
-  );
-  ws.addRow([]);
-  ws.addRow(["Completion", "", { formula: 'COUNTIF(C2:C8,"✓")/7' }, { formula: 'COUNTIF(D2:D8,"✓")/7' }]);
-  ws.getColumn(1).width = 18;
-  ws.getColumn(2).width = 16;
-  [3, 4, 5].forEach((c) => (ws.getColumn(c).width = 20));
-  ws.getColumn(6).width = 12;
-  ws.getColumn(6).numFmt = "yyyy-mm-dd";
-  const ws2 = wb.addWorksheet("Courses");
-  ws2.addRow(["Course", "Frequency", "Owner"]).font = { bold: true };
-  ws2.addRow(["ISMS awareness", "Yearly", "ISMS manager"]);
-  ws2.addRow(["Phishing simulation", "Quarterly", "IT"]);
-  ws2.addRow(["Secure development (IEC 81001-5-1)", "Yearly", "R&D lead"]);
-  writeAtomic(join(OUT, file), new Uint8Array(await wb.xlsx.writeBuffer()));
+  const training = {
+    name: "Training matrix",
+    widths: [18, 16, 20, 20, 20, 12],
+    rows: [
+      {
+        look: "bold" as const,
+        cells: ["Employee", "Role", "ISMS awareness", "Phishing simulation", "Secure development", "Due"],
+      },
+      ...people.map(([n, r], i) => [
+        n,
+        r,
+        "✓",
+        i % 3 === 0 ? "pending" : "✓",
+        r === "Developer" ? "✓" : "n/a",
+        new Date(Date.UTC(2026, 2 + i, 1)),
+      ]),
+      [],
+      [
+        "Completion",
+        "",
+        { formula: 'COUNTIF(C2:C8,"✓")/7', value: 1 },
+        { formula: 'COUNTIF(D2:D8,"✓")/7', value: 4 / 7 },
+      ],
+    ],
+  };
+  const courses = {
+    name: "Courses",
+    rows: [
+      { look: "bold" as const, cells: ["Course", "Frequency", "Owner"] },
+      ["ISMS awareness", "Yearly", "ISMS manager"],
+      ["Phishing simulation", "Quarterly", "IT"],
+      ["Secure development (IEC 81001-5-1)", "Yearly", "R&D lead"],
+    ],
+  };
+  writeAtomic(join(OUT, file), await writeXlsx([training, courses], { creator: ORG }));
 }
 
 function png(file: string) {

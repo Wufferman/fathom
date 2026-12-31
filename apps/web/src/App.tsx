@@ -1,14 +1,16 @@
 import { lazy, Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from "react";
-import { Link, Route, Router, Switch, useLocation, useParams } from "wouter";
-import { useHashLocation } from "wouter/use-hash-location";
 import { useTranslation } from "react-i18next";
 import {
   EntityDetailPage,
   EntityListPage,
+  Link,
+  Router,
+  Routes,
   Spinner,
   atLeast,
   useApi,
   useEnabled,
+  useLocation,
   useMe,
   useOp,
 } from "@fathom/ui";
@@ -164,18 +166,15 @@ function Authenticated() {
   return (
     <Shell>
       <Suspense fallback={<Spinner />}>
-        <Switch>
-          {routes.map((r) => (
-            <Route key={r.path} path={r.path}>
-              {(params) => (
-                <ModuleGate module={r.module}>{r.render(params as Record<string, string>)}</ModuleGate>
-              )}
-            </Route>
-          ))}
-          <Route>
-            <NotFound />
-          </Route>
-        </Switch>
+        <Routes
+          routes={routes}
+          render={(r, params) => (
+            <ModuleGate key={r.path} module={r.module}>
+              {r.render(params)}
+            </ModuleGate>
+          )}
+          fallback={<NotFound />}
+        />
       </Suspense>
     </Shell>
   );
@@ -210,10 +209,10 @@ export function App() {
   const api = useApi();
   const content = <Gate />;
   return api.runtime === "local" ? (
-    <Router hook={useHashLocation}>{content}</Router>
+    <Router hash>{content}</Router>
   ) : (
     <Router base={import.meta.env.BASE_URL.replace(/\/$/, "")}>{content}</Router>
   );
 }
 
-export { atLeast, useParams };
+export { atLeast };

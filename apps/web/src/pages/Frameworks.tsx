@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { parse as parseYaml } from "yaml";
 import {
@@ -16,6 +15,7 @@ import {
   useCan,
   useMutateOp,
   useOp,
+  Link,
 } from "@fathom/ui";
 import { parseCsv } from "@fathom/preview";
 import { useQueryClient } from "@tanstack/react-query";
@@ -94,12 +94,9 @@ export function parsePackFile(name: string, text: string): unknown {
 async function readUserTextRows(file: File): Promise<{ refId: string; text: string }[]> {
   let table: string[][];
   if (/\.xlsx$/i.test(file.name)) {
-    const ExcelJS = (await import("exceljs")).default;
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(await file.arrayBuffer());
-    const ws = wb.worksheets[0]!;
-    table = [];
-    ws.eachRow((row) => table.push([String(row.getCell(1).text ?? ""), String(row.getCell(2).text ?? "")]));
+    const { readXlsx } = await import("@fathom/formats");
+    const [sheet] = await readXlsx(await file.arrayBuffer(), { maxCols: 2 });
+    table = (sheet?.rows ?? []).map((r) => [r[0]?.text ?? "", r[1]?.text ?? ""]);
   } else table = parseCsv(await file.text(), 100_000);
   const first = table[0]?.[0]?.toLowerCase().replace(/[^a-z]/g, "");
   if (first === "refid" || first === "ref" || first === "id") table = table.slice(1);

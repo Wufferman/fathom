@@ -13,11 +13,11 @@
   "dependencies": {
     "@fathom/core": "workspace:*",
     "@fathom/db": "workspace:*",
-    "kysely": "^0.29.0",
-    "sql.js": "^1.13.0"
+    "kysely": "^0.29.10",
+    "sql.js": "^1.17.0"
   },
   "devDependencies": {
-    "@types/sql.js": "^1.4.9",
-    "vitest": "^4.0.0"
+    "@types/sql.js": "^1.16.1",
+    "vitest": "^4.1.12"
   }
 }

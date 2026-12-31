@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -26,6 +25,8 @@ import {
   useMe,
   useMutateOp,
   useOp,
+  Link,
+  useLocation,
 } from "@fathom/ui";
 
 interface Task {

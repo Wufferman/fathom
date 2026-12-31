@@ -1,7 +1,6 @@
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import type { ModuleUi } from "@fathom/module-sdk";
-import { Card, PageHeader, Progress, Spinner, cx, useOp } from "@fathom/ui";
+import { Card, PageHeader, Progress, Spinner, cx, useOp, Link } from "@fathom/ui";
 
 interface Cov {
   framework: { id: string; name: string };

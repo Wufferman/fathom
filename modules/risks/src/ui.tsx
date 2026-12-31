@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import type { ModuleUi } from "@fathom/module-sdk";
-import { Button, Card, LinksPanel, PageHeader, Spinner, Tabs, cx, useOp } from "@fathom/ui";
+import { Button, Card, LinksPanel, PageHeader, Spinner, Tabs, cx, useOp, Link } from "@fathom/ui";
 
 interface Matrix {
   settings: { matrixSize: number; appetite: number; likelihoodLabels: string[]; impactLabels: string[] };

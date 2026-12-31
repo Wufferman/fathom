@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { Sheet } from "@fathom/formats";
 import { buildSandboxedDocument } from "./sandbox.js";
 import { parseCsv, previewKind } from "./kinds.js";
 
@@ -202,53 +203,14 @@ function DocxView({ blob }: { blob: Blob }) {
   );
 }
 
-interface SheetData {
-  name: string;
-  rows: { v: string; f?: string }[][];
-}
-
 function SheetView({ blob, note }: { blob: Blob; note: string }) {
-  const [sheets, setSheets] = useState<SheetData[] | null>(null);
+  const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const [active, setActive] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     (async () => {
-      const ExcelJS = (await import("exceljs")).default;
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(await blob.arrayBuffer());
-      const out: SheetData[] = [];
-      wb.eachSheet((ws) => {
-        const rows: SheetData["rows"] = [];
-        const maxCol = Math.min(ws.columnCount, 50);
-        ws.eachRow({ includeEmpty: true }, (row, n) => {
-          if (n > 1000) return;
-          const cells: { v: string; f?: string }[] = [];
-          for (let c = 1; c <= maxCol; c++) {
-            const cell = row.getCell(c);
-            const val = cell.value as unknown;
-            if (val && typeof val === "object" && "formula" in (val as object)) {
-              const fv = val as { formula: string; result?: unknown };
-              cells.push({
-                v:
-                  fv.result === undefined || fv.result === null
-                    ? ""
-                    : String(typeof fv.result === "object" ? JSON.stringify(fv.result) : fv.result),
-                f: `=${fv.formula}`,
-              });
-            } else if (val instanceof Date) cells.push({ v: val.toISOString().slice(0, 10) });
-            else if (val && typeof val === "object" && "richText" in (val as object))
-              cells.push({
-                v: (val as { richText: { text: string }[] }).richText.map((r) => r.text).join(""),
-              });
-            else if (val && typeof val === "object" && "text" in (val as object))
-              cells.push({ v: String((val as { text: string }).text) });
-            else cells.push({ v: val === null || val === undefined ? "" : String(val) });
-          }
-          rows.push(cells);
-        });
-        out.push({ name: ws.name, rows });
-      });
-      setSheets(out);
+      const { readXlsx } = await import("@fathom/formats");
+      setSheets(await readXlsx(await blob.arrayBuffer(), { maxRows: 1000, maxCols: 50 }));
     })().catch((e: Error) => setErr(e.message));
   }, [blob]);
   if (err) return <div className="p-4 text-sm text-red-700">XLSX error: {err}</div>;
@@ -264,9 +226,13 @@ function SheetView({ blob, note }: { blob: Blob; note: string }) {
               <tr key={i}>
                 <th className="sticky left-0 border border-line bg-subtle px-1 text-ink-faint">{i + 1}</th>
                 {r.map((c, j) => (
-                  <td key={j} title={c.f} className="max-w-64 truncate border border-line px-1.5 py-0.5">
-                    {c.v}
-                    {c.f && <span className="ml-1 text-[9px] text-violet-600">ƒ</span>}
+                  <td
+                    key={j}
+                    title={c.formula === undefined ? undefined : `=${c.formula}`}
+                    className="max-w-64 truncate border border-line px-1.5 py-0.5"
+                  >
+                    {c.text}
+                    {c.formula !== undefined && <span className="ml-1 text-[9px] text-violet-600">ƒ</span>}
                   </td>
                 ))}
               </tr>

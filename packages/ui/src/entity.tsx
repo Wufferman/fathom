@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation } from "./router.js";
 import { useTranslation } from "react-i18next";
 import type { EntityDef, FieldDef } from "@fathom/core";
 import { atLeast, useCan, useMe, useMutateOp, useOp } from "./api.js";

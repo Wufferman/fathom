@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   Badge,
@@ -16,6 +15,7 @@ import {
   useApi,
   useModules,
   useOp,
+  useLocation,
 } from "@fathom/ui";
 import { useQueryClient } from "@tanstack/react-query";
 

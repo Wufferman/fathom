@@ -43,6 +43,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Far fewer packages from others (see "Dependencies" in [SECURITY.md](SECURITY.md)): SQLite and password hashing are Node's own,
+  and Excel files, QR codes, mail, cookies, security headers, rate limits and routing are our own code. Databases and
+  passwords stay as they are. The Docker image is one bundle without `node_modules`; its build no longer installs
+  packages outside the lockfile. Running from source needs Node 24.7.
+- New releases of packages are taken after a week, and only with the same proof of origin as before; Actions and base images are
+  fixed to a commit or digest.
 - A component the feed could not check (no package URL, exact version or CPE, or a failed lookup) is no longer
   counted as checked, so its findings are never closed by mistake; the CVE watch page counts such components.
 

@@ -1,4 +1,4 @@
-import type { Transporter } from "nodemailer";
+import { mailServer, sendMail, type Mail } from "./mail.js";
 import type { Notification, Notifier } from "@fathom/core";
 
 export type WebhookFormat = "slack" | "teams" | "generic";
@@ -82,26 +82,21 @@ export function webhookBody(
 /** Chat webhook and/or e-mail. A failing channel does not stop the other; the first error is rethrown. */
 export class ServerNotifier implements Notifier {
   readonly channels: string[];
-  /** Loaded on the first mail: most installs never send one. */
-  private readonly mailer: Promise<Transporter> | null;
+  private readonly mail: ((mail: Mail) => Promise<unknown>) | null;
   constructor(
     private readonly cfg: NotifyConfig,
     private readonly opts: {
       productName: string | (() => Promise<string> | string);
       publicUrl: string | null;
       fetch?: typeof fetch;
-      transport?: Transporter;
+      sendMail?: (mail: Mail) => Promise<unknown>;
     },
   ) {
-    const url = cfg.smtpUrl;
-    this.mailer = opts.transport
-      ? Promise.resolve(opts.transport)
-      : url
-        ? import("nodemailer").then((m) => m.default.createTransport(url))
-        : null;
+    const server = cfg.smtpUrl ? mailServer(cfg.smtpUrl) : null;
+    this.mail = opts.sendMail ?? (server ? (mail) => sendMail(server, mail) : null);
     this.channels = [
       ...(cfg.webhookUrl ? ["webhook"] : []),
-      ...(this.mailer && cfg.emailFrom ? ["email"] : []),
+      ...(this.mail && cfg.emailFrom ? ["email"] : []),
     ];
   }
 
@@ -124,12 +119,10 @@ export class ServerNotifier implements Notifier {
       }
     }
     const to = [...new Set([...this.cfg.emailTo, ...(n.to ?? [])])];
-    if (this.mailer && this.cfg.emailFrom && to.length) {
+    if (this.mail && this.cfg.emailFrom && to.length) {
       const link = absolute(n.href, this.opts.publicUrl);
       try {
-        await (
-          await this.mailer
-        ).sendMail({
+        await this.mail({
           from: this.cfg.emailFrom,
           to: to.join(", "),
           subject: `[${product}] ${n.title}`,

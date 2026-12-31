@@ -11,8 +11,8 @@ import {
   useCan,
   type ResolvedLink,
   useOp,
+  Link,
 } from "@fathom/ui";
-import { Link } from "wouter";
 
 interface Item {
   id: string;

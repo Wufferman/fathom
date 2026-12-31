@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import QRCode from "qrcode";
+import { qrDataUrl } from "@fathom/formats";
 import { Badge, Button, Card, ErrorBox, Field, Input, useBranding, useMe, useMutateOp } from "@fathom/ui";
 import { downloadBlob } from "./DemoBanner";
 
@@ -11,7 +11,7 @@ export function MfaCard() {
   const brand = useBranding();
   const [password, setPassword] = useState("");
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
+  const qr = useMemo(() => setup && qrDataUrl(setup.uri), [setup]);
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const begin = useMutateOp<{ secret: string; uri: string }>("auth.mfa.begin", {
@@ -36,17 +36,6 @@ export function MfaCard() {
     },
   });
   const disable = useMutateOp("auth.mfa.disable", { onSuccess: () => setPassword("") });
-
-  useEffect(() => {
-    if (!setup) return setQr(null);
-    let live = true;
-    void QRCode.toDataURL(setup.uri, { margin: 1, width: 200, errorCorrectionLevel: "M" }).then(
-      (d) => live && setQr(d),
-    );
-    return () => {
-      live = false;
-    };
-  }, [setup]);
 
   if (!me) return null;
   const error = begin.error ?? confirm.error ?? regen.error ?? disable.error;

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import type { ModuleUi } from "@fathom/module-sdk";
 import {
@@ -18,6 +17,7 @@ import {
   useEnabled,
   useMutateOp,
   useOp,
+  Link,
 } from "@fathom/ui";
 
 interface Summary {

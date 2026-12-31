@@ -13,16 +13,15 @@
   "dependencies": {
     "@fathom/core": "workspace:*",
     "@fathom/module-sdk": "workspace:*",
-    "zod": "^4.1.0",
     "@fathom/ui": "workspace:*",
-    "react-i18next": "^16.0.0",
-    "wouter": "^3.7.0"
+    "react-i18next": "^18.0.4",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0",
-    "react": "^19.0.0"
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1"
   }
 }

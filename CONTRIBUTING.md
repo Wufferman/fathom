@@ -1,6 +1,6 @@
 # Contributing
 
-1. Use Node 22 and pnpm 10. Run `pnpm install`.
+1. Use Node 24.7 or later and pnpm 10. Run `pnpm install`.
 2. Before opening a pull request run `pnpm run lint`, `pnpm run typecheck`, `pnpm run test` and, for UI changes,
    `pnpm run e2e`.
 3. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` …) and keep commits small.
