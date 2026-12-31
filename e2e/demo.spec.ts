@@ -9,7 +9,11 @@ test("dashboard shows the next five things and metrics from the seeded demo", as
   await boot(page);
   await expect(page.getByRole("heading", { name: /Hello/ })).toBeVisible();
   await expect(page.getByText("Next 5 things")).toBeVisible();
-  await expect(page.getByText("Open risks")).toBeVisible();
+  // Only what needs action, with the reason; totals are on the lists.
+  const metrics = page.getByTestId("metrics");
+  await expect(metrics.getByText("Risks above appetite")).toBeVisible();
+  await expect(metrics.getByText(/Higher than you decided to accept/)).toBeVisible();
+  await expect(page.getByText("Open risks")).toHaveCount(0);
 });
 
 test("raising a requirement to Assure reveals approval; N/A requires a justification", async ({ page }) => {
@@ -25,7 +29,7 @@ test("raising a requirement to Assure reveals approval; N/A requires a justifica
   await dialog.getByRole("textbox").fill("No threat intelligence feeds are relevant to our scope.");
   page.once("dialog", (d) => d.accept());
   await dialog.getByRole("button", { name: "Exclude" }).click();
-  await expect(page.getByText("No threat intelligence feeds are relevant to our scope.")).toBeVisible();
+  await expect(page.getByText(/^Justification for exclusion: No threat intelligence feeds/)).toBeVisible();
 });
 
 test("mandatory clauses cannot be set to not applicable", async ({ page }) => {
@@ -41,17 +45,22 @@ test("mandatory clauses cannot be set to not applicable", async ({ page }) => {
 test("disabling a module hides its navigation and pages; data comes back on re-enable", async ({ page }) => {
   await boot(page, "/admin/modules");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
-  await expect(nav.getByRole("link", { name: "Incidents" })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Incidents & CVEs" });
+  await nav.getByRole("link", { name: "Incidents & CVEs" }).click();
+  await expect(tabs.getByRole("link", { name: "Incidents" })).toBeVisible();
+  await page.goto("./#/admin/modules");
   const toggle = page.getByRole("switch", { name: /Incidents: enabled/ });
   await toggle.click({ force: true });
   await expect(toggle).not.toBeChecked();
-  await expect(nav.getByRole("link", { name: "Incidents" })).toHaveCount(0);
+  await nav.getByRole("link", { name: "Incidents & CVEs" }).click();
+  await expect(page.getByRole("heading", { name: "CVE watch" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Incidents" })).toHaveCount(0);
   await page.goto("./#/incidents");
   await expect(page.getByText("This module is switched off")).toBeVisible();
   await page.goto("./#/admin/modules");
   await toggle.click({ force: true });
   await expect(toggle).toBeChecked();
-  await nav.getByRole("link", { name: "Incidents" }).click();
+  await nav.getByRole("link", { name: "Incidents & CVEs" }).click();
   await expect(page.getByRole("table")).toBeVisible();
 });
 
@@ -104,6 +113,7 @@ test("bulk depth editor previews and applies a framework rule", async ({ page })
 
 test("switching to Danish translates the shell", async ({ page }) => {
   await boot(page);
+  await page.getByLabel("Account and view").click();
   await page.getByRole("combobox", { name: "Language" }).selectOption("da");
   await expect(
     page.getByRole("navigation", { name: "Hovednavigation" }).getByRole("link", { name: "Overblik" }),
@@ -120,6 +130,17 @@ test("auditor role is read-only on requirements", async ({ page }) => {
     .getByRole("link", { name: /Threat intelligence/ })
     .click();
   await expect(page.getByRole("radio", { name: /Assure/ })).toBeDisabled();
+});
+
+test("a risk says how bad it is, hides empty fields, and tells its history in words", async ({ page }) => {
+  await boot(page, "/risks");
+  await page.getByRole("link", { name: "Credential phishing of developers" }).click();
+  await expect(page.getByTestId("summary")).toContainText("(16), down to 12 after treatment. That is above");
+  await expect(page.getByText("Threat", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /Show \d+ empty fields/ }).click();
+  await expect(page.getByText("Threat", { exact: true })).toBeVisible();
+  await expect(page.getByText(/linked the control “MFA enforced/)).toBeVisible();
+  await expect(page.getByText(/[0-9a-f]{8}-[0-9a-f]{4}-/)).toHaveCount(0);
 });
 
 test("audit chain verifies in the browser", async ({ page }) => {
@@ -170,6 +191,10 @@ test("M5 acceptance: setup wizard to an exported SoA", async ({ page }) => {
   await expect(page.getByText("Acme Hearing ApS").first()).toBeVisible();
   await page
     .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Requirements" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Requirements" })
     .getByRole("link", { name: "Statement of Applicability" })
     .click();
   await expect(page.getByText("A.8.28").first()).toBeVisible();

@@ -94,6 +94,8 @@ function useRoutes(): RouteDef[] {
       for (const type of ui.entityPages ?? []) {
         const e = ENTITY_DEFS.get(type);
         if (!e) continue;
+        const Summary = ui.entitySummaries?.[type] as
+          ComponentType<{ id: string; row: Record<string, unknown> }> | undefined;
         const Extra = ui.entityExtras?.[type] as
           ComponentType<{ id: string; row: Record<string, unknown> }> | undefined;
         r.push({ path: e.def.route, render: () => <EntityListPage def={e.def} />, module: ui.moduleId });
@@ -103,6 +105,7 @@ function useRoutes(): RouteDef[] {
             <EntityDetailPage
               def={e.def}
               id={p.id!}
+              summary={Summary ? <ExtraLoader type={type} id={p.id!} Extra={Summary} /> : undefined}
               extra={Extra ? <ExtraLoader type={type} id={p.id!} Extra={Extra} /> : undefined}
             />
           ),

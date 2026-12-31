@@ -35,7 +35,7 @@ function Actions({ id }: { id: string }) {
 
 export const capaUi: ModuleUi = {
   moduleId: "capa",
-  nav: [{ to: "/capa", label: "nav.capa", icon: "↻", group: "assurance" }],
+  nav: [{ to: "/capa", label: "nav.capa", icon: "↻", area: "audits" }],
   entityPages: ["corrective_action", "nonconformity"],
   entityExtras: { nonconformity: ({ id }) => <Actions id={id} /> },
 };

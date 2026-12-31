@@ -125,12 +125,15 @@ export function Field({
 }
 
 const inputCls =
-  "block w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 disabled:bg-subtle";
+  "block rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 disabled:bg-subtle";
+/** Full width unless the class says how wide: two widths on one element would leave the winner to the stylesheet. */
+const field = (className?: string) =>
+  cx(inputCls, !/(^|\s)(w-|flex-1)/.test(className ?? "") && "w-full", className);
 export function Input(p: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cx(inputCls, p.className)} />;
+  return <input {...p} className={field(p.className)} />;
 }
 export function Textarea(p: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={4} {...p} className={cx(inputCls, p.className)} />;
+  return <textarea rows={4} {...p} className={field(p.className)} />;
 }
 export function Select({
   options,
@@ -141,7 +144,7 @@ export function Select({
   placeholder?: string;
 }) {
   return (
-    <select {...p} className={cx(inputCls, "pr-8", p.className)}>
+    <select {...p} className={field(cx("pr-8", p.className))}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -278,14 +281,17 @@ export function Stat({
   value,
   tone,
   href,
+  why,
 }: {
   label: ReactNode;
   value: ReactNode;
+  /** What the number means, or what to do about it. */
+  why?: ReactNode;
   tone?: "ok" | "warn" | "bad";
   href?: string;
 }) {
   const inner = (
-    <div className="rounded-lg border border-line bg-surface px-4 py-3">
+    <div className="h-full rounded-lg border border-line bg-surface px-4 py-3">
       <div className="text-xs text-ink-muted">{label}</div>
       <div
         className={cx(
@@ -295,6 +301,7 @@ export function Stat({
       >
         {value}
       </div>
+      {why && <div className="mt-1 text-xs text-ink-muted">{why}</div>}
     </div>
   );
   return href ? (

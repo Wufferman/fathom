@@ -132,6 +132,14 @@ describe("ISMS kernel with demo seed (sql.js)", () => {
     expect(audits.code).toBe("forbidden");
   });
 
+  it("a record's history names the records and people its values point at", async () => {
+    const asset = await call("asset.create", { name: "Named asset" });
+    const r = await call("risk.create", { title: "History test", likelihood: 2, impact: 2 });
+    await call("risk.update", { id: r.id, asset_id: asset.id });
+    const [last] = await call<any[]>("auditLog.history", { entityType: "risk", entityId: r.id });
+    expect(last.names).toEqual({ [asset.id]: "Named asset" });
+  });
+
   it("risk scoring follows the configured matrix", async () => {
     const r = await call("risk.create", {
       title: "Score test",

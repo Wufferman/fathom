@@ -313,7 +313,12 @@ export function EntityListPage({
     <div>
       <PageHeader
         title={t(`entity.${def.type}_plural`, { defaultValue: def.labelPlural })}
-        subtitle={intro}
+        subtitle={
+          intro ??
+          (rows.data?.length
+            ? t("common.inAll", { count: rows.data.length, matching: filtered.length })
+            : undefined)
+        }
         actions={
           <>
             {actions}
@@ -401,11 +406,14 @@ export function EntityListPage({
 export function EntityDetailPage({
   def,
   id,
+  summary,
   extra,
   linkTypes,
 }: {
   def: EntityDef;
   id: string;
+  /** The record in a sentence or two; its computed columns are then left out. */
+  summary?: ReactNode;
   extra?: ReactNode;
   linkTypes?: string[];
 }) {
@@ -413,12 +421,20 @@ export function EntityDetailPage({
   const can = useCan();
   const [, navigate] = useLocation();
   const [editing, setEditing] = useState(false);
+  const [showEmpty, setShowEmpty] = useState(false);
   const row = useOp<Row>(`${def.type}.get`, { id });
   const del = useMutateOp(`${def.type}.delete`, { onSuccess: () => navigate(def.route) });
   if (row.isLoading) return <Spinner />;
   if (row.error || !row.data) return <ErrorBox error={row.error ?? "Not found"} />;
   const r = row.data;
-  const computed = (def.computedColumns ?? []).filter((c) => c.type !== "json");
+  const empty = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
+  // The title is above, and a field nobody filled in says nothing.
+  const fields = def.fields.filter((f) => f.name !== def.titleField);
+  const shown = fields.filter((f) => showEmpty || !empty(r[f.name]));
+  const hidden = fields.filter((f) => empty(r[f.name])).length;
+  const computed = summary
+    ? []
+    : (def.computedColumns ?? []).filter((c) => c.type !== "json" && !empty(r[c.name]));
   return (
     <div>
       <PageHeader
@@ -444,9 +460,10 @@ export function EntityDetailPage({
       />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          {summary}
           <Card>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {def.fields.map((f) => (
+              {shown.map((f) => (
                 <div key={f.name} className={f.type === "longtext" ? "sm:col-span-2" : ""}>
                   <dt className="text-xs text-ink-faint">
                     {t(`field.${def.type}.${f.name}`, { defaultValue: f.label })}
@@ -468,6 +485,15 @@ export function EntityDetailPage({
                 </div>
               ))}
             </dl>
+            {hidden > 0 && (
+              <button
+                className="mt-3 text-xs text-accent-700 hover:underline dark:text-accent-300"
+                aria-expanded={showEmpty}
+                onClick={() => setShowEmpty(!showEmpty)}
+              >
+                {showEmpty ? t("common.hideEmpty") : t("common.showEmpty", { count: hidden })}
+              </button>
+            )}
           </Card>
           {extra}
         </div>

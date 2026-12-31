@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Card,
-  DepthBadge,
   PageHeader,
   Select,
   Spinner,
@@ -142,6 +141,7 @@ export function Soa() {
           value={frameworkId}
           onChange={(e) => setFw(e.target.value)}
           options={fws.data.filter((f) => f.enabled).map((f) => ({ value: f.id, label: f.name }))}
+          className="w-auto"
         />
         <Select
           aria-label={t("common.filter")}
@@ -153,6 +153,7 @@ export function Soa() {
             { value: "excluded", label: t("soa.excluded") },
             { value: "missing", label: t("soa.missing") },
           ]}
+          className="w-auto"
         />
       </div>
       {!soa.data ? (
@@ -196,9 +197,9 @@ export function Soa() {
                   <td className="px-3 py-2 text-sm">{r.title}</td>
                   <td className="px-3 py-2">
                     {r.applicable ? (
-                      <Badge tone="green">{t("common.yes")}</Badge>
+                      <span className="text-xs text-ink-faint">{t("common.yes")}</span>
                     ) : (
-                      <Badge>{t("common.no")}</Badge>
+                      <Badge tone="amber">{t("common.no")}</Badge>
                     )}
                   </td>
                   <td className="px-3 py-2 text-xs">
@@ -208,7 +209,7 @@ export function Soa() {
                     <StatusBadge status={r.status} />
                   </td>
                   <td className="px-3 py-2">
-                    <DepthBadge depth={r.depth} />
+                    <span className="text-xs text-ink-muted">{t(`depth.${r.depth}`)}</span>
                   </td>
                   <td className="px-3 py-2 text-xs">{r.owner}</td>
                   <td className="px-3 py-2 text-xs text-ink-muted">

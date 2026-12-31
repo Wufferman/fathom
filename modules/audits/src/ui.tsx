@@ -34,12 +34,12 @@ function Findings({ id }: { id: string }) {
 export const auditsUi: ModuleUi = {
   moduleId: "audits",
   nav: [
-    { to: "/audits", label: "nav.audits", icon: "⌕", group: "assurance" },
+    { to: "/audits", label: "nav.audits", icon: "⌕", area: "audits" },
     {
       to: "/audits/findings",
       label: "nav.findings",
       icon: "!",
-      group: "assurance",
+      area: "audits",
       minExperience: "standard",
     },
   ],

@@ -33,7 +33,7 @@ function Assessments({ id }: { id: string }) {
 
 export const suppliersUi: ModuleUi = {
   moduleId: "suppliers",
-  nav: [{ to: "/suppliers", label: "nav.suppliers", icon: "⇄", group: "work" }],
+  nav: [{ to: "/suppliers", label: "nav.suppliers", icon: "⇄", area: "risks" }],
   entityPages: ["supplier_assessment", "supplier"],
   entityExtras: { supplier: ({ id }) => <Assessments id={id} /> },
 };

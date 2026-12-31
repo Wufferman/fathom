@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineOp, type OpContext } from "../kernel.js";
+import { can } from "../rbac.js";
 import { AppError, newId } from "../util.js";
 
 export interface LinkType {
@@ -55,6 +56,25 @@ export interface ResolvedLink {
   direction: "out" | "in";
   extra?: Record<string, unknown>;
 }
+
+/** Titles of the records (people included) that these texts name by id. Other people's records only for who may read links. */
+export async function namesIn(ctx: OpContext, texts: string[]): Promise<Record<string, string>> {
+  const ids = [
+    ...new Set(texts.flatMap((x) => x.match(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/g) ?? [])),
+  ];
+  const names: Record<string, string> = {};
+  if (!ids.length) return names;
+  for (const u of await listIn(ctx, "app_user", {}, "id", ids)) names[u.id] = String(u.display_name);
+  if (can(ctx.actor, "requirements.read"))
+    for (const t of linkTypes(ctx))
+      for (const r of await listIn(ctx, t.table, {}, "id", ids)) names[r.id] = titleOf(t, r);
+  return names;
+}
+
+const titleOf = (t: LinkType, r: Record<string, unknown>) =>
+  t.type === "requirement"
+    ? `${String(r.ref_id)} ${String(r[t.titleColumn])}`
+    : String(r[t.titleColumn] ?? r.id);
 
 export async function resolveLinks(ctx: OpContext, type: string, id: string): Promise<ResolvedLink[]> {
   return (await resolveLinksBatch(ctx, type, [id])).get(id) ?? [];
@@ -118,10 +138,7 @@ export async function resolveLinksBatch(
       type: otherType,
       typeLabel: t.label,
       id: otherId,
-      title:
-        otherType === "requirement"
-          ? `${String(row.ref_id)} ${String(row[t.titleColumn])}`
-          : String(row[t.titleColumn] ?? otherId),
+      title: titleOf(t, row),
       href: `${t.href}/${otherId}`,
       relation: String(l.relation),
       direction: dir,
@@ -161,10 +178,7 @@ export const linkOps = [
       return rows
         .map((r) => ({
           id: r.id,
-          title:
-            type === "requirement"
-              ? `${String(r.ref_id)} ${String(r[t.titleColumn])}`
-              : String(r[t.titleColumn] ?? r.id),
+          title: titleOf(t, r),
         }))
         .filter((r) => !needle || r.title.toLowerCase().includes(needle))
         .slice(0, 50);

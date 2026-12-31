@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BrandMark,
@@ -14,35 +14,35 @@ import {
   Link,
   useLocation,
 } from "@fathom/ui";
-import type { NavItem } from "@fathom/module-sdk";
+import type { NavArea, NavItem } from "@fathom/module-sdk";
 import { MODULE_UIS } from "./modules";
 import { Palette, showPalette } from "./Palette";
 import { DemoBanner } from "./pages/DemoBanner";
 
 const CORE_NAV: (NavItem & { perm?: string })[] = [
-  { to: "/", label: "nav.dashboard", icon: "⌂", group: "work" },
-  { to: "/requirements", label: "nav.requirements", icon: "☷", group: "work" },
-  { to: "/soa", label: "nav.soa", icon: "✓", group: "work" },
-  { to: "/checklist", label: "nav.checklist", icon: "☑", group: "work", minExperience: "standard" },
-  { to: "/documents", label: "nav.documents", icon: "❏", group: "work" },
-  { to: "/tasks", label: "nav.tasks", icon: "◷", group: "work" },
-  { to: "/frameworks", label: "nav.frameworks", icon: "⧉", group: "admin", minExperience: "standard" },
-  { to: "/admin/modules", label: "nav.modules", icon: "⊞", group: "admin", perm: "admin.modules" },
-  { to: "/admin/organisation", label: "nav.organisation", icon: "⌘", group: "admin", perm: "admin.org" },
+  { to: "/", label: "nav.dashboard", icon: "⌂", area: "home" },
+  { to: "/requirements", label: "nav.requirements", icon: "☷", area: "requirements" },
+  { to: "/soa", label: "nav.soa", icon: "✓", area: "requirements" },
+  { to: "/checklist", label: "nav.checklist", icon: "☑", area: "requirements", minExperience: "standard" },
+  { to: "/documents", label: "nav.documents", icon: "❏", area: "documents" },
+  { to: "/tasks", label: "nav.tasks", icon: "◷", area: "tasks" },
+  { to: "/frameworks", label: "nav.frameworks", icon: "⧉", area: "requirements", minExperience: "standard" },
+  { to: "/admin/modules", label: "nav.modules", icon: "⊞", area: "admin", perm: "admin.modules" },
+  { to: "/admin/organisation", label: "nav.organisation", icon: "⌘", area: "admin", perm: "admin.org" },
   {
     to: "/admin/branding",
     label: "nav.branding",
     icon: "◐",
-    group: "admin",
+    area: "admin",
     perm: "admin.org",
     minExperience: "standard",
   },
-  { to: "/admin/users", label: "nav.users", icon: "☺", group: "admin", perm: "admin.users" },
+  { to: "/admin/users", label: "nav.users", icon: "☺", area: "admin", perm: "admin.users" },
   {
     to: "/admin/audit",
     label: "nav.auditLog",
     icon: "⛓",
-    group: "admin",
+    area: "admin",
     perm: "admin.audit",
     minExperience: "standard",
   },
@@ -50,10 +50,23 @@ const CORE_NAV: (NavItem & { perm?: string })[] = [
     to: "/admin/data",
     label: "nav.data",
     icon: "⇩",
-    group: "admin",
+    area: "admin",
     perm: "admin.backup",
     minExperience: "standard",
   },
+];
+
+/** The menu, in order. Each opens its first page; the others are tabs above it. */
+const AREAS: NavArea[] = [
+  "home",
+  "tasks",
+  "requirements",
+  "documents",
+  "risks",
+  "controls",
+  "incidents",
+  "audits",
+  "admin",
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -70,14 +83,11 @@ export function Shell({ children }: { children: ReactNode }) {
     ...CORE_NAV.filter((n) => !n.perm || can(n.perm)),
     ...MODULE_UIS.filter((u) => enabled(u.moduleId)).flatMap((u) => u.nav ?? []),
   ].filter((n) => atLeast(me?.experienceMode, n.minExperience));
-  const groups: { id: NavItem["group"]; label: string }[] = [
-    { id: "work", label: t("nav.group.work") },
-    { id: "assurance", label: t("nav.group.assurance") },
-    { id: "admin", label: t("nav.group.admin") },
-  ];
   const active = (to: string) => (to === "/" ? loc === "/" : loc === to || loc.startsWith(to + "/"));
   // most specific match wins (e.g. /risks/matrix over /risks)
-  const best = items.filter((i) => active(i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to;
+  const best = items.filter((i) => active(i.to)).sort((a, b) => b.to.length - a.to.length)[0];
+  const pagesOf = (area: NavArea) => items.filter((i) => i.area === area);
+  const tabs = best ? pagesOf(best.area) : [];
   return (
     <div className="flex min-h-full flex-col">
       <Palette places={items.map((i) => ({ to: i.to, label: t(i.label), icon: i.icon }))} />
@@ -96,46 +106,62 @@ export function Shell({ children }: { children: ReactNode }) {
               <div className="truncate text-xs text-ink-faint">{org.data?.name}</div>
             </div>
           </div>
-          <nav aria-label={t("nav.main")} className="space-y-4 p-3">
-            {groups.map((g) => {
-              const gi = items.filter((i) => (i.group ?? "work") === g.id);
-              if (!gi.length) return null;
-              return (
-                <div key={g.id}>
-                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
-                    {g.label}
-                  </div>
-                  <ul className="space-y-0.5">
-                    {gi.map((i) => (
-                      <li key={i.to}>
-                        <Link
-                          href={i.to}
-                          onClick={() => setOpen(false)}
-                          aria-current={best === i.to ? "page" : undefined}
-                          className={cx(
-                            "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm",
-                            best === i.to
-                              ? "bg-accent-50 font-medium text-accent-800 dark:bg-accent-800/30 dark:text-accent-100"
-                              : "text-ink-muted hover:bg-subtle hover:text-ink",
-                          )}
-                        >
-                          <span aria-hidden className="w-4 text-center text-xs opacity-70">
-                            {i.icon}
-                          </span>
-                          {t(i.label)}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+          <nav aria-label={t("nav.main")} className="p-3">
+            <ul className="space-y-0.5">
+              {AREAS.map((area) => {
+                const first = pagesOf(area)[0];
+                if (!first) return null;
+                const here = best?.area === area;
+                return (
+                  <li key={area} className={area === "admin" ? "mt-3 border-t border-line pt-3" : undefined}>
+                    <Link
+                      href={first.to}
+                      onClick={() => setOpen(false)}
+                      aria-current={here ? "page" : undefined}
+                      className={cx(
+                        "flex items-center gap-2 rounded-md px-2 py-2 text-sm",
+                        here
+                          ? "bg-accent-50 font-medium text-accent-800 dark:bg-accent-800/30 dark:text-accent-100"
+                          : "text-ink-muted hover:bg-subtle hover:text-ink",
+                      )}
+                    >
+                      <span aria-hidden className="w-4 text-center text-xs opacity-70">
+                        {area === "admin" ? "⚙" : first.icon}
+                      </span>
+                      {t(`nav.area.${area}`)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
         </aside>
         {open && <div className="fixed inset-0 z-20 bg-black/30 lg:hidden" onClick={() => setOpen(false)} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onMenu={() => setOpen(true)} />
           <main id="main" className="print-full mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+            {tabs.length > 1 && (
+              <nav
+                aria-label={t("nav.area." + best!.area)}
+                className="no-print -mt-2 mb-5 flex gap-1 overflow-x-auto border-b border-line"
+              >
+                {tabs.map((i) => (
+                  <Link
+                    key={i.to}
+                    href={i.to}
+                    aria-current={i === best ? "page" : undefined}
+                    className={cx(
+                      "whitespace-nowrap border-b-2 px-3 py-2 text-sm",
+                      i === best
+                        ? "border-accent-600 font-medium text-ink"
+                        : "border-transparent text-ink-muted hover:text-ink",
+                    )}
+                  >
+                    {t(i.label)}
+                  </Link>
+                ))}
+              </nav>
+            )}
             {children}
           </main>
         </div>
@@ -145,24 +171,7 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 function TopBar({ onMenu }: { onMenu: () => void }) {
-  const { t, i18n } = useTranslation();
-  const me = useMe().data;
-  const api = useApi();
-  const update = useMutateOp("users.updateMe");
-  const logout = useMutateOp("auth.logout", { onSuccess: () => location.reload() });
-  const dark = document.documentElement.classList.contains("dark");
-  const [, force] = useState(0);
-  const toggleTheme = () => {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("fathom-theme", next ? "dark" : "light");
-    force((x) => x + 1);
-  };
-  const setLang = (lng: string) => {
-    void i18n.changeLanguage(lng);
-    localStorage.setItem("fathom-lang", lng);
-    update.mutate({ locale: lng });
-  };
+  const { t } = useTranslation();
   return (
     <header className="no-print sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only">
@@ -192,52 +201,106 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         <kbd className="hidden text-[10px] text-ink-faint sm:inline">Ctrl K</kbd>
       </button>
       <div className="flex-1" />
-      <label className="flex items-center gap-1 text-xs text-ink-muted">
-        <span className="hidden sm:inline">{t("experience.label")}</span>
-        <select
-          aria-label={t("experience.label")}
-          value={me?.experienceMode ?? "standard"}
-          onChange={(e) => update.mutate({ experienceMode: e.target.value })}
-          className="rounded border border-line bg-surface px-1.5 py-1 text-xs"
-        >
-          {(["simple", "standard", "expert"] as const).map((m) => (
-            <option key={m} value={m}>
-              {t(`experience.${m}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <select
-        aria-label={t("common.language")}
-        value={i18n.language.slice(0, 2)}
-        onChange={(e) => setLang(e.target.value)}
-        className="rounded border border-line bg-surface px-1.5 py-1 text-xs"
+      <AccountMenu />
+    </header>
+  );
+}
+
+/** Who is signed in, and what they set once and then forget: view, language, theme. */
+function AccountMenu() {
+  const { t, i18n } = useTranslation();
+  const me = useMe().data;
+  const api = useApi();
+  const update = useMutateOp("users.updateMe");
+  const logout = useMutateOp("auth.logout", { onSuccess: () => location.reload() });
+  const dark = document.documentElement.classList.contains("dark");
+  const [, force] = useState(0);
+  const toggleTheme = () => {
+    const next = !document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("fathom-theme", next ? "dark" : "light");
+    force((x) => x + 1);
+  };
+  const setLang = (lng: string) => {
+    void i18n.changeLanguage(lng);
+    localStorage.setItem("fathom-lang", lng);
+    update.mutate({ locale: lng });
+  };
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [loc] = useLocation();
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menu.current?.contains(e.target as Node))
+        menu.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+  useEffect(() => menu.current?.removeAttribute("open"), [loc]);
+  const row = "flex items-center justify-between gap-4 px-3 py-1.5 text-sm";
+  const select = "rounded border border-line bg-surface px-1.5 py-1 text-xs";
+  return (
+    <details ref={menu} className="relative">
+      <summary
+        aria-label={t("nav.account")}
+        className="flex cursor-pointer list-none items-center gap-2 rounded px-2 py-1 text-sm hover:bg-subtle"
       >
-        <option value="en">EN</option>
-        <option value="da">DA</option>
-      </select>
-      <button
-        onClick={toggleTheme}
-        className="rounded p-1.5 text-sm hover:bg-subtle"
-        aria-label={t("common.toggleTheme")}
-        title={t("common.toggleTheme")}
-      >
-        {dark ? "☀" : "☾"}
-      </button>
-      <Link href="/profile" className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-subtle">
         <span className="flex size-6 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-800">
           {me?.displayName?.[0] ?? "?"}
         </span>
         <span className="hidden sm:inline">{me?.displayName}</span>
-      </Link>
-      {api.runtime === "server" && (
-        <button
-          onClick={() => logout.mutate({})}
-          className="rounded px-2 py-1 text-xs text-ink-muted hover:bg-subtle"
-        >
-          {t("auth.logout")}
-        </button>
-      )}
-    </header>
+        <span aria-hidden className="text-xs text-ink-faint">
+          ▾
+        </span>
+      </summary>
+      <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-line bg-surface py-2 shadow-lg">
+        <label className={row}>
+          {t("experience.label")}
+          <select
+            value={me?.experienceMode ?? "standard"}
+            onChange={(e) => update.mutate({ experienceMode: e.target.value })}
+            className={select}
+          >
+            {(["simple", "standard", "expert"] as const).map((m) => (
+              <option key={m} value={m}>
+                {t(`experience.${m}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="px-3 pb-1.5 text-xs text-ink-faint">
+          {t(`experience.help.${me?.experienceMode ?? "standard"}`)}
+        </p>
+        <label className={row}>
+          {t("common.language")}
+          <select
+            value={i18n.language.slice(0, 2)}
+            onChange={(e) => setLang(e.target.value)}
+            className={select}
+          >
+            <option value="en">English</option>
+            <option value="da">Dansk</option>
+          </select>
+        </label>
+        <label className={row}>
+          {t("nav.dark")}
+          <input type="checkbox" className="size-4 accent-accent-600" checked={dark} onChange={toggleTheme} />
+        </label>
+        <div className="mt-1 border-t border-line pt-1">
+          <Link href="/profile" className={cx(row, "hover:bg-subtle")}>
+            {t("nav.profile")}
+          </Link>
+          {api.runtime === "server" && (
+            <button onClick={() => logout.mutate({})} className={cx(row, "w-full text-left hover:bg-subtle")}>
+              {t("auth.logout")}
+            </button>
+          )}
+        </div>
+      </div>
+    </details>
   );
 }

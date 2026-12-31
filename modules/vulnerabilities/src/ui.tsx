@@ -307,12 +307,12 @@ function RequirementPanel() {
 export const vulnerabilitiesUi: ModuleUi = {
   moduleId: "vulnerabilities",
   nav: [
-    { to: "/vulnerabilities/watch", label: "nav.cveWatch", icon: "⚠", group: "work" },
+    { to: "/vulnerabilities/watch", label: "nav.cveWatch", icon: "⚠", area: "incidents" },
     {
       to: "/vulnerabilities/components",
       label: "nav.components",
       icon: "⧉",
-      group: "work",
+      area: "incidents",
       minExperience: "standard",
     },
   ],

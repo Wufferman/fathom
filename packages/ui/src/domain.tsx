@@ -2,7 +2,17 @@ import { useState } from "react";
 import { Link } from "./router.js";
 import { useTranslation } from "react-i18next";
 import { useCan, useMutateOp, useOp, useUsers } from "./api.js";
-import { Badge, Button, ErrorBox, Input, Modal, Select, Spinner, type Tone } from "./components.js";
+import {
+  Badge,
+  Button,
+  ErrorBox,
+  Input,
+  Modal,
+  Select,
+  Spinner,
+  formatDate,
+  type Tone,
+} from "./components.js";
 
 export const DEPTH_TONES: Tone[] = ["neutral", "blue", "violet", "amber"];
 
@@ -217,55 +227,106 @@ export function LinkPicker({
   );
 }
 
+interface HistoryEntry {
+  id: string;
+  at: string;
+  action: string;
+  actorName: string;
+  diff: Record<string, unknown> | null;
+  /** Titles of the records its values name by id. */
+  names: Record<string, string>;
+}
+
+/** What happened to a record, in sentences. The full detail stays in the audit log. */
 export function History({ type, id }: { type: string; id: string }) {
   const { t, i18n } = useTranslation();
-  const h = useOp<
-    {
-      id: string;
-      seq: number;
-      at: string;
-      action: string;
-      actorName: string;
-      diff: Record<string, unknown> | null;
-    }[]
-  >("auditLog.history", { entityType: type, entityId: id });
+  const h = useOp<HistoryEntry[]>("auditLog.history", { entityType: type, entityId: id });
+  const [all, setAll] = useState(false);
   if (!h.data?.length) return <p className="text-sm text-ink-faint">{t("history.none")}</p>;
+
+  const words = (s: string) => s.replace(/_(id|at)$/, "").replace(/[._]/g, " ");
+  const field = (k: string) =>
+    t(`field.${type}.${k}`, { defaultValue: t(`field.${k}`, { defaultValue: words(k) }) }).toLowerCase();
+  /** A value as people know it; undefined when it is too long or too technical to quote. */
+  const value = (k: string, v: unknown, names: Record<string, string>): string | undefined => {
+    if (typeof v === "boolean") return t(v ? "common.yes" : "common.no");
+    if (typeof v === "object") return undefined;
+    const s = String(v);
+    if (names[s]) return `“${names[s]}”`;
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(s)) return undefined;
+    if (/^\d{4}-\d\d-\d\dT/.test(s)) return formatDate(s, i18n.language);
+    if (k === "depth") return t(`depth.${s}`, { defaultValue: s });
+    if (s.length > 40) return undefined;
+    return t(`status.${s}`, { defaultValue: t(`enum.${s}`, { defaultValue: s }) });
+  };
+  const none = (v: unknown) => v === null || v === undefined || v === "";
+  const change = (k: string, v: { from: unknown; to: unknown }, names: Record<string, string>) => {
+    if (none(v.to)) return t("history.cleared", { field: field(k) });
+    const to = value(k, v.to, names);
+    if (!to) return t("history.rewrote", { field: field(k) });
+    const from = none(v.from) ? undefined : value(k, v.from, names);
+    return from
+      ? t("history.changed", { field: field(k), from, to })
+      : t("history.set", { field: field(k), to });
+  };
+  const sentences = (e: HistoryEntry): string[] => {
+    const verb = e.action.split(".").pop()!;
+    if (e.action.startsWith("link.")) {
+      const [kind = "", target = ""] = String(e.diff?.to ?? "").split(":");
+      const what = t(`entity.${kind}`, { defaultValue: words(kind) }).toLowerCase();
+      return [
+        t(verb === "create" ? "history.linked" : "history.unlinked", {
+          what: e.names[target] ? `${what} “${e.names[target]}”` : what,
+        }),
+      ];
+    }
+    if (verb === "create") return [t("history.created")];
+    const changes = Object.entries(e.diff ?? {}).flatMap(([k, v]) =>
+      isChange(v) ? [change(k, v, e.names)] : [],
+    );
+    if (changes.length) return changes;
+    return [t(`history.did.${verb}`, { defaultValue: words(e.action) })];
+  };
+  const entries = all ? h.data : h.data.slice(0, 5);
   return (
-    <ol className="space-y-2 text-xs">
-      {h.data.map((e) => (
-        <li key={e.id} className="border-l-2 border-line pl-2">
-          <div className="text-ink-muted">
-            {new Date(e.at).toLocaleString(i18n.language)} · {e.actorName} · <code>{e.action}</code>
-          </div>
-          {e.diff && typeof e.diff === "object" && (
-            <div className="text-ink-faint">
-              {Object.entries(e.diff)
-                .slice(0, 5)
-                .map(([k, v]) => (
-                  <div key={k}>
-                    {k}:{" "}
-                    {isChange(v) ? (
-                      <>
-                        {fmt(v.from)} → {fmt(v.to)}
-                      </>
-                    ) : (
-                      fmt(v)
-                    )}
-                  </div>
-                ))}
-            </div>
-          )}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="space-y-3 text-sm">
+        {entries.map((e) => (
+          <li key={e.id} className="border-l-2 border-line pl-2">
+            <span className="font-medium">{e.actorName}</span>{" "}
+            {sentences(e).length === 1 ? (
+              sentences(e)[0]
+            ) : (
+              <ul className="list-disc pl-4">
+                {sentences(e)
+                  .slice(0, 4)
+                  .map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                {sentences(e).length > 4 && <li>{t("history.more", { count: sentences(e).length - 4 })}</li>}
+              </ul>
+            )}
+            <time
+              dateTime={e.at}
+              title={new Date(e.at).toLocaleString(i18n.language)}
+              className="block text-xs text-ink-faint"
+            >
+              {formatDate(e.at, i18n.language)}
+            </time>
+          </li>
+        ))}
+      </ol>
+      {h.data.length > 5 && (
+        <button
+          className="mt-2 text-xs text-accent-700 hover:underline dark:text-accent-300"
+          onClick={() => setAll(!all)}
+        >
+          {all ? t("common.showLess") : t("common.showAll", { count: h.data.length })}
+        </button>
+      )}
+    </>
   );
 }
 
 const isChange = (v: unknown): v is { from: unknown; to: unknown } =>
-  !!v && typeof v === "object" && "from" in v && "to" in v;
-
-const fmt = (v: unknown) => {
-  if (v === null || v === undefined || v === "") return "∅";
-  const s = typeof v === "object" ? JSON.stringify(v) : String(v);
-  return s.length > 40 ? s.slice(0, 40) + "…" : s;
-};
+  !!v && typeof v === "object" && ("from" in v || "to" in v);
