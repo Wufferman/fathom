@@ -111,11 +111,19 @@ export async function buildApp(
     if (!s) return;
     req.actor = s.actor;
     req.sessionToken = token;
-    // CSRF: cookie-authenticated state-changing requests must echo the session's CSRF token.
+    // CSRF: cookie-authenticated state-changing requests must echo the session's CSRF token. Decide from the
+    // decoded path, as the router does: a percent-encoded address such as /%61pi/ still reaches the op, so it
+    // must not skip this check.
+    let path = req.url.split("?")[0]!;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      /* a malformed escape only fails to match /api/ below */
+    }
     if (
       !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
-      req.url.startsWith("/api/") &&
-      !req.url.startsWith("/api/auth/login")
+      path.startsWith("/api/") &&
+      !path.startsWith("/api/auth/login")
     ) {
       if (req.headers["x-csrf-token"] !== s.csrf)
         throw new AppError("csrf", "Missing or invalid CSRF token", 403);

@@ -73,6 +73,15 @@ describe("server API (sqlite in-memory)", () => {
       headers: { cookie },
     });
     expect(noCsrf.statusCode).toBe(403);
+    // A percent-encoded path must not slip past the CSRF check: /%6frg (the router reads it as /org) still needs
+    // the token, even though the raw address does not start with /api/.
+    const encodedNoCsrf = await app.inject({
+      method: "PUT",
+      url: "/%61pi/org",
+      payload: { name: "X" },
+      headers: { cookie },
+    });
+    expect(encodedNoCsrf.statusCode).toBe(403);
     expect((await req("PUT", "/api/org", { name: "ACME ApS" })).statusCode).toBe(200);
   });
 
