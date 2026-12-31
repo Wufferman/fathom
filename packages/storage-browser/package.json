@@ -13,7 +13,7 @@
   "dependencies": {
     "@fathom/core": "workspace:*",
     "@fathom/db": "workspace:*",
-    "kysely": "^0.29.0",
+    "kysely": "^0.29.10",
     "sql.js": "^1.13.0"
   },
   "devDependencies": {
