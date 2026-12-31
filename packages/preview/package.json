@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@fathom/formats": "workspace:*",
-    "docx-preview": "^0.3.7",
+    "docx-preview": "^0.4.1",
     "dompurify": "^3.5.2",
     "pdfjs-dist": "^6.5.438"
   },
