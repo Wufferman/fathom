@@ -52,7 +52,7 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "docx": "^9.20.0",
     "pdf-lib": "^1.17.1",
     "pngjs": "^7.0.0",
