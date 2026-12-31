@@ -881,7 +881,7 @@ export const da: Messages = {
     setUpMail: "Sæt mail op",
     who: "Hvem og hvornår",
     sendTo: "Send til",
-    to_all: "Alle med en konto",
+    to_all: "Alle",
     to_roles: "Personer med en rolle",
     to_people: "Personer, jeg vælger",
     people_one: "{{count}} person får den",

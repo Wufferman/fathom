@@ -867,7 +867,7 @@ export const en = {
     setUpMail: "Set up mail",
     who: "Who and when",
     sendTo: "Send to",
-    to_all: "Everyone with an account",
+    to_all: "Everyone",
     to_roles: "People with a role",
     to_people: "People I choose",
     people_one: "{{count}} person gets it",
