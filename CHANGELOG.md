@@ -10,7 +10,8 @@ All notable changes to this project are documented here. The format follows
 - Search and jump with Ctrl+K (⌘K, or `/`): pages, and records of every kind the person may see. Documents, tasks and
   requirements are now in Atrium's search too.
 - What is overdue or has a deadline shows on Atrium's home page (`attention@1`).
-- A backup of a SQLite database every night (`BACKUP_HOUR`, `BACKUP_KEEP`, `BACKUP_DIR`).
+- A backup of a SQLite database every night (`BACKUP_HOUR`, `BACKUP_KEEP`, `BACKUP_DIR`),
+  storing only what changed.
 - `incident.create@1` for Atrium: uptime monitors such as Watchkeeper record outages in the incident log and keep
   them current (timeline, resolution, postmortem). Incidents gain "Reported by", a link to the source and a timeline.
 - Atrium SDK 0.2: joining Atrium needs only `ATRIUM_URL` and `ATRIUM_CONNECT_TOKEN` (the client secret follows from
