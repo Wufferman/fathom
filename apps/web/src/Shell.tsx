@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BrandMark,
@@ -13,6 +13,7 @@ import {
   useOp,
   Link,
   useLocation,
+  Menu,
 } from "@fathom/ui";
 import type { NavArea, NavItem } from "@fathom/module-sdk";
 import { MODULE_UIS } from "./modules";
@@ -226,38 +227,25 @@ function AccountMenu() {
     localStorage.setItem("fathom-lang", lng);
     update.mutate({ locale: lng });
   };
-  const menu = useRef<HTMLDetailsElement>(null);
-  const [loc] = useLocation();
-  useEffect(() => {
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menu.current?.contains(e.target as Node))
-        menu.current?.removeAttribute("open");
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, []);
-  useEffect(() => menu.current?.removeAttribute("open"), [loc]);
   const row = "flex items-center justify-between gap-4 px-3 py-1.5 text-sm";
   const select = "rounded border border-line bg-surface px-1.5 py-1 text-xs";
   return (
-    <details ref={menu} className="relative">
-      <summary
-        aria-label={t("nav.account")}
-        className="flex cursor-pointer list-none items-center gap-2 rounded px-2 py-1 text-sm hover:bg-subtle"
-      >
-        <span className="flex size-6 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-800">
-          {me?.displayName?.[0] ?? "?"}
-        </span>
-        <span className="hidden sm:inline">{me?.displayName}</span>
-        <span aria-hidden className="text-xs text-ink-faint">
-          ▾
-        </span>
-      </summary>
-      <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-line bg-surface py-2 shadow-lg">
+    <Menu
+      title={t("nav.account")}
+      className=""
+      label={
+        <>
+          <span className="flex size-6 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-800">
+            {me?.displayName?.[0] ?? "?"}
+          </span>
+          <span className="hidden sm:inline">{me?.displayName}</span>
+          <span aria-hidden className="text-xs text-ink-faint">
+            ▾
+          </span>
+        </>
+      }
+    >
+      <div className="w-72">
         <label className={row}>
           {t("experience.label")}
           <select
@@ -301,6 +289,6 @@ function AccountMenu() {
           )}
         </div>
       </div>
-    </details>
+    </Menu>
   );
 }

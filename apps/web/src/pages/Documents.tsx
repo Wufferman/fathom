@@ -10,6 +10,8 @@ import {
   History,
   Input,
   LinksPanel,
+  Menu,
+  MenuItem,
   Modal,
   PageHeader,
   Select,
@@ -84,17 +86,19 @@ export function Documents() {
         subtitle={t("documents.subtitle")}
         actions={
           <>
-            <Button onClick={() => refresh.mutate({})} disabled={refresh.isPending}>
-              {t("documents.checkUpdates")}
-            </Button>
             {can("documents.write") && (
-              <>
-                <Button onClick={() => setAdding("external")}>{t("documents.linkQms")}</Button>
-                <Button variant="primary" onClick={() => setAdding("internal")}>
-                  {t("documents.new")}
-                </Button>
-              </>
+              <Button variant="primary" onClick={() => setAdding("internal")}>
+                {t("documents.new")}
+              </Button>
             )}
+            <Menu title={t("common.more")}>
+              {can("documents.write") && (
+                <MenuItem onClick={() => setAdding("external")}>{t("documents.linkQms")}</MenuItem>
+              )}
+              <MenuItem onClick={() => refresh.mutate({})} disabled={refresh.isPending}>
+                {t("documents.checkUpdates")}
+              </MenuItem>
+            </Menu>
           </>
         }
       />

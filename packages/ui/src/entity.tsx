@@ -11,6 +11,8 @@ import {
   ErrorBox,
   Field,
   Input,
+  Menu,
+  MenuItem,
   Modal,
   PageHeader,
   Select,
@@ -448,18 +450,20 @@ export function EntityDetailPage({
           can(`${def.area}.write`) && (
             <>
               <Button onClick={() => setEditing(true)}>{t("common.edit")}</Button>
-              <Button
-                variant="ghost"
-                onClick={() => confirm(t("common.confirmDelete")) && del.mutate({ id })}
-              >
-                {t("common.delete")}
-              </Button>
+              <Menu title={t("common.more")}>
+                <MenuItem
+                  className="text-red-600"
+                  onClick={() => confirm(t("common.confirmDelete")) && del.mutate({ id })}
+                >
+                  {t("common.delete")}
+                </MenuItem>
+              </Menu>
             </>
           )
         }
       />
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           {summary}
           <Card>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -497,7 +501,7 @@ export function EntityDetailPage({
           </Card>
           {extra}
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <LinksPanel type={def.type} id={id} allow={linkTypes} writePerm={`${def.area}.write`} />
           </Card>

@@ -66,6 +66,8 @@ export const da: Messages = {
     nothing: "Intet fundet",
   },
   common: {
+    export: "Eksportér",
+    more: "Flere handlinger",
     hideEmpty: "Skjul tomme felter",
     inAll_one: "{{count}} i alt",
     inAll_other: "{{count}} i alt",

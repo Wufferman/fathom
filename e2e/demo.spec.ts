@@ -86,11 +86,13 @@ test("DOCX preview is rendered inside a sandboxed iframe", async ({ page }) => {
 test("SoA exports CSV and XLSX", async ({ page }) => {
   await boot(page, "/soa");
   await expect(page.getByText("A.5.1").first()).toBeVisible();
+  await page.getByLabel("Export", { exact: true }).click();
   const [csv] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "CSV" }).click(),
   ]);
   expect(csv.suggestedFilename()).toMatch(/^soa-.*\.csv$/);
+  await page.getByLabel("Export", { exact: true }).click();
   const [xlsx] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "XLSX" }).click(),
@@ -198,6 +200,7 @@ test("M5 acceptance: setup wizard to an exported SoA", async ({ page }) => {
     .getByRole("link", { name: "Statement of Applicability" })
     .click();
   await expect(page.getByText("A.8.28").first()).toBeVisible();
+  await page.getByLabel("Export", { exact: true }).click();
   const [xlsx] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "XLSX" }).click(),

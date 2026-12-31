@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { TableSheet } from "@fathom/formats";
 import {
   Badge,
-  Button,
+  Menu,
+  MenuItem,
   Card,
   PageHeader,
   Select,
@@ -115,23 +116,23 @@ export function Soa() {
         subtitle={t("soa.subtitle")}
         actions={
           soa.data && (
-            <div className="flex gap-2 print:hidden">
-              <Button
+            <Menu label={`${t("common.export")} ▾`} title={t("common.export")}>
+              <MenuItem
                 onClick={async () =>
                   downloadBlob(await toXlsx(soa.data!, org.data?.name ?? "", brand.name), `${file}.xlsx`)
                 }
               >
                 XLSX
-              </Button>
-              <Button
+              </MenuItem>
+              <MenuItem
                 onClick={() =>
                   downloadBlob(new Blob([soaToCsv(soa.data!)], { type: "text/csv" }), `${file}.csv`)
                 }
               >
                 CSV
-              </Button>
-              <Button onClick={() => window.print()}>{t("common.print")}</Button>
-            </div>
+              </MenuItem>
+              <MenuItem onClick={() => window.print()}>{t("common.print")}</MenuItem>
+            </Menu>
           )
         }
       />

@@ -35,6 +35,69 @@ export function Button({
   );
 }
 
+/** A button that opens a small menu: a page's rarer actions ("⋯"), or choices that belong together. */
+export function Menu({
+  label = "⋯",
+  title,
+  className,
+  children,
+}: {
+  label?: ReactNode;
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menu.current?.contains(e.target as Node))
+        menu.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+  return (
+    <details ref={menu} className="relative print:hidden">
+      <summary
+        aria-label={title}
+        title={title}
+        className={cx(
+          "flex h-9 cursor-pointer list-none items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-subtle",
+          className ?? "border border-line bg-surface",
+        )}
+      >
+        {label}
+      </summary>
+      <div
+        className="absolute right-0 z-20 mt-1 min-w-48 rounded-lg border border-line bg-surface py-1.5 shadow-lg"
+        onClick={(e) =>
+          (e.target as HTMLElement).closest("button, a") && menu.current?.removeAttribute("open")
+        }
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/** One choice in a menu. */
+export function MenuItem({ className, ...p }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...p}
+      className={cx(
+        "block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm hover:bg-subtle disabled:opacity-50",
+        className,
+      )}
+    />
+  );
+}
+
 export function Card({
   title,
   actions,

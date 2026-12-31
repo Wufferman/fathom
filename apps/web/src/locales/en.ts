@@ -64,6 +64,8 @@ export const en = {
     nothing: "Nothing found",
   },
   common: {
+    export: "Export",
+    more: "More actions",
     hideEmpty: "Hide empty fields",
     inAll_one: "{{count}} in all",
     inAll_other: "{{count}} in all",
