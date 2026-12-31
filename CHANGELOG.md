@@ -43,6 +43,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `TRUST_PROXY` now defaults to believing proxies on private networks about the caller's address, which a caller from
+  the internet cannot forge; name proxies on public addresses there.
 - Far fewer packages from others (see "Dependencies" in [SECURITY.md](SECURITY.md)): SQLite and password hashing are Node's own,
   and Excel files, QR codes, mail, cookies, security headers, rate limits and routing are our own code. Databases and
   passwords stay as they are. The Docker image is one bundle without `node_modules`; its build no longer installs

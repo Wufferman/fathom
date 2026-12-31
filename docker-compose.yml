@@ -18,7 +18,7 @@ x-fathom: &fathom
   cap_drop: ["ALL"]
   environment: &fathom-env
     COOKIE_SECURE: ${COOKIE_SECURE:-false}
-    TRUST_PROXY: ${TRUST_PROXY:-false}
+    TRUST_PROXY: ${TRUST_PROXY:-}
     SEED_DEMO: ${SEED_DEMO:-false}
     GATEWAY_URL: ${GATEWAY_URL:-}
     GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
