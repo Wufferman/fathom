@@ -29,6 +29,8 @@ import {
 } from "@fathom/ui";
 import type { Audience } from "./index.js";
 import { EXAMPLES, type Language } from "./examples.js";
+import { MailEditor, StyledMail } from "./editor.js";
+import { layOut, parseHtml, textOf, textsOf } from "./html.js";
 import { fillMail, marked, paragraphs, type MailText, type Sign } from "./message.js";
 
 interface Totals {
@@ -75,7 +77,7 @@ function MailView({
   onLink,
 }: {
   from: string;
-  mail: { subject: string; body: string };
+  mail: { subject: string; body: string; html: string | null };
   signs?: Sign[];
   onLink?: () => void;
 }) {
@@ -103,30 +105,34 @@ function MailView({
         <dt className="text-ink-faint">{t("phishing.subject")}</dt>
         <dd className="min-w-0 break-words font-medium">{mark(mail.subject)}</dd>
       </dl>
-      <div className="space-y-3 px-4 py-4 text-sm leading-relaxed">
-        {paragraphs(mail.body).map((p, i) => (
-          <p key={i} className="whitespace-pre-line break-words">
-            {p.map((x, n) =>
-              !x.link ? (
-                <span key={n}>{mark(x.text)}</span>
-              ) : onLink ? (
-                <button
-                  key={n}
-                  type="button"
-                  className="text-blue-700 underline dark:text-blue-300"
-                  onClick={onLink}
-                >
-                  {x.text}
-                </button>
-              ) : (
-                <span key={n} className="text-blue-700 underline dark:text-blue-300">
-                  {mark(x.text)}
-                </span>
-              ),
-            )}
-          </p>
-        ))}
-      </div>
+      {mail.html !== null ? (
+        <StyledMail html={mail.html} signs={signs} onLink={onLink} />
+      ) : (
+        <div className="space-y-3 px-4 py-4 text-sm leading-relaxed">
+          {paragraphs(mail.body).map((p, i) => (
+            <p key={i} className="whitespace-pre-line break-words">
+              {p.map((x, n) =>
+                !x.link ? (
+                  <span key={n}>{mark(x.text)}</span>
+                ) : onLink ? (
+                  <button
+                    key={n}
+                    type="button"
+                    className="text-blue-700 underline dark:text-blue-300"
+                    onClick={onLink}
+                  >
+                    {x.text}
+                  </button>
+                ) : (
+                  <span key={n} className="text-blue-700 underline dark:text-blue-300">
+                    {mark(x.text)}
+                  </span>
+                ),
+              )}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -266,6 +272,9 @@ interface Draft extends MailText {
   fromAddress: string;
   audience: Audience;
   spreadDays: number;
+  html: string;
+  /** The plain text is the administrator's own, not written from the styled mail. */
+  ownText: boolean;
 }
 const LEVEL = { easy: "green", medium: "blue", hard: "amber" } as const;
 const ROLE_IDS = ["admin", "isms_manager", "contributor", "auditor", "viewer"];
@@ -285,6 +294,8 @@ function Editor({ round }: { round?: RoundDetail }) {
           fromAddress: round.fromAddress ?? "",
           subject: round.subject,
           body: round.body,
+          html: round.html ?? layOut(round.body, "simple"),
+          ownText: round.html !== null && round.body !== textOf(parseHtml(round.html).nodes),
           signs: round.signs,
           audience: round.audience,
           spreadDays: round.spreadDays,
@@ -293,6 +304,7 @@ function Editor({ round }: { round?: RoundDetail }) {
   );
   const [changed, setChanged] = useState(!round);
   const [confirming, setConfirming] = useState(false);
+  const [plain, setPlain] = useState(false);
   const [language, setLanguage] = useState<Language>(i18n.language === "da" ? "da" : "en");
   const save = useMutateOp<{ id: string }>("phishing.save", {
     onSuccess: (r) => {
@@ -342,6 +354,8 @@ function Editor({ round }: { round?: RoundDetail }) {
                     fromAddress: "",
                     subject: x.subject,
                     body: x.body,
+                    html: x.html!,
+                    ownText: false,
                     signs: x.signs,
                     audience: { kind: "all", ids: [] },
                     spreadDays: 3,
@@ -370,6 +384,8 @@ function Editor({ round }: { round?: RoundDetail }) {
                   fromAddress: "",
                   subject: "",
                   body: "",
+                  html: "",
+                  ownText: false,
                   signs: [{ quote: "", why: "" }],
                   audience: { kind: "all", ids: [] },
                   spreadDays: 3,
@@ -398,9 +414,12 @@ function Editor({ round }: { round?: RoundDetail }) {
             : u.roles.some((x) => v.audience.ids.includes(x)),
         ).length;
   const person = { name: t("phishing.exampleName"), company: setup.data.company };
-  const mail = fillMail(v, person);
+  const nodes = parseHtml(v.html).nodes;
+  const body = v.ownText ? v.body : textOf(nodes);
+  const mail = fillMail({ ...v, body }, person);
   const from = `${mail.fromName} <${v.fromAddress || setup.data.sender}>`;
-  const inMail = (q: string) => !q || `${from}\n${v.subject}\n${v.body}`.includes(q) || mail.body.includes(q);
+  const texts = [from, v.subject, mail.subject, ...textsOf(nodes), ...textsOf(parseHtml(mail.html!).nodes)];
+  const inMail = (q: string) => !q || texts.some((x) => x.includes(q));
   const ready = setup.data.mail && setup.data.address;
   const toggle = (id: string, on: boolean) =>
     set({
@@ -424,6 +443,7 @@ function Editor({ round }: { round?: RoundDetail }) {
                 onClick={() =>
                   save.mutate({
                     ...v,
+                    body: v.ownText ? v.body : "",
                     ...(round ? { id: round.id } : {}),
                     fromAddress: v.fromAddress.trim() || null,
                     signs: v.signs.filter((s) => s.why.trim()),
@@ -550,14 +570,10 @@ function Editor({ round }: { round?: RoundDetail }) {
               <Field label={t("phishing.subject")} htmlFor="p-subject">
                 <Input id="p-subject" value={v.subject} onChange={(e) => set({ subject: e.target.value })} />
               </Field>
-              <Field label={t("phishing.text")} help={t("phishing.textHelp")} htmlFor="p-body">
-                <Textarea
-                  id="p-body"
-                  rows={12}
-                  value={v.body}
-                  onChange={(e) => set({ body: e.target.value })}
-                />
-              </Field>
+              <div>
+                <p className="mb-1 text-xs font-medium text-ink-muted">{t("phishing.text")}</p>
+                <MailEditor html={v.html} body={body} ownText={v.ownText} onChange={(x) => set(x)} />
+              </div>
             </div>
           </Card>
           <Card title={t("phishing.signs")}>
@@ -600,8 +616,13 @@ function Editor({ round }: { round?: RoundDetail }) {
           </Card>
         </div>
         <div className="lg:sticky lg:top-4 lg:self-start">
-          <h2 className="mb-2 text-sm font-semibold">{t("phishing.preview")}</h2>
-          <MailView from={from} mail={mail} signs={mail.signs} />
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">{t("phishing.preview")}</h2>
+            <Button size="sm" aria-pressed={plain} onClick={() => setPlain(!plain)}>
+              {t(plain ? "phishing.showStyled" : "phishing.showPlain")}
+            </Button>
+          </div>
+          <MailView from={from} mail={plain ? { ...mail, html: null } : mail} signs={mail.signs} />
           <p className="mt-2 text-xs text-ink-faint">{t("phishing.previewHelp")}</p>
         </div>
       </div>

@@ -17,7 +17,8 @@ import {
   type Row,
   type UserRow,
 } from "@fathom/core";
-import { fillMail, hasLink, moments, toHtml, toText, type MailText, type Sign } from "./message.js";
+import { cleanHtml, linksIn, parseHtml, textOf } from "./html.js";
+import { compose, fillMail, hasLink, moments, type MailText, type Sign } from "./message.js";
 
 export interface Audience {
   kind: "all" | "roles" | "people";
@@ -33,6 +34,7 @@ export interface RoundRow extends Row {
   from_address: string | null;
   subject: string;
   body: string;
+  html: string | null;
   signs: Sign[] | null;
   audience: Audience | null;
   spread_days: number;
@@ -80,6 +82,7 @@ const mailText = (r: RoundRow): MailText => ({
   fromName: r.from_name,
   subject: r.subject,
   body: r.body,
+  html: r.html,
   signs: r.signs ?? [],
 });
 
@@ -212,9 +215,7 @@ export async function runPhishing(
         await deliverMail(kernel, {
           from: `"${mail.fromName.replace(/["\\]/g, "")}" <${from}>`,
           to: user.email,
-          subject: mail.subject,
-          text: toText(mail.body, url),
-          html: toHtml(mail.body, url),
+          ...compose(mail, url),
         });
         done.sent++;
       } catch (e) {
@@ -256,7 +257,10 @@ const roundInput = z.object({
   fromName: line(80).regex(/^[^<>@]*$/, "A name, not an address"),
   fromAddress: z.email().max(200).nullable().default(null),
   subject: line(160),
-  body: z.string().trim().min(1).max(5000).refine(hasLink, "The text needs a link: [words](link)"),
+  /** The styled mail; what is not allowed in it is left out. */
+  html: z.string().max(100_000).nullable().default(null),
+  /** The plain-text version. Empty: written from the styled one. */
+  body: z.string().trim().max(20_000).default(""),
   signs: z
     .array(z.object({ quote: z.string().trim().max(200), why: z.string().trim().min(1).max(400) }))
     .min(1)
@@ -346,6 +350,16 @@ export const phishingModule: ModuleManifest = {
         },
       ],
     },
+    {
+      name: "0002_styled_mail",
+      ops: [
+        {
+          op: "addColumn",
+          table: "phishing_round",
+          column: { name: "html", type: "longtext", nullable: true },
+        },
+      ],
+    },
   ],
   permissions: [
     { id: "phishing.read", description: "View the totals of finished phishing training" },
@@ -431,13 +445,18 @@ export const phishingModule: ModuleManifest = {
       input: roundInput.extend({ id: z.string().optional() }),
       async handler(ctx, { id, ...i }) {
         await checkSender(ctx, i.fromAddress);
+        const styled = i.html?.trim() ? parseHtml(i.html).nodes : null;
+        const body = i.body || (styled ? textOf(styled) : "");
+        if (!hasLink(body) || (styled && !linksIn(styled)))
+          throw new AppError("no_link", "The mail needs a link, in both versions", 400);
         const values = {
           title: i.title,
           language: i.language,
           from_name: i.fromName,
           from_address: i.fromAddress,
           subject: i.subject,
-          body: i.body,
+          body,
+          html: styled && cleanHtml(i.html!),
           signs: i.signs,
           audience: i.audience,
           spread_days: i.spreadDays,
@@ -490,9 +509,7 @@ export const phishingModule: ModuleManifest = {
           await deliverMail(ctx.kernel, {
             from: `"${mail.fromName.replace(/["\\]/g, "")}" <${await sender(ctx, r)}>`,
             to: me.email,
-            subject: mail.subject,
-            text: toText(mail.body, url),
-            html: toHtml(mail.body, url),
+            ...compose(mail, url),
           });
         } catch (e) {
           if (e instanceof AppError) throw e;

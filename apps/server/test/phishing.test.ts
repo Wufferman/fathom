@@ -108,6 +108,21 @@ describe("phishing training", () => {
     });
   });
 
+  it("cleans the styled mail, writes its plain text, and wants a link in both", async () => {
+    const html = `<p onclick="x()">Hi</p><script>x()</script><a href="https://evil.example">Go</a>`;
+    const { id } = await admin("phishing.save", { ...input, body: "", html });
+    const saved = await admin("phishing.get", { id });
+    expect(saved.html).toBe(`<p>Hi</p>\n<a href="link">Go</a>`);
+    expect(saved.body).toBe("Hi\n\n[Go](link)");
+    await admin("phishing.delete", { id });
+    for (const bad of [
+      { body: "", html: "<p>Hi</p>" },
+      { body: "Hi", html },
+      { body: "", html: null },
+    ])
+      await expect(admin("phishing.save", { ...input, ...bad })).rejects.toMatchObject({ code: "no_link" });
+  });
+
   it("sends only from the organisation's own domain", async () => {
     await expect(
       admin("phishing.save", { ...input, fromAddress: "it@another-company.example" }),
@@ -147,6 +162,7 @@ describe("phishing training", () => {
     expect(text).toContain("Hi Person,");
     expect(text).toContain(`Keep my password: https://isms.example.com/m/${m.token}`);
     expect(html).toContain(`href="https://isms.example.com/m/${m.token}"`);
+    expect(html).toContain("background-color:#1f5fa8");
     expect(box.mails[0]).toMatch(/^From: "?IT Support"? <isms@example\.com>$/m);
   });
 

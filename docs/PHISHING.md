@@ -21,6 +21,12 @@ write one, choose who gets it and over how many days, and look at the preview. N
   cannot be typed in.
 - **When:** at random moments between 8 and 16 on working days, in the server's time (`TZ`).
 - **Sender:** any name, but an address at the domain Fathom normally sends from, or below it.
+- **Look:** design the mail with a toolbar (headings, colours, lists, links and buttons), or paste HTML with its styling in
+  `style` attributes. Two layouts, an ordinary mail and a notice with a button, lay the text out for you.
+- **Plain text:** every mail also carries a plain-text version for mail programs that show no styling. It is written from
+  the styled mail, or by you.
+- **What is left out:** pictures, scripts, `<style>` blocks, forms and fields. Every link goes to the training page,
+  whatever address it had, so a mail copied from a real phishing attempt becomes harmless.
 - **Warning signs:** the words that should make people stop, and why. People see them afterwards.
 
 The link goes to a page that asks people to press Continue, and only then counts the click, so a program that checks

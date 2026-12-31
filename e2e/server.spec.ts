@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { totpAt, totpStep } from "../packages/core/src/totp.ts";
 
 /** Server runtime: Fastify + SQLite (demo seed) + mock OpenID provider. Tests share one database and run in order. */
@@ -145,6 +145,9 @@ test("no Content-Security-Policy violations or console errors across pages and d
   expect(problems).toEqual([]);
 });
 
+/** Mette's session, for the next test: the server takes ten sign-ins a minute. */
+let session: Awaited<ReturnType<BrowserContext["cookies"]>> | undefined;
+
 test("an administrator sets up the mail server; the link in a training mail works without signing in", async ({
   page,
 }) => {
@@ -172,4 +175,62 @@ test("an administrator sets up the mail server; the link in a training mail work
   await page.getByLabel("Mail server", { exact: true }).fill("127.0.0.2");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").first()).toContainText("Type the password again");
+  session = await page.context().cookies();
+});
+
+test("a training mail is styled with the toolbar or as HTML, and gets a plain-text version", async ({
+  page,
+}) => {
+  if (session) await page.context().addCookies(session);
+  else await signIn(page, "mette@demo.example");
+  const problems: string[] = [];
+  // The borrowed session has no CSRF token yet: the first save answers 403, and the client fetches one and tries again.
+  page.on(
+    "console",
+    (m) => m.type() === "error" && !/status of 403/.test(m.text()) && problems.push(m.text()),
+  );
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.goto("./phishing/new");
+  await page.getByRole("button", { name: "Write my own mail" }).click();
+  await page.getByLabel("Name of the round").fill("Styled");
+  await page.getByLabel("Sender's name").fill("Canteen");
+  await page.getByLabel("Subject", { exact: true }).fill("Lunch");
+  await page.getByPlaceholder("Why they should make you stop").fill("Free lunch?");
+
+  const editor = page.frameLocator("iframe").getByRole("textbox");
+  await editor.click();
+  await page.keyboard.type("Hello {{first_name}}");
+  await editor.press("ControlOrMeta+a");
+  await page.getByRole("button", { name: "Bold" }).click();
+  await page.getByLabel("Colour").selectOption({ label: "● Red" });
+  await editor.press("End");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Add a button" }).click();
+  // The preview follows, with the name filled in.
+  const hello = page.locator("b", { hasText: "Hello Kim" });
+  await expect(hello).toBeVisible();
+  await expect(page.getByText("Click here").first()).toHaveCSS("background-color", "rgb(31, 95, 168)");
+  await expect(page.getByText("Hello Kim")).toHaveCSS("color", "rgb(185, 28, 28)");
+  await page.getByRole("tab", { name: "Plain text" }).click();
+  await expect(page.getByRole("textbox", { name: "Plain text" })).toHaveValue(
+    /^Hello \{\{first_name\}\}\s+\[Click here\]\(link\)$/,
+  );
+
+  await page.getByRole("tab", { name: "HTML" }).click();
+  await page
+    .getByRole("textbox", { name: "HTML" })
+    .fill(
+      `<h1 style="color:#15803d;position:fixed">Menu</h1><img src="https://evil.example/x.png" onerror="alert(1)"><script>alert(1)</script><p>See <a href="https://evil.example">the menu</a></p>`,
+    );
+  await expect(page.getByText("Left out: img, script")).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+  await page.reload();
+  const heading = page.getByRole("heading", { name: "Menu" });
+  await expect(heading).toHaveCSS("color", "rgb(21, 128, 61)");
+  await expect(heading).toHaveCSS("position", "static");
+  await page.getByRole("button", { name: "Show plain text" }).click();
+  await expect(page.getByText("See the menu")).toBeVisible();
+  await expect(heading).toHaveCount(0);
+  expect(problems).toEqual([]);
 });
