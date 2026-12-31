@@ -280,14 +280,12 @@ export const documentOps = [
     input: z.object({}),
     async handler(ctx) {
       return Promise.all(
-        ctx.kernel.connectors
-          .list()
-          .map(async (c) => ({
-            id: c.id,
-            kind: c.kind,
-            name: c.name,
-            capabilities: await c.capabilities().catch(() => []),
-          })),
+        ctx.kernel.connectors.list().map(async (c) => ({
+          id: c.id,
+          kind: c.kind,
+          name: c.name,
+          capabilities: await c.capabilities().catch(() => []),
+        })),
       );
     },
   }),

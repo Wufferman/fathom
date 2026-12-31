@@ -21,3 +21,4 @@ export * from "./ops/search.js";
 export * from "./totp.js";
 export * from "./sso.js";
 export * from "./branding.js";
+export * from "./mail.js";

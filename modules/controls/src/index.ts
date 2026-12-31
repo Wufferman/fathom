@@ -87,13 +87,11 @@ export const controlTestEntity: EntityDef = {
     const last =
       c.last_tested_at && String(c.last_tested_at) > String(row.tested_at) ? c.last_tested_at : row.tested_at;
     const f = Number(c.test_frequency_months ?? 0);
-    await ctx.store
-      .table("control")
-      .update(c.id, {
-        last_tested_at: last,
-        effectiveness,
-        next_test_at: f ? addMonths(String(last), f) : null,
-      });
+    await ctx.store.table("control").update(c.id, {
+      last_tested_at: last,
+      effectiveness,
+      next_test_at: f ? addMonths(String(last), f) : null,
+    });
   },
 };
 

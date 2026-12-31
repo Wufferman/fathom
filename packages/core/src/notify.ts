@@ -16,8 +16,9 @@ export interface Notification {
 }
 
 export interface Notifier {
-  /** Channels in use, e.g. ["webhook", "email"]; empty when nothing is configured. */
-  readonly channels: string[];
+  /** Channels in use, e.g. ["webhook", "email"]; empty when nothing is configured. Asked each time: an administrator can
+   * set up mail while Fathom runs. */
+  channels(): Promise<string[]>;
   notify(n: Notification): Promise<void>;
 }
 

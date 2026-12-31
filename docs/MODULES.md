@@ -4,24 +4,25 @@ Modules are enabled in **Admin → Modules**. Disabling a module hides its navig
 404 `module_disabled`); its data is kept and reappears when it is enabled again. Enabling a module that depends on
 another asks to enable the dependency as well.
 
-| Id                  | Name                              | Default | Depends on        |
-| ------------------- | --------------------------------- | ------- | ----------------- |
-| `assets`            | Assets                            | on      |                   |
-| `risks`             | Risks                             | on      | assets (optional) |
-| `controls`          | Controls and tests                | on      |                   |
-| `policies`          | Policies and acknowledgements     | on      |                   |
-| `evidence`          | Evidence                          | on      |                   |
-| `incidents`         | Incidents (NIS2 reporting fields) | off     |                   |
-| `suppliers`         | Suppliers                         | off     |                   |
-| `audits`            | Internal audits                   | off     |                   |
-| `capa`              | Nonconformities and CAPA          | off     | audits (optional) |
-| `management-review` | Management review                 | off     |                   |
-| `objectives`        | Objectives and metrics            | off     |                   |
-| `training`          | Training and awareness            | off     |                   |
-| `reporting`         | Reporting                         | on      |                   |
-| `integrations`      | QMS integration                   | on      |                   |
-| `framework-mapping` | Framework mapping and coverage    | off     |                   |
-| `vulnerabilities`   | CVE watch                         | off     | assets (optional) |
+| Id                  | Name                              | Default | Depends on                     |
+| ------------------- | --------------------------------- | ------- | ------------------------------ |
+| `assets`            | Assets                            | on      |                                |
+| `risks`             | Risks                             | on      | assets (optional)              |
+| `controls`          | Controls and tests                | on      |                                |
+| `policies`          | Policies and acknowledgements     | on      |                                |
+| `evidence`          | Evidence                          | on      |                                |
+| `incidents`         | Incidents (NIS2 reporting fields) | off     |                                |
+| `suppliers`         | Suppliers                         | off     |                                |
+| `audits`            | Internal audits                   | off     |                                |
+| `capa`              | Nonconformities and CAPA          | off     | audits (optional)              |
+| `management-review` | Management review                 | off     |                                |
+| `objectives`        | Objectives and metrics            | off     |                                |
+| `training`          | Training and awareness            | off     |                                |
+| `reporting`         | Reporting                         | on      |                                |
+| `integrations`      | QMS integration                   | on      |                                |
+| `framework-mapping` | Framework mapping and coverage    | off     |                                |
+| `vulnerabilities`   | CVE watch                         | off     | assets (optional)              |
+| `phishing`          | [Phishing training](PHISHING.md)  | off     | training, incidents (optional) |
 
 "Default" applies on first boot without the wizard; the setup wizard's starter templates enable their own sets (for
 example the medical-device template adds audits, CAPA, management review, framework mapping and CVE watch).

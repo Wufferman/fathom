@@ -10,6 +10,7 @@ import {
 } from "@fathom/core";
 import { atriumSettings, oidcIssuer, type AtriumSettings } from "@atrium/sdk";
 import { backupSettings, type BackupSettings } from "./backup.js";
+import { mailServer } from "./mail.js";
 import { webhookFormatFor, type NotifyConfig } from "./notify.js";
 import { trustProxy } from "./web.js";
 export interface ServerConfig {
@@ -37,6 +38,8 @@ export interface ServerConfig {
   nvdApiKey: string | null;
   /** An archlens server to take the software inventory from (ARCHLENS_*); null when not used. */
   archlens: { url: string; token: string | null; landscapes: string[] } | null;
+  /** Encrypts the mail password an administrator saves (SECRET_KEY); it is stored as it is when unset. */
+  secretKey: string | null;
   /** Where notifications go (NOTIFY_*, SMTP_URL). */
   notify: NotifyConfig;
   /** External URL of this installation, e.g. https://isms.example.com (needed for OIDC redirects). */
@@ -225,6 +228,7 @@ export function readConfig(env = process.env): ServerConfig {
     vulnNvd: bool(env.VULN_NVD, true),
     nvdApiKey: env.NVD_API_KEY || null,
     archlens: readArchlens(env, bool),
+    secretKey: readSecretKey(env),
     notify: readNotify(env),
     publicUrl,
     oidc: readOidc(env, publicUrl, bool, atrium),
@@ -261,6 +265,13 @@ function readArchlens(
   };
 }
 
+function readSecretKey(env: NodeJS.ProcessEnv): string | null {
+  const key = env.SECRET_KEY || null;
+  if (key && key.length < 32)
+    throw new Error("SECRET_KEY needs at least 32 characters, such as from: openssl rand -hex 32");
+  return key;
+}
+
 function readNotify(env: NodeJS.ProcessEnv): NotifyConfig {
   const webhookUrl = env.NOTIFY_WEBHOOK_URL || null;
   if (webhookUrl && !/^https:\/\//.test(webhookUrl)) throw new Error("NOTIFY_WEBHOOK_URL must use https");
@@ -272,8 +283,6 @@ function readNotify(env: NodeJS.ProcessEnv): NotifyConfig {
   return {
     webhookUrl,
     webhookFormat: webhookUrl ? webhookFormatFor(webhookUrl, env.NOTIFY_WEBHOOK_FORMAT) : "generic",
-    smtpUrl,
-    emailFrom,
-    emailTo: list(env.NOTIFY_EMAIL_TO),
+    mail: smtpUrl ? { ...mailServer(smtpUrl), from: emailFrom!, notifyTo: list(env.NOTIFY_EMAIL_TO) } : null,
   };
 }

@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Phishing training**, a new module: training mails in English and Danish from easy to hard, sent over some days to the
+  people you choose. Whoever clicks sees what gave the mail away; whoever reports it is told they got it right. Totals
+  for everyone, names only with a permission and logged. See `docs/PHISHING.md`.
+- **Report a suspicious mail**: open to everyone; a real one becomes an incident.
+- **Mail server in the browser** (Admin → Mail): server, encryption, sign-in, sender and recipients, with a test mail.
+  The environment variables remain the default. `SECRET_KEY` encrypts the saved password.
 - Search and jump with Ctrl+K (⌘K, or `/`): pages, and records of every kind the person may see. Documents, tasks and
   requirements are now in Atrium's search too.
 - What is overdue or has a deadline shows on Atrium's home page (`attention@1`).

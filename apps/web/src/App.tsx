@@ -46,6 +46,7 @@ const DataAdmin = lazy(() => import("./pages/admin/Data").then((x) => ({ default
 const BrandingAdmin = lazy(() =>
   import("./pages/admin/Branding").then((x) => ({ default: x.BrandingAdmin })),
 );
+const MailAdmin = lazy(() => import("./pages/admin/Mail").then((x) => ({ default: x.MailAdmin })));
 
 interface RouteDef {
   path: string;
@@ -80,6 +81,7 @@ function useRoutes(): RouteDef[] {
       { path: "/admin/connectors", render: () => <Connectors /> },
       { path: "/admin/data", render: () => <DataAdmin /> },
       { path: "/admin/branding", render: () => <BrandingAdmin /> },
+      { path: "/admin/mail", render: () => <MailAdmin /> },
     ];
     for (const ui of MODULE_UIS) {
       for (const p of ui.pages ?? [])
@@ -208,9 +210,21 @@ function Gate() {
   return <Authenticated />;
 }
 
+const PUBLIC_ROUTES: RouteDef[] = MODULE_UIS.flatMap((ui) =>
+  (ui.publicPages ?? []).map((p) => ({
+    path: p.path,
+    render: (params) => {
+      const C = p.component as ComponentType<{ params: Record<string, string> }>;
+      return <C params={params} />;
+    },
+  })),
+);
+
 export function App() {
   const api = useApi();
-  const content = <Gate />;
+  const content = (
+    <Routes routes={PUBLIC_ROUTES} render={(r, params) => <>{r.render(params)}</>} fallback={<Gate />} />
+  );
   return api.runtime === "local" ? (
     <Router hash>{content}</Router>
   ) : (

@@ -94,6 +94,8 @@ any of these standards; change them under Admin → Modules → CVE watch.
 | `NOTIFY_EMAIL_TO`         | —             | Comma-separated addresses that receive every notification; component owners are added per message          |
 | `PUBLIC_URL`              | —             | Needed for links in notifications                                                                          |
 
+The mail server can also be set in the browser, see [Mail](DEPLOYMENT.md#mail).
+
 Only fixed hosts are contacted (`api.osv.dev`, `www.cisa.gov`, `services.nvd.nist.gov`, and the configured archlens
 and webhook), over HTTPS and without following redirects. Only component names, versions and identifiers leave the
 installation, never findings or other ISMS data, except in the notifications you configure.

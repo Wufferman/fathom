@@ -94,6 +94,9 @@ importers:
       '@fathom/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@fathom/module-phishing':
+        specifier: workspace:*
+        version: link:../../modules/phishing
       '@fathom/module-vulnerabilities':
         specifier: workspace:*
         version: link:../../modules/vulnerabilities
@@ -182,6 +185,9 @@ importers:
       '@fathom/module-objectives':
         specifier: workspace:*
         version: link:../../modules/objectives
+      '@fathom/module-phishing':
+        specifier: workspace:*
+        version: link:../../modules/phishing
       '@fathom/module-policies':
         specifier: workspace:*
         version: link:../../modules/policies
@@ -521,6 +527,34 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  modules/phishing:
+    dependencies:
+      '@fathom/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@fathom/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+      '@fathom/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react-i18next:
+        specifier: ^18.0.4
+        version: 18.0.4(@types/react@19.3.4)(i18next@27.2.16(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@26.6.12)(jsdom@27.4.0(@noble/hashes@2.5.0))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
   modules/policies:
     dependencies:
       '@fathom/core':
@@ -839,6 +873,9 @@ importers:
       '@fathom/module-objectives':
         specifier: workspace:*
         version: link:../../modules/objectives
+      '@fathom/module-phishing':
+        specifier: workspace:*
+        version: link:../../modules/phishing
       '@fathom/module-policies':
         specifier: workspace:*
         version: link:../../modules/policies

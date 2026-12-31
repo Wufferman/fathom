@@ -58,11 +58,25 @@ calling; for one on a public address, set `TRUST_PROXY` to that address.
 | `ARCHLENS_URL`, `ARCHLENS_TOKEN`                                       | —                                        | Take the component inventory from archlens                                                                             |
 | `NOTIFY_WEBHOOK_URL`, `SMTP_URL`                                       | —                                        | Where notifications about new findings go                                                                              |
 | `PUBLIC_URL`                                                           | —                                        | External URL users open; required for SSO                                                                              |
+| `SECRET_KEY`                                                           | —                                        | Encrypts the mail password saved in the browser; at least 32 characters (`openssl rand -hex 32`)                       |
 | `ATRIUM_URL`, `ATRIUM_CONNECT_TOKEN` (`ATRIUM_CLIENT_SECRET` optional) | —                                        | Join an Atrium ([ATRIUM.md](ATRIUM.md))                                                                                |
 
 The CVE watch variables (archlens, NVD, webhook and e-mail) are described in [CVE watch](VULNERABILITIES.md).
 Single sign-on (`OIDC_*`) and branding (`BRAND_*`) variables are listed in [Authentication](AUTHENTICATION.md) and
 [White-labelling](WHITE-LABELLING.md).
+
+## Mail
+
+Set the mail server up in **Admin → Mail**: server, encryption, sign-in, sender, who always gets notifications, and the
+address that links in mails start with. A button sends a test to yourself. It takes effect at once, without a restart.
+
+`SMTP_URL`, `NOTIFY_EMAIL_FROM`, `NOTIFY_EMAIL_TO` and `PUBLIC_URL` still work and apply until something is saved in
+the browser; "Use the server's own settings" goes back to them. Sign-in through another system needs `PUBLIC_URL`
+in the environment either way.
+
+The password is never shown again, logged or exported. Set `SECRET_KEY` to store it encrypted: without it the password
+is in the database, and in the nightly copies of it, as it was typed. When `SECRET_KEY` changes, type the password again.
+Changing the server, port, encryption or username also asks for it again, so that it only goes where it was meant to.
 
 ## Backups
 

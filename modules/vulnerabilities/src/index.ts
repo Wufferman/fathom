@@ -450,7 +450,7 @@ async function reportFindings(ctx: OpContext, notable: Notable[]): Promise<void>
 /** Tell people about new, newly exploited and reopened vulnerabilities (outside any transaction). */
 async function notifyFindings(ctx: OpContext, notable: Notable[]): Promise<number> {
   const notifier = ctx.kernel.service<Notifier>("notifier");
-  if (!notifier?.channels.length || !notable.length) return 0;
+  if (!notifier || !notable.length || !(await notifier.channels()).length) return 0;
   const s = await settings(ctx);
   const min = SEVERITY_RANK[s.notifyMinSeverity] ?? 3;
   const pick = notable.filter((n) => n.kev || (SEVERITY_RANK[n.severity] ?? 0) >= min);
@@ -927,7 +927,7 @@ export const vulnerabilitiesModule = defineEntityModule({
                 components: c.filter((x) => x.origin === source.id && x.watched).length,
               }
             : null,
-          notify: notifier?.channels ?? [],
+          notify: (await notifier?.channels()) ?? [],
           uncheckable: c.filter((x) => x.watched && !feedCanCheck(feedComponent(x))).length,
           components: c.length,
           watched: c.filter((x) => x.watched).length,

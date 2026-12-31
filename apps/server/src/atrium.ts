@@ -165,7 +165,7 @@ const SEVERITY = { info: "info", warning: "high", critical: "critical" } as cons
 
 /** Sends Fathom's notifications to Atrium (notify@1), which delivers them to its notification centre and channels. */
 class AtriumNotifier implements Notifier {
-  readonly channels = ["atrium"];
+  channels = async () => ["atrium"];
   constructor(private readonly client: ReturnType<typeof atriumClient>) {}
   async notify(n: Notification): Promise<void> {
     await this.client.notify({
@@ -180,9 +180,9 @@ class AtriumNotifier implements Notifier {
 
 /** Sends to every notifier; fails only when all of them fail. */
 export class FanOutNotifier implements Notifier {
-  readonly channels: string[];
-  constructor(private readonly all: Notifier[]) {
-    this.channels = all.flatMap((n) => n.channels);
+  constructor(private readonly all: Notifier[]) {}
+  async channels(): Promise<string[]> {
+    return (await Promise.all(this.all.map((n) => n.channels()))).flat();
   }
   async notify(n: Notification): Promise<void> {
     const r = await Promise.allSettled(this.all.map((x) => x.notify(n)));
@@ -211,7 +211,14 @@ export function atriumServices(
 // ------------------------------------------------------------------------------------------------- MCP
 
 /** Read operations that are not for AI clients: secrets, whole-database exports, session plumbing. */
-const NOT_TOOLS = new Set(["auth.me", "backup.export", "ops.list", "branding.get", "auditLog.verify"]);
+const NOT_TOOLS = new Set([
+  "auth.me",
+  "backup.export",
+  "ops.list",
+  "branding.get",
+  "mail.get",
+  "auditLog.verify",
+]);
 
 /** Fathom's read operations as MCP tools (`risk.list` → `risk_list`), limited to what the person may read. */
 export function mcpTools(kernel: Kernel, actor: Actor): McpTool<Actor>[] {

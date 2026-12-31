@@ -1,3 +1,4 @@
+import { EXAMPLES } from "@fathom/module-phishing/examples";
 import { DemoVulnFeed } from "@fathom/module-vulnerabilities/feeds";
 import {
   newId,
@@ -131,6 +132,7 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
       "integrations",
       "framework-mapping",
       "vulnerabilities",
+      "phishing",
     ],
     defaultDepth: 2,
     language: "en",
@@ -1015,5 +1017,47 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
       justification:
         "Firewall firmware update scheduled with vendor; TLS client certificate parsing disabled meanwhile.",
     });
-  void newId;
+
+  // Phishing training: two rounds that show people getting better at it, and one to start.
+  const example = (id: string) => EXAMPLES.en.find((x) => x.id === id)!;
+  const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+  for (const [id, days, clicked, reported] of [
+    ["parcel", 120, 3, 1],
+    ["password", 30, 1, 4],
+    ["document", null, 0, 0],
+  ] as const) {
+    const { title, fromName, subject, body, signs } = example(id);
+    const round = await call<{ id: string }>("phishing.save", {
+      title,
+      language: "en",
+      fromName,
+      subject,
+      body,
+      signs,
+      audience: { kind: "all" },
+      spreadDays: 3,
+    });
+    if (days === null) continue;
+    // Written as if it had been sent: the demo sends nothing, whatever mail server there is.
+    const people = await users.list({}, { orderBy: [{ column: "id" }] });
+    await k.store.table("phishing_mail").insertMany(
+      people.map((u, n) => ({
+        id: newId(),
+        created_at: day(days),
+        updated_at: day(days),
+        round_id: round.id,
+        user_id: u.id,
+        token: newId(),
+        send_at: day(days),
+        sent_at: day(days),
+        attempts: 0,
+        error: null,
+        clicked_at: n < clicked ? day(days) : null,
+        reported_at: n >= clicked && n < clicked + reported ? day(days) : null,
+      })),
+    );
+    await k.store.table("phishing_round").update(round.id, { status: "running", started_at: day(days) });
+    await call("phishing.finish", { id: round.id });
+    await k.store.table("phishing_round").update(round.id, { finished_at: day(days - 7) });
+  }
 }

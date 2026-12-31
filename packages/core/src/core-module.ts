@@ -8,6 +8,7 @@ import { documentOps } from "./ops/documents.js";
 import { searchOps } from "./ops/search.js";
 import { dashboardOps } from "./ops/dashboard.js";
 import { brandingOps } from "./branding.js";
+import { mailOps } from "./mail.js";
 
 /** Core ops are registered as an always-on module ("core-api") so they share the op registry. */
 export const coreApiModule: ModuleManifest = {
@@ -29,7 +30,7 @@ export const coreApiModule: ModuleManifest = {
     { id: "admin.modules", description: "Enable/disable modules" },
     { id: "admin.users", description: "Manage users and roles" },
     { id: "admin.frameworks", description: "Import framework packs" },
-    { id: "admin.org", description: "Edit organisation and scope" },
+    { id: "admin.org", description: "Edit organisation, scope, branding and mail server" },
     { id: "admin.audit", description: "View and verify the audit trail" },
     { id: "admin.connectors", description: "Configure QMS/DMS connectors" },
     { id: "admin.backup", description: "Export / import data" },
@@ -38,6 +39,7 @@ export const coreApiModule: ModuleManifest = {
     ...authOps,
     ...orgOps,
     ...brandingOps,
+    ...mailOps,
     ...moduleOps,
     ...auditOps,
     ...taskOps,

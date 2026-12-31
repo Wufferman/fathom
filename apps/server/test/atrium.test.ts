@@ -447,11 +447,11 @@ describe("services from Atrium", () => {
   });
 
   it("fans out to every notifier and fails only when all fail", async () => {
-    const ok = { channels: ["a"], notify: async () => undefined };
-    const bad = { channels: ["b"], notify: async () => Promise.reject(new Error("down")) };
+    const ok = { channels: async () => ["a"], notify: async () => undefined };
+    const bad = { channels: async () => ["b"], notify: async () => Promise.reject(new Error("down")) };
     const n = { title: "t", lines: [], severity: "info" as const };
     await expect(new FanOutNotifier([ok, bad]).notify(n)).resolves.toBeUndefined();
     await expect(new FanOutNotifier([bad, bad]).notify(n)).rejects.toThrow("down");
-    expect(new FanOutNotifier([ok, bad]).channels).toEqual(["a", "b"]);
+    expect(await new FanOutNotifier([ok, bad]).channels()).toEqual(["a", "b"]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readConfig } from "../src/config.js";
 import { createRuntime } from "../src/runtime.js";
-import type { Mail } from "../src/mail.js";
+import type { Notifier, OutgoingMail } from "@fathom/core";
 import { ServerNotifier, webhookBody, webhookFormatFor } from "../src/notify.js";
 
 const note = {
@@ -43,18 +43,17 @@ describe("notifications", () => {
 
   it("sends to the webhook and by e-mail to the mailbox and the owners", async () => {
     const posts: { url: string; body: string }[] = [];
-    const mails: Mail[] = [];
+    const mails: OutgoingMail[] = [];
     const n = new ServerNotifier(
       {
         webhookUrl: "https://hooks.slack.com/services/x",
         webhookFormat: "slack",
-        smtpUrl: null,
-        emailFrom: "isms@example.com",
-        emailTo: ["security@example.com"],
+        mail: null,
       },
       {
         productName: "Fathom",
-        publicUrl: "https://isms.example.com",
+        publicUrl: async () => "https://isms.example.com",
+        mail: async () => ({ notifyTo: ["security@example.com"] }),
         fetch: (async (url: string, init: RequestInit) => {
           posts.push({ url, body: String(init.body) });
           return new Response("ok");
@@ -62,11 +61,10 @@ describe("notifications", () => {
         sendMail: async (m) => void mails.push(m),
       },
     );
-    expect(n.channels).toEqual(["webhook", "email"]);
+    expect(await n.channels()).toEqual(["webhook", "email"]);
     await n.notify(note);
     expect(posts).toHaveLength(1);
     expect(mails[0]).toMatchObject({
-      from: "isms@example.com",
       to: "security@example.com, owner@example.com",
       subject: "[Fathom] 2 new vulnerabilities to triage",
     });
@@ -74,18 +72,17 @@ describe("notifications", () => {
   });
 
   it("still e-mails when the webhook fails, then reports the failure", async () => {
-    const mails: Mail[] = [];
+    const mails: OutgoingMail[] = [];
     const n = new ServerNotifier(
       {
         webhookUrl: "https://hooks.slack.com/services/x",
         webhookFormat: "slack",
-        smtpUrl: null,
-        emailFrom: "isms@example.com",
-        emailTo: ["security@example.com"],
+        mail: null,
       },
       {
         productName: "Fathom",
-        publicUrl: null,
+        publicUrl: async () => null,
+        mail: async () => ({ notifyTo: ["security@example.com"] }),
         fetch: (async () => new Response("no", { status: 500 })) as unknown as typeof fetch,
         sendMail: async (m) => void mails.push(m),
       },
@@ -112,7 +109,18 @@ describe("configuration for archlens, the NVD and notifications", () => {
       token: "t",
       landscapes: ["Shop", "Platform"],
     });
-    expect(c.notify).toMatchObject({ webhookFormat: "slack", emailTo: ["a@example.com", "b@example.com"] });
+    expect(c.notify).toMatchObject({
+      webhookFormat: "slack",
+      mail: {
+        host: "mail",
+        port: 587,
+        security: "auto",
+        username: "u",
+        password: "p",
+        from: "isms@example.com",
+        notifyTo: ["a@example.com", "b@example.com"],
+      },
+    });
     expect(c.vulnNvd).toBe(true);
     expect(c.nvdApiKey).toBe("k");
     expect(readConfig({}).archlens).toBeNull();
@@ -122,6 +130,7 @@ describe("configuration for archlens, the NVD and notifications", () => {
     ).toBe("http://archlens:8080");
     expect(() => readConfig({ NOTIFY_WEBHOOK_URL: "http://x" })).toThrow(/https/);
     expect(() => readConfig({ SMTP_URL: "smtp://mail:25" })).toThrow(/NOTIFY_EMAIL_FROM/);
+    expect(() => readConfig({ SECRET_KEY: "short" })).toThrow(/SECRET_KEY/);
   });
 
   it("provides the archlens source and the notifier as kernel services", async () => {
@@ -135,7 +144,7 @@ describe("configuration for archlens, the NVD and notifications", () => {
     );
     try {
       expect(rt.kernel.service<{ id: string }>("sbomSource")?.id).toBe("archlens");
-      expect(rt.kernel.service<{ channels: string[] }>("notifier")?.channels).toEqual(["webhook"]);
+      expect(await rt.kernel.service<Notifier>("notifier")?.channels()).toEqual(["webhook"]);
       expect(rt.kernel.service<{ name: string }>("vulnFeed")?.name).toBe("OSV.dev + CISA KEV + NVD");
     } finally {
       await rt.close();

@@ -17,6 +17,7 @@
     "@fathom/connector-sdk": "workspace:*",
     "@fathom/core": "workspace:*",
     "@fathom/db": "workspace:*",
+    "@fathom/module-phishing": "workspace:*",
     "@fathom/module-vulnerabilities": "workspace:*",
     "@fathom/registry": "workspace:*",
     "fastify": "^5.12.10",

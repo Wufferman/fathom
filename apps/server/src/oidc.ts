@@ -62,13 +62,11 @@ export function registerOidc(
   const flowCookie = { httpOnly: true, secure: cfg.cookieSecure, sameSite: "lax" as const, path: FLOW_PATH };
   const fail = async (reply: FastifyReply, code: string, detail?: string) => {
     await kernel.store.transaction((tx) =>
-      kernel
-        .context(tx, null)
-        .audit("auth.login_failed", "user", null, {
-          method: "oidc",
-          reason: code,
-          detail: detail?.slice(0, 200),
-        }),
+      kernel.context(tx, null).audit("auth.login_failed", "user", null, {
+        method: "oidc",
+        reason: code,
+        detail: detail?.slice(0, 200),
+      }),
     );
     return reply.redirect(`${cfg.publicUrl}/?sso_error=${encodeURIComponent(code)}`, 302);
   };

@@ -28,6 +28,7 @@
     "@fathom/module-integrations": "workspace:*",
     "@fathom/module-management-review": "workspace:*",
     "@fathom/module-objectives": "workspace:*",
+    "@fathom/module-phishing": "workspace:*",
     "@fathom/module-policies": "workspace:*",
     "@fathom/module-reporting": "workspace:*",
     "@fathom/module-risks": "workspace:*",

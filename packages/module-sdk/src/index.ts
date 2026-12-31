@@ -60,6 +60,8 @@ export interface ModuleUi {
   moduleId: string;
   nav?: NavItem[];
   pages?: PageDef[];
+  /** Pages that work without signing in and without the menu around them, such as where a link in a mail goes. */
+  publicPages?: PageDef[];
   widgets?: DashboardWidgetDef[];
   requirementPanels?: RequirementPanelDef[];
   /** Entity types for which generic list/detail/form pages are generated. */

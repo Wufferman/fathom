@@ -222,6 +222,7 @@ export async function buildApp(
     app.route({
       method: op.method,
       url,
+      ...(op.rateLimit ? { config: { rateLimit: { max: op.rateLimit, timeWindow: "1 minute" } } } : {}),
       handler: async (req: FastifyRequest) =>
         kernel.invoke(
           op.name,
