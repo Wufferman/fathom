@@ -5,6 +5,9 @@ import {
   SchemaRegistry,
   StaticConnectorHub,
   coreMigrations,
+  deliverMail,
+  mailSettings,
+  publicAddress,
   type Kernel,
   type PasswordHasher,
 } from "@fathom/core";
@@ -15,6 +18,7 @@ import { ALL_MODULES, createIsmsKernel, seedDemo } from "@fathom/registry";
 import { CombinedFeed, DemoVulnFeed, NvdFeed, OsvFeed } from "@fathom/module-vulnerabilities/feeds";
 import { ArchlensSource, DemoSbomSource } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
+import { mailService } from "./mail-service.js";
 import { ServerNotifier } from "./notify.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { FanOutNotifier, atriumServices } from "./atrium.js";
@@ -53,7 +57,11 @@ export async function createRuntime(
     if (!applied.length) throw new Error("Database not migrated and AUTO_MIGRATE=false");
   }
   const fromAtrium = atriumServices(cfg);
-  const services: Record<string, unknown> = { ...vulnServices(cfg), brandingDefaults: cfg.branding };
+  const services: Record<string, unknown> = {
+    ...vulnServices(cfg),
+    brandingDefaults: cfg.branding,
+    mail: mailService(cfg),
+  };
   if (fromAtrium.events) services.events = fromAtrium.events;
   if (fromAtrium.sbomSource && !services.sbomSource) services.sbomSource = fromAtrium.sbomSource;
   const kernel = await createIsmsKernel({
@@ -65,16 +73,13 @@ export async function createRuntime(
     services,
   });
   const notifier = new ServerNotifier(cfg.notify, {
-    publicUrl: cfg.publicUrl,
+    publicUrl: () => publicAddress(kernel),
+    mail: () => mailSettings(kernel),
+    sendMail: (mail) => deliverMail(kernel, mail),
     productName: async () =>
       (await kernel.invoke<{ name?: string }>("branding.get", {}, null).catch(() => null))?.name ?? "Fathom",
   });
-  const notifiers = [
-    ...(notifier.channels.length ? [notifier] : []),
-    ...(fromAtrium.notifier ? [fromAtrium.notifier] : []),
-  ];
-  if (notifiers.length)
-    services.notifier = notifiers.length === 1 ? notifiers[0] : new FanOutNotifier(notifiers);
+  services.notifier = fromAtrium.notifier ? new FanOutNotifier([notifier, fromAtrium.notifier]) : notifier;
   if (cfg.seedDemo && (await store.table("app_user").count()) === 0) {
     log("Seeding demo data (Demo Audiometrics ApS)…");
     await seedDemo(kernel, { passwordHasher: argon2Hasher });

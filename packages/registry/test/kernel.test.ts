@@ -241,7 +241,7 @@ describe("CVE watch with an architecture source (archlens)", () => {
     const k = await freshKernel({
       vulnFeed: new DemoVulnFeed(),
       sbomSource: source,
-      notifier: { channels: ["webhook"], notify: async (n: Notification) => void sent.push(n) },
+      notifier: { channels: async () => ["webhook"], notify: async (n: Notification) => void sent.push(n) },
       events: {
         emit: async (
           type: string,

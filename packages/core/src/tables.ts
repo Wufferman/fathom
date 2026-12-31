@@ -288,4 +288,27 @@ export const coreMigrations: Migration[] = [
       { op: "createIndex", table: "app_user", name: "app_user_oidc_subject", columns: ["oidc_subject"] },
     ],
   },
+  {
+    // On its own, not in the organisation's settings: those are readable without signing in.
+    name: "0003_mail_settings",
+    ops: [
+      {
+        op: "createTable",
+        table: {
+          name: "mail_settings",
+          columns: [
+            { name: "host", type: "text" },
+            { name: "port", type: "int" },
+            { name: "security", type: "text" },
+            { name: "allow_untrusted", type: "bool", nullable: true },
+            { name: "username", type: "text", nullable: true },
+            { name: "password", type: "longtext", nullable: true },
+            { name: "from_address", type: "text" },
+            { name: "notify_to", type: "json", nullable: true },
+            { name: "address", type: "text", nullable: true },
+          ],
+        },
+      },
+    ],
+  },
 ];

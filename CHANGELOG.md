@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mail server in the browser** (Admin → Mail): server, encryption, sign-in, sender and recipients, with a test mail.
+  The environment variables remain the default. `SECRET_KEY` encrypts the saved password.
 - Search and jump with Ctrl+K (⌘K, or `/`): pages, and records of every kind the person may see. Documents, tasks and
   requirements are now in Atrium's search too.
 - What is overdue or has a deadline shows on Atrium's home page (`attention@1`).

@@ -1,5 +1,5 @@
 /**
- * Sends plain-text email over SMTP. This is all we need of a mail library: one message per connection, encrypted from
+ * Sends email over SMTP. This is all we need of a mail library: one message per connection, encrypted from
  * the start (smtps://) or with STARTTLS when the server offers it (smtp://), signing in with PLAIN or LOGIN.
  */
 import { randomUUID } from "node:crypto";
@@ -7,6 +7,7 @@ import { connect as connectPlain, isIP, type Socket } from "node:net";
 import { hostname } from "node:os";
 import { connect as connectTls } from "node:tls";
 import { domainToASCII } from "node:url";
+import type { MailSettings } from "@fathom/core";
 
 export interface Mail {
   /** "ops@example.com" or "Name <ops@example.com>". */
@@ -15,22 +16,14 @@ export interface Mail {
   to: string;
   subject: string;
   text: string;
+  /** The same message with formatting, for the mail programs that show it. */
+  html?: string;
   /** Extra headers, such as List-Unsubscribe. */
   headers?: Record<string, string>;
 }
 
-export interface MailServer {
-  host: string;
-  port: number;
-  /** Encrypted from the start, rather than with STARTTLS. */
-  secure: boolean;
-  /** Never send anything unencrypted: fail where the server has no STARTTLS. */
-  requireTls: boolean;
-  /** Accept a certificate nobody vouches for (a mail server on the own network). */
-  allowUntrusted: boolean;
-  user: string;
-  password: string;
-}
+/** How to reach the mail server. */
+export type MailServer = Omit<MailSettings, "from" | "notifyTo">;
 
 /** Reads smtp://user:password@host:587 or smtps://…:465, with ?requireTLS=true or ?tls.rejectUnauthorized=false. */
 export function mailServer(url: string): MailServer {
@@ -41,10 +34,9 @@ export function mailServer(url: string): MailServer {
   return {
     host: u.hostname.replace(/^\[(.*)\]$/, "$1"),
     port: Number(u.port) || (secure ? 465 : 587),
-    secure,
-    requireTls: u.searchParams.get("requireTLS") === "true",
+    security: secure ? "tls" : u.searchParams.get("requireTLS") === "true" ? "starttls" : "auto",
     allowUntrusted: u.searchParams.get("tls.rejectUnauthorized") === "false",
-    user: decodeURIComponent(u.username),
+    username: decodeURIComponent(u.username),
     password: decodeURIComponent(u.password),
   };
 }
@@ -122,12 +114,17 @@ export function formatMail(mail: Mail, now = new Date()): string {
       return `${k}: ${oneLine(v)}`;
     }),
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: base64",
   ];
   // base64 has no line that is too long or that starts with a dot, whatever the text.
-  const body = Buffer.from(mail.text.replace(/\r?\n/g, "\r\n")).toString("base64");
-  return `${headers.join("\r\n")}\r\n\r\n${(body.match(/.{1,76}/g) ?? []).join("\r\n")}\r\n`;
+  const part = (type: string, text: string) => {
+    const body = Buffer.from(text.replace(/\r?\n/g, "\r\n")).toString("base64");
+    return `Content-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${(body.match(/.{1,76}/g) ?? []).join("\r\n")}\r\n`;
+  };
+  const head = `${headers.join("\r\n")}\r\n`;
+  if (mail.html === undefined) return head + part("text/plain", mail.text);
+  // Plain first: a mail program shows the last kind it knows.
+  const edge = `=_${randomUUID()}`;
+  return `${head}Content-Type: multipart/alternative; boundary="${edge}"\r\n\r\n--${edge}\r\n${part("text/plain", mail.text)}--${edge}\r\n${part("text/html", mail.html)}--${edge}--\r\n`;
 }
 
 interface Reply {
@@ -249,7 +246,7 @@ export async function sendMail(
     rejectUnauthorized: !server.allowUntrusted,
   };
   const talk = new Conversation(
-    server.secure
+    server.security === "tls"
       ? connectTls({ port: server.port, ...tls })
       : connectPlain({ host: server.host, port: server.port }),
     timeoutMs,
@@ -260,22 +257,23 @@ export async function sendMail(
     const hello = async () =>
       (await talk.say(`EHLO ${name}`, 2, "the greeting")).lines.map((l) => l.toUpperCase());
     let can = await hello();
-    if (!server.secure) {
+    if (server.security !== "tls") {
       if (can.includes("STARTTLS")) {
         await talk.say("STARTTLS", 2, "to encrypt the connection");
         await talk.encrypt(tls);
         // What it said before the encryption does not count.
         can = await hello();
-      } else if (server.requireTls) throw new Error("the mail server does not offer encryption (STARTTLS)");
+      } else if (server.security === "starttls")
+        throw new Error("the mail server does not offer encryption (STARTTLS)");
     }
-    if (server.user) {
+    if (server.username) {
       const methods = can.find((l) => /^AUTH[ =]/.test(l))?.split(/[ =]/) ?? [];
       const b64 = (s: string) => Buffer.from(s).toString("base64");
       if (methods.includes("LOGIN") && !methods.includes("PLAIN")) {
         await talk.say("AUTH LOGIN", 3, "signing in");
-        await talk.say(b64(server.user), 3, "signing in");
+        await talk.say(b64(server.username), 3, "signing in");
         await talk.say(b64(server.password), 2, "signing in");
-      } else await talk.say(`AUTH PLAIN ${b64(`\0${server.user}\0${server.password}`)}`, 2, "signing in");
+      } else await talk.say(`AUTH PLAIN ${b64(`\0${server.username}\0${server.password}`)}`, 2, "signing in");
     }
     await talk.say(`MAIL FROM:<${from}>`, 2, `the sender ${from}`);
     // One address that is wrong must not keep the message from the others.

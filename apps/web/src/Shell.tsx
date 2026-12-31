@@ -38,6 +38,7 @@ const CORE_NAV: (NavItem & { perm?: string })[] = [
     perm: "admin.org",
     minExperience: "standard",
   },
+  { to: "/admin/mail", label: "nav.mail", icon: "✉", area: "admin", perm: "admin.org" },
   { to: "/admin/users", label: "nav.users", icon: "☺", area: "admin", perm: "admin.users" },
   {
     to: "/admin/audit",

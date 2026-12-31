@@ -176,4 +176,15 @@ describe("mail", () => {
     expect(words.every((w) => w.length <= 75)).toBe(true);
     expect(words.map((w) => Buffer.from(w.slice(10, -2), "base64").toString()).join("")).toBe(subject);
   });
+
+  it("adds formatting next to the plain text", () => {
+    const text = formatMail({ ...mail, text: "Hi", html: "<p>Hi</p>" });
+    const edge = /boundary="([^"]+)"/.exec(text)![1]!;
+    const parts = text.split(`--${edge}`);
+    expect(parts).toHaveLength(4);
+    expect(parts[1]).toContain("text/plain");
+    expect(parts[2]).toContain("text/html");
+    expect(Buffer.from(parts[2]!.split("\r\n\r\n")[1]!, "base64").toString()).toBe("<p>Hi</p>");
+    expect(parts[3]).toBe("--\r\n");
+  });
 });

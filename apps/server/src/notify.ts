@@ -1,16 +1,12 @@
-import { mailServer, sendMail, type Mail } from "./mail.js";
-import type { Notification, Notifier } from "@fathom/core";
+import type { MailSettings, Notification, Notifier, OutgoingMail } from "@fathom/core";
 
 export type WebhookFormat = "slack" | "teams" | "generic";
 
 export interface NotifyConfig {
   webhookUrl: string | null;
   webhookFormat: WebhookFormat;
-  /** smtp(s)://user:password@host:port */
-  smtpUrl: string | null;
-  emailFrom: string | null;
-  /** Always receive notifications (a security mailbox); owners are added per message. */
-  emailTo: string[];
+  /** The mail server from SMTP_URL and NOTIFY_EMAIL_*; an administrator can set another in Admin → Mail. */
+  mail: MailSettings | null;
 }
 
 /** Pick the webhook body format from the URL when it is not set explicitly. */
@@ -81,35 +77,34 @@ export function webhookBody(
 
 /** Chat webhook and/or e-mail. A failing channel does not stop the other; the first error is rethrown. */
 export class ServerNotifier implements Notifier {
-  readonly channels: string[];
-  private readonly mail: ((mail: Mail) => Promise<unknown>) | null;
   constructor(
     private readonly cfg: NotifyConfig,
     private readonly opts: {
       productName: string | (() => Promise<string> | string);
-      publicUrl: string | null;
+      publicUrl: () => Promise<string | null>;
+      /** The mail settings in use now, or null. */
+      mail: () => Promise<Pick<MailSettings, "notifyTo"> | null>;
+      sendMail: (mail: OutgoingMail) => Promise<unknown>;
       fetch?: typeof fetch;
-      sendMail?: (mail: Mail) => Promise<unknown>;
     },
-  ) {
-    const server = cfg.smtpUrl ? mailServer(cfg.smtpUrl) : null;
-    this.mail = opts.sendMail ?? (server ? (mail) => sendMail(server, mail) : null);
-    this.channels = [
-      ...(cfg.webhookUrl ? ["webhook"] : []),
-      ...(this.mail && cfg.emailFrom ? ["email"] : []),
-    ];
+  ) {}
+
+  async channels(): Promise<string[]> {
+    return [...(this.cfg.webhookUrl ? ["webhook"] : []), ...((await this.opts.mail()) ? ["email"] : [])];
   }
 
   async notify(n: Notification): Promise<void> {
     const product =
       typeof this.opts.productName === "string" ? this.opts.productName : await this.opts.productName();
+    const publicUrl = await this.opts.publicUrl();
+    const mail = await this.opts.mail();
     const errors: Error[] = [];
     if (this.cfg.webhookUrl) {
       try {
         const res = await (this.opts.fetch ?? fetch)(this.cfg.webhookUrl, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(webhookBody(n, this.cfg.webhookFormat, product, this.opts.publicUrl)),
+          body: JSON.stringify(webhookBody(n, this.cfg.webhookFormat, product, publicUrl)),
           redirect: "error",
           signal: AbortSignal.timeout(15_000),
         });
@@ -118,12 +113,11 @@ export class ServerNotifier implements Notifier {
         errors.push(e as Error);
       }
     }
-    const to = [...new Set([...this.cfg.emailTo, ...(n.to ?? [])])];
-    if (this.mail && this.cfg.emailFrom && to.length) {
-      const link = absolute(n.href, this.opts.publicUrl);
+    const to = [...new Set([...(mail?.notifyTo ?? []), ...(n.to ?? [])])];
+    if (mail && to.length) {
+      const link = absolute(n.href, publicUrl);
       try {
-        await this.mail({
-          from: this.cfg.emailFrom,
+        await this.opts.sendMail({
           to: to.join(", "),
           subject: `[${product}] ${n.title}`,
           text: [

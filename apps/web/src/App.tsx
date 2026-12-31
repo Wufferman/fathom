@@ -46,6 +46,7 @@ const DataAdmin = lazy(() => import("./pages/admin/Data").then((x) => ({ default
 const BrandingAdmin = lazy(() =>
   import("./pages/admin/Branding").then((x) => ({ default: x.BrandingAdmin })),
 );
+const MailAdmin = lazy(() => import("./pages/admin/Mail").then((x) => ({ default: x.MailAdmin })));
 
 interface RouteDef {
   path: string;
@@ -80,6 +81,7 @@ function useRoutes(): RouteDef[] {
       { path: "/admin/connectors", render: () => <Connectors /> },
       { path: "/admin/data", render: () => <DataAdmin /> },
       { path: "/admin/branding", render: () => <BrandingAdmin /> },
+      { path: "/admin/mail", render: () => <MailAdmin /> },
     ];
     for (const ui of MODULE_UIS) {
       for (const p of ui.pages ?? [])

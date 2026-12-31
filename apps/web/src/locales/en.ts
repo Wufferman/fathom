@@ -1,6 +1,7 @@
 /* English UI strings. Keep keys in sync with da.ts (checked by a unit test). */
 export const en = {
   nav: {
+    mail: "Mail",
     branding: "Branding",
     dashboard: "Dashboard",
     requirements: "Requirements",
@@ -631,6 +632,41 @@ export const en = {
     new: "New password",
     changePassword: "Change password",
     passwordChanged: "Password changed.",
+  },
+  mail: {
+    subtitle:
+      "The mail server Fathom sends through: notifications, and phishing training when it is switched on.",
+    demo: "The demo runs in your browser and cannot send mail. On a server, you set the mail server up here.",
+    none: "Mail is not set up yet, so nothing is sent.",
+    fromEnvironment:
+      "These settings come from the server's environment (SMTP_URL). What you save here is used instead.",
+    passwordLost:
+      "The saved password can no longer be read because the server's SECRET_KEY changed. Type it again; until then nothing is sent.",
+    host: "Mail server",
+    port: "Port",
+    security: "Encryption",
+    security_starttls: "STARTTLS (usual)",
+    security_tls: "TLS from the start",
+    security_auto: "Only if the server can",
+    username: "Username",
+    usernameHelp: "Empty when the server needs no sign-in.",
+    password: "Password",
+    passwordKept: "Saved. Type to replace it",
+    notEncrypted: "Stored unencrypted in the database: set SECRET_KEY on the server to encrypt it.",
+    from: "Sender",
+    address: "Fathom's address",
+    addressHelp: "Links in mails start with this.",
+    notifyTo: "Always notify",
+    notifyToHelp: "Addresses that get every notification, separated by commas. Owners get their own as well.",
+    allowUntrusted: "Accept a certificate nobody vouches for (only for a server on your own network)",
+    test: "Send a test to {{email}}",
+    testing: "Sending…",
+    tested: "Sent to {{email}}. Check that it arrives.",
+    saveFirst: "Save first",
+    reset: "Use the server's own settings",
+    resetConfirm: "Forget these settings and use the server's own again?",
+    remove: "Remove the mail server",
+    removeConfirm: "Remove the mail server? Fathom then sends no mail.",
   },
   modules: {
     subtitle: "Switch capabilities on and off. Turning a module off hides it; its data is kept.",

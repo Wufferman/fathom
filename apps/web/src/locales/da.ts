@@ -3,6 +3,7 @@ import type { Messages } from "./en";
 /* Danske UI-tekster. Typen sikrer, at alle nøgler fra en.ts findes. */
 export const da: Messages = {
   nav: {
+    mail: "Mail",
     branding: "Branding",
     dashboard: "Overblik",
     requirements: "Krav",
@@ -639,6 +640,42 @@ export const da: Messages = {
     new: "Ny adgangskode",
     changePassword: "Skift adgangskode",
     passwordChanged: "Adgangskoden er ændret.",
+  },
+  mail: {
+    subtitle:
+      "Mailserveren, som Fathom sender gennem: notifikationer og phishingtræning, når den er slået til.",
+    demo: "Demoen kører i din browser og kan ikke sende mail. På en server sætter du mailserveren op her.",
+    none: "Mail er ikke sat op endnu, så der sendes ingenting.",
+    fromEnvironment:
+      "Indstillingerne kommer fra serverens miljø (SMTP_URL). Det, du gemmer her, bruges i stedet.",
+    passwordLost:
+      "Den gemte adgangskode kan ikke længere læses, fordi serverens SECRET_KEY er ændret. Skriv den igen; indtil da sendes der ingenting.",
+    host: "Mailserver",
+    port: "Port",
+    security: "Kryptering",
+    security_starttls: "STARTTLS (det normale)",
+    security_tls: "TLS fra starten",
+    security_auto: "Kun hvis serveren kan",
+    username: "Brugernavn",
+    usernameHelp: "Tomt, når serveren ikke kræver login.",
+    password: "Adgangskode",
+    passwordKept: "Gemt. Skriv for at erstatte den",
+    notEncrypted: "Gemmes ukrypteret i databasen: sæt SECRET_KEY på serveren for at kryptere den.",
+    from: "Afsender",
+    address: "Fathoms adresse",
+    addressHelp: "Links i mails begynder med denne.",
+    notifyTo: "Få altid besked",
+    notifyToHelp: "Adresser, der får alle notifikationer, adskilt af komma. Ejere får også deres egne.",
+    allowUntrusted:
+      "Acceptér et certifikat, som ingen står inde for (kun til en server på jeres eget netværk)",
+    test: "Send en test til {{email}}",
+    testing: "Sender…",
+    tested: "Sendt til {{email}}. Tjek, at den kommer frem.",
+    saveFirst: "Gem først",
+    reset: "Brug serverens egne indstillinger",
+    resetConfirm: "Glem disse indstillinger, og brug serverens egne igen?",
+    remove: "Fjern mailserveren",
+    removeConfirm: "Fjern mailserveren? Så sender Fathom ingen mail.",
   },
   modules: {
     subtitle: "Slå funktioner til og fra. Et modul, der slås fra, skjules; data bevares.",

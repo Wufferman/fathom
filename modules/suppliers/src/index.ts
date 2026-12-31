@@ -69,12 +69,10 @@ export const supplierAssessmentEntity: EntityDef = {
     if (!s) return;
     if (!s.last_assessed_at || String(s.last_assessed_at) < String(row.assessed_at)) {
       const c = Number(s.assessment_cycle_months ?? 12);
-      await ctx.store
-        .table("supplier")
-        .update(s.id, {
-          last_assessed_at: row.assessed_at,
-          next_assessment_at: addMonths(String(row.assessed_at), c),
-        });
+      await ctx.store.table("supplier").update(s.id, {
+        last_assessed_at: row.assessed_at,
+        next_assessment_at: addMonths(String(row.assessed_at), c),
+      });
     }
   },
 };
