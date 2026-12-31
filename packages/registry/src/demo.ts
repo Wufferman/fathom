@@ -1026,13 +1026,13 @@ export async function seedDemo(k: Kernel, opts: { passwordHasher?: PasswordHashe
     ["password", 30, 1, 4],
     ["document", null, 0, 0],
   ] as const) {
-    const { title, fromName, subject, body, signs } = example(id);
+    const { title, fromName, subject, html, signs } = example(id);
     const round = await call<{ id: string }>("phishing.save", {
       title,
       language: "en",
       fromName,
       subject,
-      body,
+      html,
       signs,
       audience: { kind: "all" },
       spreadDays: 3,

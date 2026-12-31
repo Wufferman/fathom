@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 - **Phishing training**, a new module: training mails in English and Danish from easy to hard, sent over some days to the
   people you choose. Whoever clicks sees what gave the mail away; whoever reports it is told they got it right. Totals
   for everyone, names only with a permission and logged. See `docs/PHISHING.md`.
+- Training mails can be styled, with a toolbar or as HTML, and always carry a plain-text version as well.
 - **Report a suspicious mail**: open to everyone; a real one becomes an incident.
 - **Mail server in the browser** (Admin → Mail): server, encryption, sign-in, sender and recipients, with a test mail.
   The environment variables remain the default. `SECRET_KEY` encrypts the saved password.

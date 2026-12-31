@@ -1,3 +1,4 @@
+import { layOut, type Look } from "./html.js";
 import type { MailText } from "./message.js";
 
 /**
@@ -11,10 +12,11 @@ export interface Example extends MailText {
 }
 export type Language = "en" | "da";
 
-export const EXAMPLES: Record<Language, Example[]> = {
+const TEXTS: Record<Language, (Omit<Example, "html"> & { look: Look })[]> = {
   en: [
     {
       id: "parcel",
+      look: "notice",
       title: "A parcel is waiting",
       level: "easy",
       fromName: "Parcel Express Notice",
@@ -40,6 +42,7 @@ Parcel Express`,
     },
     {
       id: "password",
+      look: "notice",
       title: "Your password expires",
       level: "medium",
       fromName: "IT Support",
@@ -68,6 +71,7 @@ IT Support`,
     },
     {
       id: "document",
+      look: "notice",
       title: "A document is shared with you",
       level: "medium",
       fromName: "Document Sharing",
@@ -92,6 +96,7 @@ The link works for 24 hours.`,
     },
     {
       id: "invoice",
+      look: "notice",
       title: "An unpaid invoice",
       level: "medium",
       fromName: "Nordhavn Office Supplies, Accounts",
@@ -121,6 +126,7 @@ Accounts, Nordhavn Office Supplies`,
     },
     {
       id: "boss",
+      look: "simple",
       title: "A favour for the boss",
       level: "hard",
       fromName: "The management",
@@ -153,6 +159,7 @@ Sent from my phone`,
   da: [
     {
       id: "parcel",
+      look: "notice",
       title: "En pakke venter",
       level: "easy",
       fromName: "Pakke Ekspres Besked",
@@ -181,6 +188,7 @@ Pakke Ekspres`,
     },
     {
       id: "password",
+      look: "notice",
       title: "Din adgangskode udløber",
       level: "medium",
       fromName: "IT-support",
@@ -209,6 +217,7 @@ IT-support`,
     },
     {
       id: "document",
+      look: "notice",
       title: "Et dokument er delt med dig",
       level: "medium",
       fromName: "Dokumentdeling",
@@ -233,6 +242,7 @@ Linket virker i 24 timer.`,
     },
     {
       id: "invoice",
+      look: "notice",
       title: "En ubetalt faktura",
       level: "medium",
       fromName: "Nordhavn Kontorartikler, Bogholderiet",
@@ -262,6 +272,7 @@ Bogholderiet, Nordhavn Kontorartikler`,
     },
     {
       id: "boss",
+      look: "simple",
       title: "En tjeneste for chefen",
       level: "hard",
       fromName: "Ledelsen",
@@ -292,3 +303,7 @@ Sendt fra min telefon`,
     },
   ],
 };
+
+const styled = (language: Language): Example[] =>
+  TEXTS[language].map(({ look, ...x }) => ({ ...x, html: layOut(x.body, look) }));
+export const EXAMPLES: Record<Language, Example[]> = { en: styled("en"), da: styled("da") };

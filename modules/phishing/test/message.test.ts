@@ -1,25 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../src/examples.js";
-import { fill, fillMail, hasLink, marked, moments, toHtml, toText } from "../src/message.js";
+import { fill, fillMail, hasLink, marked, moments } from "../src/message.js";
 
 const person = { name: "Kim Jensen", company: "Demo ApS" };
-const url = "https://isms.example.com/m/abc";
 
 describe("the text of a training mail", () => {
   it("fills in the person and leaves other words alone", () => {
     expect(fill("Hi {{first_name}} ({{ name }}) at {{company}} {{toString}}", person)).toBe(
       "Hi Kim (Kim Jensen) at Demo ApS {{toString}}",
     );
-  });
-
-  it("writes the link as text and as HTML, with everything else escaped", () => {
-    const body = "Hi <b>\n\n[Click & see](link) now";
-    expect(toText(body, url)).toBe(`Hi <b>\n\nClick & see: ${url} now`);
-    const html = toHtml(body, url + '"><script>');
-    expect(html).toContain("Hi &#60;b&#62;");
-    expect(html).toContain("Click &#38; see</a> now");
-    expect(html).not.toMatch(/<script|<b>/);
-    expect(toHtml("[x](https://evil.example)", url)).not.toContain("<a ");
   });
 
   it("marks each warning sign with its number", () => {

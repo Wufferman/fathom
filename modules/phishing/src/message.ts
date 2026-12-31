@@ -1,7 +1,9 @@
+import { BASE_STYLE, escapeHtml, layOut, parseHtml, writeHtml } from "./html.js";
+
 /**
  * The text of a training mail. Paragraphs are separated by an empty line, [words](link) is the link, and {{name}},
- * {{first_name}} and {{company}} are filled in per person. Shared by the server, which sends it, and the pages, which
- * show it: nothing in a mail is ever used as HTML.
+ * {{first_name}} and {{company}} are filled in per person. A mail usually has a styled version as well (html.ts); the
+ * text is then what mail programs without styling show. Shared by the server and the pages.
  */
 export interface Sign {
   /** Words in the sender, the subject or the text that the sign is about; empty for the mail as a whole. */
@@ -14,6 +16,8 @@ export interface MailText {
   fromName: string;
   subject: string;
   body: string;
+  /** The styled version, cleaned by cleanHtml(). */
+  html: string | null;
   signs: Sign[];
 }
 
@@ -38,6 +42,7 @@ export function fillMail(m: MailText, p: Person): MailText {
     fromName: fill(m.fromName, p),
     subject: fill(m.subject, p),
     body: fill(m.body, p),
+    html: m.html && fill(m.html, { name: escapeHtml(p.name), company: escapeHtml(p.company) }),
     signs: m.signs.map((s) => ({ quote: fill(s.quote, p), why: s.why })),
   };
 }
@@ -72,17 +77,15 @@ export const toText = (body: string, url: string) =>
     .map((p) => p.map((x) => (x.link ? `${x.text}: ${url}` : x.text)).join(""))
     .join("\n\n");
 
-const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\n/g, "<br>");
-
-export const toHtml = (body: string, url: string) =>
-  `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">${paragraphs(
-    body,
-  )
-    .map(
-      (p) =>
-        `<p>${p.map((x) => (x.link ? `<a href="${escape(url)}">${escape(x.text)}</a>` : escape(x.text))).join("")}</p>`,
-    )
-    .join("")}</body></html>`;
+/** The mail as it is sent, with its link: text for every mail program, and HTML for those that show it. */
+export function compose(m: MailText, url: string): { subject: string; text: string; html: string } {
+  const html = writeHtml(parseHtml(m.html ?? layOut(m.body, "simple")).nodes, url);
+  return {
+    subject: m.subject,
+    text: toText(m.body, url),
+    html: `<!doctype html><html><head><meta charset="utf-8"></head><body style="${BASE_STYLE}">${html}</body></html>`,
+  };
+}
 
 /** Splits a text at the signs' quotes; `sign` is the sign's number, counted from 0. */
 export function marked(text: string, signs: Sign[]): { text: string; sign: number | null }[] {
