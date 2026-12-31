@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
-    "jsdom": "^27.4.0",
+    "jsdom": "^31.3.0",
     "vitest": "^4.1.12"
   }
 }
