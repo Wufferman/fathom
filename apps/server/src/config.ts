@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { extname } from "node:path";
+import { dirname, extname, join } from "node:path";
 import {
   brandingInputSchema,
   logoSchema,
@@ -9,8 +9,11 @@ import {
   type Role,
 } from "@fathom/core";
 import { atriumSettings, oidcIssuer, type AtriumSettings } from "@atrium/sdk";
+import { backupSettings, type BackupSettings } from "./backup.js";
 import { webhookFormatFor, type NotifyConfig } from "./notify.js";
 export interface ServerConfig {
+  /** Nightly copies of a SQLite database (BACKUP_HOUR, BACKUP_KEEP, BACKUP_DIR). */
+  backups: BackupSettings;
   dbUrl: string;
   port: number;
   host: string;
@@ -191,12 +194,18 @@ export function readConfig(env = process.env): ServerConfig {
     if (!allowed.includes(new URL(gatewayUrl).hostname))
       throw new Error("GATEWAY_URL host is not in GATEWAY_ALLOWED_HOSTS");
   }
+  const dbUrl = env.DB_URL ?? "sqlite:./.data/fathom.db";
   const publicUrl = env.PUBLIC_URL ? env.PUBLIC_URL.replace(/\/+$/, "") : null;
   const atrium = atriumSettings(env);
   if (publicUrl && !/^https?:\/\//.test(publicUrl))
     throw new Error("PUBLIC_URL must start with http:// or https://");
   return {
-    dbUrl: env.DB_URL ?? "sqlite:./.data/fathom.db",
+    dbUrl,
+    backups: backupSettings(
+      env,
+      "",
+      dbUrl.startsWith("sqlite:") ? join(dirname(dbUrl.slice("sqlite:".length)), "backups") : "backups",
+    ),
     port: Number(env.PORT ?? 8080),
     host: env.HOST ?? "0.0.0.0",
     autoMigrate: bool(env.AUTO_MIGRATE, true),

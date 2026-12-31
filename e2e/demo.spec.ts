@@ -241,3 +241,20 @@ test("white-labelling: name and accent colour apply across the app and survive a
   await page.getByRole("button", { name: "Reset to default" }).click();
   await expect(page).toHaveTitle("Fathom");
 });
+
+test("Ctrl+K finds pages and records and goes there", async ({ page }) => {
+  await boot(page);
+  await page.keyboard.press("Control+k");
+  const box = page.getByRole("combobox", { name: "Search and jump" });
+  await box.fill("training rec");
+  await expect(page.getByRole("option", { name: /Training records/ })).toBeVisible();
+  await box.fill("threat intelligence");
+  await expect(page.getByRole("option", { name: /Threat intelligence/ }).first()).toBeVisible();
+  await box.press("Enter");
+  await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/.+\/.+/);
+  await page.keyboard.press("/");
+  await expect(box).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+});

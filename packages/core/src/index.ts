@@ -17,6 +17,7 @@ export * from "./ops/links.js";
 export * from "./ops/system.js";
 export * from "./ops/documents.js";
 export * from "./ops/dashboard.js";
+export * from "./ops/search.js";
 export * from "./totp.js";
 export * from "./sso.js";
 export * from "./branding.js";

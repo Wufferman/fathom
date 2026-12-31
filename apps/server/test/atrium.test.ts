@@ -244,6 +244,26 @@ describe("with ATRIUM_URL", () => {
     expect((await search("payment", await as("admin@example.com", []))).json().results).toEqual([]);
   });
 
+  it("answers attention@1 with what is overdue, for the person asking", async () => {
+    for (const title of ["Patch the gateway", "Rotate the keys", "Test the restore"])
+      await kernel.invoke("tasks.create", { title, dueAt: "2020-01-01T00:00:00.000Z" }, SYSTEM_ACTOR);
+    const ask = async (roles: string[], scope = "attention") =>
+      app.inject({
+        url: "/api/atrium/attention",
+        headers: {
+          authorization: `Bearer ${await token({ sub: "u-1", client_id: "atrium", act: { sub: "atrium" }, scope, cap: `${scope}@1`, email: "admin@example.com", roles })}`,
+        },
+      });
+    expect((await ask(["viewer"], "search")).statusCode).toBe(401);
+    expect((await ask([])).json()).toEqual({ items: [] });
+    const items = (await ask(["viewer"])).json().items as { title: string; url: string; severity: string }[];
+    // Three tasks become one line, and setup steps stay on Fathom's own dashboard.
+    expect(items).toContainEqual(
+      expect.objectContaining({ title: "Task: 3 to look at", url: "/tasks", severity: "medium" }),
+    );
+    expect(items.some((i) => /setup wizard/i.test(i.title))).toBe(false);
+  });
+
   it("accepts only events Atrium signed", async () => {
     const event = JSON.stringify({
       specversion: "1.0",

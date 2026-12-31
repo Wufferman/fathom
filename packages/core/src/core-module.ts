@@ -5,6 +5,7 @@ import { authOps, auditOps, backupOps, moduleOps, orgOps, taskOps } from "./ops/
 import { frameworkOps } from "./ops/frameworks.js";
 import { linkOps } from "./ops/links.js";
 import { documentOps } from "./ops/documents.js";
+import { searchOps } from "./ops/search.js";
 import { dashboardOps } from "./ops/dashboard.js";
 import { brandingOps } from "./branding.js";
 
@@ -44,6 +45,7 @@ export const coreApiModule: ModuleManifest = {
     ...linkOps,
     ...documentOps,
     ...dashboardOps,
+    ...searchOps,
     ...backupOps,
     defineOp({
       name: "ops.list",

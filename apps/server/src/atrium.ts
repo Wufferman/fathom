@@ -7,7 +7,7 @@
  * - incident.create@1 (/api/atrium/incidents) records incidents from other systems (an uptime monitor's outages).
  * - /mcp offers Fathom's read operations to AI clients through Atrium's MCP gateway, as the person asking.
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   AtriumTokenError,
@@ -33,10 +33,11 @@ import {
   type Actor,
   type EventSink,
   type Kernel,
+  type NextAction,
   type Notification,
   type Notifier,
   type OpDef,
-  type EntityDef,
+  type RecordHit,
   type Role,
   type UserRow,
 } from "@fathom/core";
@@ -94,6 +95,12 @@ export function fathomManifest(cfg: ServerConfig): Manifest {
         href: "/api/atrium/search",
         description:
           "Risks, assets, controls, vulnerabilities, incidents, policies, suppliers and the other records, for Atrium's search.",
+      },
+      {
+        capability: "attention@1",
+        href: "/api/atrium/attention",
+        description:
+          "What is overdue or has a deadline: vulnerabilities, incidents to report, tasks and reviews.",
       },
       {
         capability: "incident.create@1",
@@ -231,64 +238,50 @@ export function mcpTools(kernel: Kernel, actor: Actor): McpTool<Actor>[] {
   return tools;
 }
 
-// ------------------------------------------------------------------------------------------------- search
+// ------------------------------------------------------------------------------------------------- attention
 
-type SearchResult = { title: string; url: string; snippet?: string; type: string };
+/** Steps in setting Fathom up: on the dashboard, but nothing to act on today. */
+const SETUP_STEPS = new Set(["setup", "checklist", "owners", "clauses"]);
+/** From here on a next action is overdue or has a deadline (see the modules' `nextActions`). */
+const URGENT = 62;
 
 /**
- * search@1 over every enabled module's records (risks, assets, controls, …), through each record type's own list
- * operation, so the person's permissions apply. Every word must match a text field; title matches come first.
+ * attention@1 from the dashboard's next actions: what is overdue or has a deadline. More than two of a kind become
+ * one line, so a long backlog does not hide everything else on Atrium's home page.
  */
-export async function searchRecords(
-  kernel: Kernel,
-  actor: Actor,
-  q: string,
-  limit: number,
-  publicUrl: string,
-): Promise<SearchResult[]> {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits: (SearchResult & { rank: number })[] = [];
-  for (const m of kernel.enabledModules()) {
-    const entities = (m as { entities?: EntityDef[] }).entities ?? [];
-    for (const def of entities) {
-      let rows: Record<string, unknown>[];
-      try {
-        rows = await kernel.invoke<Record<string, unknown>[]>(`${def.type}.list`, {}, actor);
-      } catch {
-        continue; // no permission for this area
-      }
-      const textual = def.fields.filter((f) => ["text", "longtext", "enum", "tags"].includes(f.type));
-      for (const r of rows) {
-        const title = String(r[def.titleField] ?? "").trim();
-        if (!title) continue;
-        const values = textual.map((f) =>
-          Array.isArray(r[f.name]) ? (r[f.name] as unknown[]).join(" ") : r[f.name],
-        );
-        const all =
-          values
-            .filter((v) => typeof v === "string")
-            .join(" ")
-            .toLowerCase() +
-          " " +
-          title.toLowerCase();
-        if (!words.every((w) => all.includes(w))) continue;
-        const listed = textual
-          .filter((f) => f.list && f.name !== def.titleField && typeof r[f.name] === "string" && r[f.name])
-          .map((f) => `${f.label}: ${String(r[f.name])}`);
-        hits.push({
-          title: title.slice(0, 200),
-          url: `${publicUrl}${def.route}/${String(r.id)}`,
-          type: def.label.toLowerCase(),
-          snippet: [def.label, ...listed].join(" · ").slice(0, 500),
-          rank: words.every((w) => title.toLowerCase().includes(w)) ? 0 : 1,
-        });
-      }
-    }
+export function attentionItems(actions: NextAction[], limit: number) {
+  const urgent = actions.filter((a) => a.priority >= URGENT && !SETUP_STEPS.has(a.id));
+  const kinds = new Map<string, NextAction[]>();
+  for (const a of urgent) {
+    // Deadlines set by law stand on their own.
+    const what = a.id.startsWith("task:") ? "Task" : a.title.split(": ")[0]!;
+    const kind = a.priority >= 96 && !a.id.startsWith("task:") ? a.id : what;
+    kinds.set(kind, [...(kinds.get(kind) ?? []), a]);
   }
-  return hits
-    .sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title))
+  const severity = (p: number) => (p >= 96 ? "critical" : p >= 84 ? "high" : p >= 70 ? "medium" : "low");
+  const nameOf = (a: NextAction) => a.title.slice(a.title.indexOf(": ") + (a.title.includes(": ") ? 2 : 1));
+  return [...kinds.entries()]
+    .flatMap(([kind, of]) =>
+      of.length <= 2
+        ? of.map((a) => ({ title: a.title, url: a.href, detail: a.detail, priority: a.priority }))
+        : [
+            {
+              title: `${kind}: ${of.length} to look at`,
+              url: of[0]!.href.replace(/\/[^/]+$/, "") || "/",
+              detail:
+                of.slice(0, 4).map(nameOf).join(", ") + (of.length > 4 ? ` and ${of.length - 4} more` : ""),
+              priority: Math.max(...of.map((a) => a.priority)),
+            },
+          ],
+    )
+    .sort((x, y) => y.priority - x.priority)
     .slice(0, limit)
-    .map(({ rank: _rank, ...r }) => r);
+    .map(({ priority, ...i }) => ({
+      ...i,
+      title: i.title.slice(0, 200),
+      detail: i.detail?.slice(0, 500),
+      severity: severity(priority),
+    }));
 }
 
 // ------------------------------------------------------------------------------------------------- incidents
@@ -368,7 +361,11 @@ export async function registerAtrium(
   app: FastifyInstance,
   kernel: Kernel,
   cfg: ServerConfig,
-  options: { jwks?: Parameters<typeof verifyAtriumToken>[2]["jwks"] } = {},
+  options: {
+    jwks?: Parameters<typeof verifyAtriumToken>[2]["jwks"];
+    /** Why the last nightly backup failed, or null. */
+    backupFailure?: () => string | null;
+  } = {},
 ) {
   const manifest = fathomManifest(cfg);
 
@@ -446,8 +443,12 @@ export async function registerAtrium(
     return reply.code(r.status).headers(r.headers).send(r.body);
   });
 
-  // search@1: Atrium's search, run as the person: each module's own list operation decides what they may see.
-  app.get("/api/atrium/search", async (req, reply) => {
+  /** The person Atrium asks for: with an active account and a role in Fathom, or nobody. Null: already answered. */
+  const personFor = async (
+    req: FastifyRequest,
+    reply: FastifyReply,
+    scope: string,
+  ): Promise<{ actor: Actor | null } | null> => {
     const bearer = /^Bearer (.+)$/i.exec(String(req.headers.authorization ?? ""))?.[1];
     let person: { email?: string; roles: string[] } | undefined;
     try {
@@ -455,36 +456,68 @@ export async function registerAtrium(
       person = (
         await verifyAtriumToken(cfg.atrium, bearer, {
           systemId: SYSTEM_ID,
-          scope: "search",
+          scope,
           jwks: options.jwks,
           algorithms: TOKEN_SIGNING,
         })
       ).person;
     } catch (e) {
-      if (e instanceof AtriumTokenError)
-        return reply
-          .code(401)
-          .header("www-authenticate", 'Bearer error="invalid_token"')
-          .send({ error: { code: "unauthenticated", message: e.message } });
-      throw e;
+      if (!(e instanceof AtriumTokenError)) throw e;
+      await reply
+        .code(401)
+        .header("www-authenticate", 'Bearer error="invalid_token"')
+        .send({ error: { code: "unauthenticated", message: e.message } });
+      return null;
     }
-    const q = req.query as { q?: string; limit?: string };
-    const text = String(q.q ?? "").trim();
-    if (!text || text.length > 200)
-      return reply
-        .code(400)
-        .send({ error: { code: "validation", message: "q must be 1 to 200 characters" } });
-    // Only for a person with an active Fathom account and a role in Fathom; anyone else finds nothing.
     const u = person?.email
       ? await kernel.store.table<UserRow>("app_user").find({ email: person.email.toLowerCase() })
       : null;
     const roles = (person?.roles ?? []).filter(isRole);
-    if (!u || !u.active || !roles.length) return { results: [] };
+    return { actor: u && u.active && roles.length ? { ...actorFromUser(u), roles } : null };
+  };
+  const limitOf = (req: FastifyRequest, fallback: number) =>
+    Math.min(50, Math.max(1, Number((req.query as { limit?: string }).limit) || fallback));
+
+  // search@1: Atrium's search, run as the person: each area's own list operation decides what they may see.
+  app.get("/api/atrium/search", async (req, reply) => {
+    const who = await personFor(req, reply, "search");
+    if (!who) return reply;
+    const q = String((req.query as { q?: string }).q ?? "").trim();
+    if (!q || q.length > 200)
+      return reply
+        .code(400)
+        .send({ error: { code: "validation", message: "q must be 1 to 200 characters" } });
+    if (!who.actor) return { results: [] };
     reply.header("cache-control", "private, max-age=30");
-    const limit = Math.min(50, Math.max(1, Number(q.limit) || 10));
-    return {
-      results: await searchRecords(kernel, { ...actorFromUser(u), roles }, text, limit, cfg.publicUrl ?? ""),
-    };
+    const { results } = await kernel.invoke<{ results: RecordHit[] }>(
+      "records.search",
+      { q, limit: limitOf(req, 10) },
+      who.actor,
+    );
+    return { results: results.map(({ href, ...r }) => ({ ...r, url: `${cfg.publicUrl ?? ""}${href}` })) };
+  });
+
+  // attention@1: what is overdue or has a deadline, for Atrium's home page.
+  app.get("/api/atrium/attention", async (req, reply) => {
+    const who = await personFor(req, reply, "attention");
+    if (!who) return reply;
+    if (!who.actor) return { items: [] };
+    const { actions } = await kernel.invoke<{ actions: NextAction[] }>("dashboard.get", {}, who.actor);
+    const failed = who.actor.roles.includes("admin") ? options.backupFailure?.() : null;
+    const items = [
+      ...(failed
+        ? [
+            {
+              title: "The nightly backup failed",
+              url: "/admin/data",
+              severity: "high",
+              detail: failed.slice(0, 500),
+            },
+          ]
+        : []),
+      ...attentionItems(actions, limitOf(req, 20)),
+    ];
+    return { items: items.slice(0, limitOf(req, 20)) };
   });
 
   // incident.create@1: another system (an uptime monitor) records an incident.
