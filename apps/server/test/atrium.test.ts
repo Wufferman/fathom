@@ -171,29 +171,100 @@ describe("with ATRIUM_URL", () => {
       ).statusCode,
     ).toBe(403);
 
-    const list = await mcp(await personToken("admin@example.com", ["viewer"]), {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/list",
-    });
-    const tools = list.json().result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-    const names = tools.map((t) => t.name);
-    expect(names).toContain("risk_list");
-    expect(names).not.toContain("backup_export");
-    expect(names).not.toContain("auditLog_list"); // admin.audit: not for a viewer
-    expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+    for (const role of ["viewer", "auditor", "contributor", "isms_manager", "admin"]) {
+      const list = await mcp(await personToken("admin@example.com", [role]), {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/list",
+      });
+      const tools = list.json().result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+      expect(tools.map((t) => t.name)).toEqual(["list_records", "get_record", "search", "report"]);
+      expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+      // Short: a model reads all of it on every turn (it was 18,500 characters with a tool per operation).
+      expect(JSON.stringify(tools).length).toBeLessThan(4000);
+    }
+  });
 
-    const call = await mcp(await personToken("admin@example.com", ["viewer"]), {
-      jsonrpc: "2.0",
-      id: 2,
-      method: "tools/call",
-      params: { name: "risk_list", arguments: {} },
+  const use = async (name: string, args: unknown, roles = ["viewer"]) => {
+    const r = (
+      await mcp(await personToken("admin@example.com", roles), {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name, arguments: args },
+      })
+    ).json();
+    return {
+      error: !!(r.error ?? r.result?.isError),
+      text: String(r.error?.message ?? r.result.content[0].text),
+    };
+  };
+
+  it("lets MCP do no more than the person's role: nothing is written, and the audit log is for who may see it", async () => {
+    await kernel.setEnabled("risks", true, SYSTEM_ACTOR, { withDependencies: true });
+    const before = await kernel.store.table("risk").count();
+    for (const roles of [["viewer"], ["admin"]])
+      for (const name of ["risk_create", "risk.create", "risk_list", "users_create", "backup_export"])
+        expect((await use(name, { title: "x", likelihood: 1, impact: 1 }, roles)).error).toBe(true);
+    for (const type of ["risk.create", "session", "audit_log", "constructor", "__proto__"])
+      expect((await use("list_records", { type }, ["admin"])).text).toMatch(/^No record type/);
+    expect((await use("report", { name: "backup.export" }, ["admin"])).error).toBe(true);
+    expect((await use("report", { name: "constructor" }, ["admin"])).error).toBe(true);
+    expect(await kernel.store.table("risk").count()).toBe(before);
+    expect((await use("report", { name: "audit_log" })).error).toBe(true);
+    expect((await use("report", { name: "audit_log" }, ["admin"])).text).toMatch(/: \w+\.\w+/);
+  });
+
+  it("filters, counts and sorts records over MCP, with names instead of ids", async () => {
+    await kernel.setEnabled("risks", true, SYSTEM_ACTOR, { withDependencies: true });
+    const me = (await kernel.store.table("app_user").find({ email: "admin@example.com" }))!.id;
+    const asset = await kernel.invoke<{ id: string }>("asset.create", { name: "Till system" }, SYSTEM_ACTOR);
+    // 5 × 4 = 20 is more than 16 although it does not hold "16": scores compare as numbers.
+    for (const [title, likelihood, impact, more] of [
+      ["Tills fail on a Saturday", 5, 4, { owner_id: me, asset_id: asset.id }],
+      ["Tills run old software", 4, 4, { owner_id: me }],
+      ["Tills are stolen", 1, 2, {}],
+    ] as const)
+      await kernel.invoke("risk.create", { title, likelihood, impact, ...more }, SYSTEM_ACTOR);
+
+    const high = await use("list_records", {
+      type: "risks",
+      q: "tills",
+      where: { inherent_score: ">=16" },
+      sort: "-inherent_score",
     });
-    const result = call.json().result;
-    expect(result.isError).toBeUndefined();
-    expect(
-      Array.isArray(JSON.parse(result.content[0].text).items ?? JSON.parse(result.content[0].text)),
-    ).toBe(true);
+    expect(high.text).toMatch(/^2 of \d+ risk records match/);
+    expect(high.text.indexOf("Saturday")).toBeLessThan(high.text.indexOf("old software"));
+    expect(high.text).toContain("| Admin |");
+    expect(high.text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+
+    const byOwner = await use("list_records", { type: "risk", q: "tills", count_by: "owner" });
+    expect(byOwner.text).toContain("Admin: 2");
+    expect(byOwner.text).toContain("(empty): 1");
+    expect((await use("list_records", { type: "risk", q: "tills", where: { owner: "empty" } })).text).toMatch(
+      /^1 of/,
+    );
+    const page = await use("list_records", { type: "risk", q: "tills", limit: 1 });
+    expect(page.text).toMatch(/2 more not shown.*offset 1/);
+
+    // Mistakes are answered with what would be right, never with a wrong list.
+    expect((await use("list_records", { type: "risk", where: { colour: "red" } })).text).toMatch(
+      /no field "colour". Fields: title, asset/,
+    );
+    expect((await use("list_records", { type: "risk", where: { status: "offen" } })).text).toMatch(
+      /status is one of open/,
+    );
+    expect((await use("list_records", { type: "risk", where: { inherent_score: "high" } })).text).toMatch(
+      /is a number/,
+    );
+    expect((await use("list_records", { type: "risk", where: { title: ">=3" } })).text).toMatch(/is text/);
+
+    const one = await use("get_record", { record: "till system" });
+    expect(one.text).toMatch(/^asset: Till system/);
+    expect(one.text).toContain("- risk: Tills fail on a Saturday");
+    expect((await use("get_record", { record: "tills" })).text).toMatch(/^3 records match/);
+    expect((await use("search", { q: "Saturday" })).text).toContain("risk: Tills fail on a Saturday");
+    expect((await use("report", { name: "overview" })).text).toContain("Needs attention");
   });
 
   it("answers search@1 as the person, with what their Fathom roles let them see", async () => {
