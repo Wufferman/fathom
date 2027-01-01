@@ -23,20 +23,17 @@ import {
   verifyAtriumEvent,
   verifyAtriumToken,
   type Manifest,
-  type McpTool,
 } from "@atrium/sdk";
 import {
   ROLES,
   SYSTEM_ACTOR,
   actorFromUser,
-  can,
   type Actor,
   type EventSink,
   type Kernel,
   type NextAction,
   type Notification,
   type Notifier,
-  type OpDef,
   type RecordHit,
   type Role,
   type UserRow,
@@ -44,6 +41,7 @@ import {
 import type { SbomSource, SourcedSbom } from "@fathom/module-vulnerabilities/sources";
 import { runVulnerabilityWatch } from "@fathom/module-vulnerabilities";
 import type { ServerConfig } from "./config.js";
+import { MCP_INSTRUCTIONS, mcpTools } from "./mcp-tools.js";
 
 export const SYSTEM_ID = "fathom";
 
@@ -208,43 +206,6 @@ export function atriumServices(
   };
 }
 
-// ------------------------------------------------------------------------------------------------- MCP
-
-/** Read operations that are not for AI clients: secrets, whole-database exports, session plumbing. */
-const NOT_TOOLS = new Set([
-  "auth.me",
-  "backup.export",
-  "ops.list",
-  "branding.get",
-  "mail.get",
-  "auditLog.verify",
-]);
-
-/** Fathom's read operations as MCP tools (`risk.list` → `risk_list`), limited to what the person may read. */
-export function mcpTools(kernel: Kernel, actor: Actor): McpTool<Actor>[] {
-  const tools: McpTool<Actor>[] = [];
-  for (const op of kernel.ops.values() as Iterable<OpDef>) {
-    if (op.method !== "GET" || op.mutates || NOT_TOOLS.has(op.name) || op.permission === null) continue;
-    if (op.module && !kernel.isEnabled(op.module)) continue;
-    if (op.permission && !can(actor, op.permission)) continue;
-    let schema: Record<string, unknown> = { type: "object" };
-    try {
-      schema = z.toJSONSchema(op.input as z.ZodType, { unrepresentable: "any" }) as Record<string, unknown>;
-    } catch {
-      /* keep the open schema */
-    }
-    const { $schema: _drop, ...inputSchema } = schema;
-    tools.push({
-      name: op.name.replace(/\./g, "_"),
-      description: `${op.summary ?? op.name} (Fathom operation ${op.name}, GET /api${op.path}).`,
-      inputSchema: { ...(inputSchema as object), type: "object" } as McpTool<Actor>["inputSchema"],
-      annotations: { readOnlyHint: true, openWorldHint: false },
-      call: async (args, who) => JSON.stringify(await kernel.invoke(op.name, args, who)),
-    });
-  }
-  return tools;
-}
-
 // ------------------------------------------------------------------------------------------------- attention
 
 /** Steps in setting Fathom up: on the dashboard, but nothing to act on today. */
@@ -394,8 +355,7 @@ export async function registerAtrium(
   const mcp = mcpServer<Actor>({
     name: "fathom",
     version: VERSION,
-    instructions:
-      "Fathom is an ISMS. Tools read risks, controls, documents, tasks, audits and vulnerabilities; they never change anything.",
+    instructions: MCP_INSTRUCTIONS,
     tools: (actor) => mcpTools(kernel, actor),
   });
   app.get("/mcp", async (_req, reply) =>
@@ -404,7 +364,8 @@ export async function registerAtrium(
       .header("allow", "POST")
       .send({ error: { code: "method_not_allowed", message: "Use POST (Streamable HTTP, JSON responses)" } }),
   );
-  app.post("/mcp", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
+  // Generous: everyone's calls come from one address, Atrium's, which limits each person itself.
+  app.post("/mcp", { config: { rateLimit: { max: 1200, timeWindow: "1 minute" } } }, async (req, reply) => {
     const unauthorized = (message: string) =>
       reply
         .code(401)

@@ -50,6 +50,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **MCP: 4 tools instead of 73** for AI clients: `list_records` (filter, count and sort any kind of record),
+  `get_record` (one record with what it is linked to), `search` and `report`. Answers are short tables with names
+  instead of ids, and lists have a limit. They still only read, with the person's own Fathom role.
 - **A calmer interface.** The menu has nine entries instead of over thirty; related pages are tabs. Experience mode,
   language and dark mode moved into the account menu. Lists mark only what stands out.
 - The dashboard shows only the numbers that need action, each with its reason, and one line per framework.
