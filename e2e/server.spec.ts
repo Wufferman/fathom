@@ -6,6 +6,7 @@ test.describe.configure({ mode: "serial" });
 
 const PASSWORD = "demo-password-2026";
 const IDP = "http://localhost:4176";
+const MAILBOX = { port: "4177", url: "http://localhost:4178" };
 
 /** Signs in with the password; waits for the dashboard, or for the code prompt when two-step verification is on. */
 async function signIn(page: Page, email: string, expectCode = false) {
@@ -145,7 +146,7 @@ test("no Content-Security-Policy violations or console errors across pages and d
   expect(problems).toEqual([]);
 });
 
-/** Mette's session, for the next test: the server takes ten sign-ins a minute. */
+/** Mette's session, for the next tests: the server takes ten sign-ins a minute. */
 let session: Awaited<ReturnType<BrowserContext["cookies"]>> | undefined;
 
 test("an administrator sets up the mail server; the link in a training mail works without signing in", async ({
@@ -233,4 +234,66 @@ test("a training mail is styled with the toolbar or as HTML, and gets a plain-te
   await expect(page.getByText("See the menu")).toBeVisible();
   await expect(heading).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test("mail goes to a real mail server: refused, put right, and read as it arrives", async ({
+  page,
+  request,
+}) => {
+  if (session) await page.context().addCookies(session);
+  else await signIn(page, "mette@demo.example");
+  await page.goto("./admin/mail");
+  const save = async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  };
+  const sendTest = page.getByRole("button", { name: /Send a test/ });
+  await page.getByLabel("Mail server", { exact: true }).fill("localhost");
+  await page.getByLabel("Port").fill(MAILBOX.port);
+  await page.getByLabel("Username").fill("isms");
+  await page.getByLabel("Sender").fill("Fathom <isms@demo.example>");
+  await page.getByLabel("Password").fill("wrong");
+  await save();
+  await sendTest.click();
+  await expect(page.getByRole("alert")).toContainText("certificate");
+  await page.getByLabel(/Accept a certificate/).check();
+  await page.getByLabel("Password").fill("wrong");
+  await save();
+  await sendTest.click();
+  await expect(page.getByRole("alert")).toContainText("refused signing in");
+  // Only the password changes: it is saved, and can be tried at once.
+  await page.getByLabel("Password").fill("s3cret");
+  await save();
+  await sendTest.click();
+  await expect(page.getByRole("status")).toContainText("Sent to mette@demo.example");
+
+  await page.goto("./phishing/new");
+  await page.getByRole("main").getByLabel("Language").selectOption("da");
+  await page.getByRole("button", { name: /Din adgangskode udløber/ }).click();
+  await page.getByLabel("Sender's name").fill("IT-support Ærø");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+  await page.getByLabel("More actions").click();
+  await page.getByRole("button", { name: "Send a test to me" }).click();
+  await expect(page.getByRole("status")).toContainText("Sent to mette@demo.example");
+
+  const mails = (await (await request.get(MAILBOX.url)).json()) as {
+    from: string;
+    to: string[];
+    raw: string;
+  }[];
+  const mail = mails.at(-1)!;
+  expect(mail).toMatchObject({ from: "isms@demo.example", to: ["mette@demo.example"] });
+  const [text, html] = [...mail.raw.matchAll(/base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/g)].map((m) =>
+    Buffer.from(m[1]!, "base64").toString(),
+  );
+  expect(text).toMatch(/^Hej Mette\r\n[^]*Behold min adgangskode: http:\/\/localhost:4175\/m\/test-/);
+  // Open it as a mail program does, and follow the button without being signed in.
+  const reader = await page.context().browser()!.newPage();
+  await reader.setContent(html!);
+  await expect(reader.getByText("Hej Mette")).toBeVisible();
+  await reader.getByRole("link", { name: "Behold min adgangskode" }).click();
+  await reader.getByRole("button", { name: "Continue" }).click();
+  await expect(reader.getByRole("heading", { name: "Det var en træningsmail" })).toBeVisible();
+  await reader.close();
 });
