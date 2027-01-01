@@ -44,7 +44,14 @@ export function MailAdmin() {
   /** null: keep the saved one. */
   const [password, setPassword] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
-  const save = useMutateOp("mail.update", { onSuccess: () => test.reset() });
+  const save = useMutateOp("mail.update", {
+    onSuccess: () => {
+      test.reset();
+      // Here, since a new password alone leaves the settings as they were, and the effect below then does not run.
+      setChanged(false);
+      setPassword((p) => (p ? null : p));
+    },
+  });
   const reset = useMutateOp("mail.reset", { onSuccess: () => test.reset() });
   const test = useMutateOp<{ to: string }>("mail.test", { invalidate: false });
   useEffect(() => {

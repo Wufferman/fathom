@@ -6,11 +6,13 @@ import { defineConfig, devices } from "@playwright/test";
  *  - local:  the in-browser demo build (sql.js + IndexedDB). Each test gets a fresh browser context, hence a fresh
  *            seeded database.
  *  - server: the Fastify server (in-memory SQLite, demo seed) serving the server-mode SPA, with a mock OpenID
- *            provider for single sign-on. Tests share one database and run serially.
+ *            provider for single sign-on and a mailbox that takes its mail. Tests share one database and run serially.
  */
 const LOCAL = 4174;
 const SERVER = 4175;
 const IDP = 4176;
+/** Takes mail (see mailbox.ts), and lists it on the next port. */
+const MAILBOX = 4177;
 const reuse = !process.env.CI;
 export default defineConfig({
   testDir: "e2e",
@@ -45,6 +47,13 @@ export default defineConfig({
       command: `pnpm --filter @fathom/server exec tsx test/support/mock-idp.ts`,
       env: { MOCK_IDP_PORT: String(IDP) },
       url: `http://localhost:${IDP}/.well-known/openid-configuration`,
+      reuseExistingServer: reuse,
+      timeout: 60_000,
+    },
+    {
+      command: `pnpm --filter @fathom/server exec tsx test/support/mailbox.ts`,
+      env: { MAILBOX_PORT: String(MAILBOX), MAILBOX_HTTP_PORT: String(MAILBOX + 1) },
+      url: `http://localhost:${MAILBOX + 1}`,
       reuseExistingServer: reuse,
       timeout: 60_000,
     },
