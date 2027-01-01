@@ -98,3 +98,7 @@ The documentation is also published as a site next to the demo (GitHub Pages, `/
 ISO/IEC standards are copyrighted. Bundled ISO/IEC packs contain **structure only**: identifiers, hierarchy and short
 paraphrased titles (at most 8 words), checked in CI by `pnpm run lint:packs`. Licensees can import their own licensed
 wording into their own instance; it is never part of this repository or the demo.
+
+## Author
+
+Made by [Jeff B. Stampe](https://jeffstampe.dk).
